@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "field-station"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+thrum-app = { path = "@THRUM@/crates/thrum-app", default-features = false, features = ["pinned-metal"] }
+thrum-render = { path = "@THRUM@/crates/thrum-render" }
+pollster = "=1.0.1"
+png = "=0.18.1"
+serde_json = "=1.0.154"
+grove-worlds = { path = "@BRIDGE@" }
+
+[patch.crates-io]
+wgpu-core = { path = "@THRUM@/vendor/wgpu-core-30.0.1" }
+wgpu-hal = { path = "@THRUM@/vendor/wgpu-hal-30.0.1" }

@@ -1,0 +1,508 @@
+// A game chooses its adapter. Individual asset and terrain commands stay
+// independent, so neither a game build nor a service key is needed to begin.
+import {join,resolve,dirname,relative} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {parseArgs} from 'node:util'
+import {existsSync,mkdirSync,renameSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {json,save} from './files.mjs'
+import {doctor,init,adopt,find,requestFor} from './project.mjs'
+import {gamePlan} from './game.mjs'
+
+const help=`Grove • asset families and game worlds
+  doctor                          Identify the game, content, settings and tools
+  init [engine] [river-bend|cinder|both]   Add sample inputs to an existing game
+  reference <image> [intent]      Record a private image brief and palette
+  material <role> <base> [normal|-] [orm] [--crop=left,top,size]  Prepare a game's ground maps and print a layer
+  adopt <brief.json>              Add a family recipe to this game's library
+  list [search terms]              Find a family
+  asset <family|brief.json>       Publish standalone GLBs and material data
+  revisions <old kit> <new kit> [ids] Compare geometry and silhouettes at matched distances
+  outlines <family|brief.json> [ids]  Check shape changes, loose fragments and leaf intersections
+  review <family|brief.json> [ids]  Inspect exported models, e.g. fir-2,fir-4
+  --world ID   Use with review or outlines to check every tier in the built world
+  circuit <new folder>            Add a vehicle, reservoir and city racing example
+  example <new folder> [godot|preview|thrum]   Create a game on an imported ridge
+
+With grove.json in the game root
+  route      [world]       Check handling and export a road, districts and survey
+  terrain    [world|all]   Generate or verify elevation without placing assets
+  build      [world|all]   Rebuild changed inputs and publish an offline scene
+  why        world x z [file [layer]]  Inspect ground, potential growth and optional prefab fit
+  seek       world x z metres <tree [scale]|file.json [layer]>  Suggest nearby sites without editing
+  place      world <layer.json>   Select sites for prefabs and encounters. --bounds=x0,z0,x1,z1 --map
+  footing    world [id]    Frame the most difficult stem contact or a chosen tree from below and above
+  field      world [family] Survey habitat, coverage and walkability. --history --bounds=x0,z0,x1,z1
+  check      [world|all]   Check the entire landscape against the game's budgets
+  keep       <world> <tree ids>  Preserve generated trees across regrowth
+  move       <world> <tree id> <X> <Z> [yaw in degrees]  Transplant a tree and hold it
+  omit       <world> <tree ids>  Exclude those generated trees from the game
+  release    <world> <tree ids>  Remove a game decision and resume generation
+  preview    [world|all]   Walk the local Three.js review build
+  evidence   [world|all]   Capture a Three.js review and optional motion test
+  surfaces   [world|all]   Author registered layers and wetness
+  appearance [world|all]   Prepare Thrum's proposed four-layer source. --against EXHIBIT tests replacement budgets
+  portable   [world|all]   Export the study patch as a static glTF file
+  stage      [world|all]   Build checked editions without switching the game
+  editions   world         List staged editions and the active binding
+  contacts   world edition   Check Thrum ground contact and terrain seams in a staged edition
+  changes    world edition [from]   Compare shipped assets and population with another edition
+  activate   world edition   Switch to a retained edition. --dry-run verifies without switching
+  attach     [world|all]   Publish a stable game binding for Thrum or Godot
+  zone       world file    Add local density and maturity controls
+  pick       world x z [n] Nearest editable tree IDs, in metres
+  diff       world area    Compare a build to an earlier area key
+  deliver    [world|all]   Verify and deliver to the engine named by this game
+  workload   <take> [samples]   Profile geometry and pixel coverage by family, tier and mesh
+  --edition ID   Replay workload or continuity on a staged Thrum world without rendering it
+  retakes    <trace folders...>   Bundle matched cameras for rebuilds, separating stress views
+  trace      <take> <frame|time> <u> <v> [--candidate N]  Identify a plant, save close, low and overhead cameras
+  lens       <Thrum recording directory>  Find vegetation close to the camera in play
+  sway       <wind run> <still run>  Compare repeated Thrum views with --still-air
+  ripples    <river run> <control>  Inspect the contribution of river flow bands with --no-flow-bands
+  explore    <reach folder> [walk folders...]  Measure movement coverage, suggest the next Thrum walk
+  continuity <Thrum motion run>   Replay detail changes. --pixels estimates visible cuts. --against RUN tests another delivery
+                               Add --pixels to measure visible changes at a fixed eye
+  response   run run        Compare two locked Thrum views varying detailProbe.ratio
+  streaming  <Thrum run directory>  Check the live ground pages, gaps and timing
+  playback   <film or recorded run>  Find discontinuities and frames worth a closer look
+  match      <before> <after>  Verify Thrum review camera, clock, lighting and render scale. --out adds sheets
+  compare    run...          Check Thrum timing runs against the same physical replay
+  browser    world [serve|inspect|measure|isolate|film|package|export]   Run Thrum WebGPU. Use --against DIR for a standalone export
+  native     world [physics|reach|stills|film|measure|pace|window|play|revisit|drive|race|lap]   Play or inspect a delivered Thrum or Godot world
+
+--game DIR   --out DIR   --trial or --wild   --port N   --reverse   --dry-run (attach, activate)
+--video FPS   --duration SECONDS   --benchmark N   --roam
+Thrum physics, measure, window and pace accept --walk for walking speed.
+Mac window uses a bounded background surface. Add --record for sampled pictures, or --diagnose for timing.
+Browser measure --record retains live canvas timing.
+THRUM_COOK points to a compatible cooker. --final requests a final cook.
+For native Thrum set THRUM_ROOT to the engine checkout. --settings FILE chooses lighting and quality.
+--views FILE selects cameras for Thrum stills. Browser inspect then locks render scale.
+Native stills and film can revisit a retained Thrum delivery with --against RUN.
+Use --views FILE for stills or --duration SECONDS to replay part of a walk.
+--light NAME selects a Thrum lighting preset for a native or browser run.
+--diagnose instruments native command recording. --no-timing skips GPU timestamp queries.
+Godot revisit --settings FILE repeats selected player eye positions and can inspect the mirror pass.
+GODOT_BIN points to the editor for desktop texture compression.`
+
+function optionsFor(args){
+  const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate'].map(k=>[k,{type:'string'}]))
+  for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
+  // Negative map coordinates and yaw are positional values. Keep unknown
+  // option names strict and still allow the usual explicit -- separator.
+  const signed=/^-(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
+  const {values:f,positionals:[cmd,...pos]}=parseArgs({args:args.map(v=>signed.test(v)?' '+v:v),options,allowPositionals:true})
+  for(const [i,s] of pos.entries())if(s[0]===' '&&signed.test(s.slice(1)))pos[i]=s.slice(1)
+  for(const [key,min,max] of [['candidate',0,65535],['port',0,65535],['video',0,120],['duration',1,3600],['benchmark',0,6000]]){
+    if(f[key]==null)continue
+    assert(/^\d+$/.test(f[key])&&+f[key]>=min&&+f[key]<=max,'Invalid --'+key)
+    f[key]=+f[key]
+  }
+  if(f.edition!=null)assert(/^[a-f0-9]{20}$/.test(f.edition)&&!f.against&&['workload','continuity'].includes(cmd),'Use --edition ID with workload or continuity, without --against')
+  if(f.world!=null)assert(f.world&&['review','outlines'].includes(cmd),'Use --world ID with review or outlines')
+  assert(!(f.trial&&f.wild),'Choose either --trial or --wild')
+  return {cmd,pos,f}
+}
+function receipt(dir,id,data){
+  const tmp=join(dir,'.'+id+'-'+process.pid+'.json')
+  save(tmp,data)
+  renameSync(tmp,join(dir,id+'.json'))
+}
+const log=value=>console.log(JSON.stringify(value))
+export async function run(root=process.cwd(),argv=process.argv.slice(2)){
+  const {cmd:operation,pos,f}=optionsFor(argv)
+  const cmd=operation==='stage'?'attach':operation
+  if(operation==='stage')f.stage=true
+  if(!cmd||cmd==='help'||f.help)return console.log(help)
+  root=resolve(f.game??root)
+  if(cmd==='revisions'){
+    assert(pos.length>=2&&pos.length<=3,'Supply two shared kit directories and optional family or ids')
+    const {revisions}=await import('./outline.mjs')
+    const result=await revisions(resolve(pos[0]),resolve(pos[1]),pos[2])
+    if(!f.out)return log(result)
+    const dir=resolve(f.out)
+    mkdirSync(dir,{recursive:true})
+    const file=join(dir,'revisions.json')
+    save(file,result)
+    const changes=Object.values(result.assets).flat(),paired=changes.filter(v=>v.iou)
+    return log({file,assets:Object.keys(result.assets).length,matched:paired.length,
+      reachChanges:changes.filter(v=>v.reach).length,
+      worst:paired.sort((a,b)=>a.iou.min-b.iou.min).slice(0,4).map(v=>({from:v.from,to:v.to,model:v.is.model,...v.iou}))})
+  }
+  if(cmd==='playback'){
+    assert(pos.length===1,'Specify a film or live run folder')
+    const {inspectReplay}=await import('./playback.mjs')
+    return log(await inspectReplay(resolve(pos[0]),f.out?resolve(f.out):undefined))
+  }
+  if(cmd==='match'){
+    assert(pos.length===2,'Supply two Thrum still runs with --views')
+    const {match}=await import('./match.mjs')
+    return log(await match(pos[0],pos[1],f.out))
+  }
+  if(cmd==='compare'){
+    const {compare}=await import('./compare.mjs')
+    return log(compare(pos.map(d=>resolve(d))))
+  }
+  if(cmd==='doctor')return log(doctor(root))
+  if(cmd==='init')return log(init(root,...pos))
+  if(cmd==='reference'){
+    assert(pos[0],'Give a reference file and optional intent')
+    const {reference}=await import('./reference.mjs')
+    return log(await reference(root,pos[0],pos.slice(1).join(' ')))
+  }
+  if(cmd==='adopt')return log(adopt(root,json(resolve(pos[0]))))
+  if(cmd==='list'){
+    for(const row of find(root,pos.join(' ')))log(row)
+    return
+  }
+  if(cmd==='circuit'){
+    assert(pos.length===1,'Choose a new game folder')
+    const {deltaGame}=await import('./delta.mjs')
+    deltaGame(resolve(pos[0]))
+    return log({game:resolve(pos[0])})
+  }
+  if(cmd==='example'){
+    assert(pos.length>=1&&pos.length<=2,'Provide an empty directory for the example')
+    const {ridgeGame}=await import('./ridge.mjs')
+    ridgeGame(resolve(pos[0]),{engine:pos[1]})
+    return log({game:resolve(pos[0])})
+  }
+  const base=f.out?resolve(f.out):join(root,'build/grove')
+  const out=join(base,'products')
+  mkdirSync(base,{recursive:true})
+  const {once}=await import('./project.mjs')
+  once(base,'.gdignore','')
+  if(['editions','activate','changes','contacts'].includes(cmd)){
+    assert(pos[0]&&pos[0]!=='all'&&(cmd==='editions'?pos.length===1:pos.length===2||cmd==='changes'&&pos.length===3),
+      'Use editions <world>, contacts <world> <edition>, activate <world> <edition> or changes <world> <edition> [from]')
+    const plan=gamePlan(root,pos[0],f,{verifyWorlds:false})[0]
+    const {editions,activate,changes}=await import('./editions.mjs')
+    if(cmd==='contacts'){
+      const {contacts}=await import('./contacts.mjs')
+      const report=contacts(base,plan,pos[1])
+      if(!report.ok)process.exitCode=1
+      return log(report)
+    }
+    if(cmd==='editions')return log(await editions(root,base,plan))
+    if(cmd==='changes')return log(await changes(root,base,plan,pos[1],pos[2]))
+    return log(await activate(root,base,plan,pos[1],!!f['dry-run']))
+  }
+  if(cmd==='material'){
+    const [role,...paths]=pos
+    const {localLayer,pinLayer,publishLayer}=await import('./layers.mjs')
+    if(f.crop!=null)assert(/^\d+,\d+,\d+$/.test(f.crop),'Expected --crop=left,top,size')
+    const layer=pinLayer(root,role,paths,{tileable:f.tileable,flipY:f['flip-y'],crop:f.crop?.split(',').map(Number)})
+    const {dir,key,report}=await publishLayer(out,role,layer,layer.source,localLayer(root,layer.source))
+    return log({materials:{layers:{[role]:layer}},dir,key,report})
+  }
+  if(cmd==='asset'||cmd==='review'||cmd==='outlines'){
+    const [name,selection]=pos
+    assert(name&&pos.length<=(cmd==='asset'?1:2),'Provide a family name or brief')
+    let product
+    if(f.world){
+      const {builtFamily}=await import('./kit-review.mjs')
+      assert(f.world!=='all','Review one built world at a time')
+      const [{id}]=gamePlan(root,f.world,f)
+      product=builtFamily(out,id,name)
+    }else{
+      const {makeFamily}=await import('./family.mjs')
+      const request=requestFor(root,name)
+      const config=join(root,'grove.json')
+      const limits=existsSync(config)?json(config).delivery?.families:undefined
+      product=await makeFamily(out,request,limits)
+    }
+    const {dir,report,kit}=product
+    log({world:kit.descriptor?.id,scope:f.world?'assembled':'standalone',cost:product.family,
+      family:dir,shared:kit.dir,kitCached:kit.cache.hit,prototypes:report.prototypes,levels:report.meshes,
+      production:join(kit.dir,'production.md'),review:report.production.review})
+    if(cmd!=='asset'){
+      const ids=selection?selection.split(','):Object.keys(kit.registry)
+      for(const id of ids)assert(Object.hasOwn(kit.registry,id),'Unknown prototype '+id)
+      if(cmd==='outlines'){
+        const result=json(join(kit.dir,'profiles.json')),folder=join(base,'review',report.key)
+        assert.equal(result.kit,kit.key,'Profiles belong to a different kit')
+        for(const tag of ['assets','penetration','contacts','connectivity'])for(const id of Object.keys(result[tag]))
+          if(!ids.includes(id))delete result[tag][id]
+        mkdirSync(folder,{recursive:true})
+        const file=join(folder,'profiles.json')
+        save(file,result)
+        const worstDetached=Object.fromEntries(ids.map(id=>[id,result.connectivity[id].map(l=>l.worst.detached)]))
+        const pierced=Object.fromEntries(Object.entries(result.penetration).map(([k,v])=>[k,[v.pierced,v.total]]))
+        const contacts=Object.fromEntries(Object.entries(result.contacts).map(([id,rows])=>[id,
+          rows.map(r=>({bodies:r.bodies,joins:r.joins.length,unexpected:r.joins.filter(q=>
+            q.shells[0]!==0||q.shells[0]===q.shells[1]||q.materials.some(m=>m!=='stipe')).length}))]))
+        return log({file,worstDetached,pierced,contacts,minimumIoU:Object.fromEntries(ids.map(id=>[id,result.assets[id].map(l=>l.iou?.min)]))})
+      }
+      const {review}=await import('./review.mjs')
+      const source=f.world?{built:kit}:{recipe:join(dir,'recipe.json')}
+      await review(out,report.kind,ids,join(base,'review',report.key),{levels:true,...source})
+    }
+    return
+  }
+  if(cmd==='browser'){
+    const [target,mode='inspect']=pos
+    assert(target&&target!=='all','Specify a delivered world')
+    const {id,profile}=gamePlan(root,target,f)[0]
+    assert.equal(profile.engine,'thrum','The browser adapter requires Thrum')
+    const {browserRun}=await import('./browser-host.mjs')
+    return log(await browserRun(root,id,base,mode,f))
+  }
+  if(cmd==='native'){
+    const [target,mode='physics']=pos
+    assert(target&&target!=='all','Specify a delivered world')
+    const {id,profile}=gamePlan(root,target,f)[0]
+    if(profile.engine==='thrum'){
+      const {thrumRun}=await import('./thrum-run.mjs')
+      return log(await thrumRun(root,id,base,mode,f))
+    }
+    assert(!f.light&&!f.views,'Use --light or --views with a Thrum study')
+    assert.equal(profile.engine,'godot','Select Thrum or Godot for native playback')
+    const {native}=await import('./native.mjs')
+    return log(await native(root,id,base,mode,f))
+  }
+  if(cmd==='zone'){
+    const {validateZone}=await import('./zones.mjs')
+    const {record}=await import('./project.mjs')
+    const [id,file]=pos
+    assert(id&&id!=='all'&&file&&!f.trial&&!f.wild,'Choose one main world and an art zone file')
+    const plan=gamePlan(root,id)[0],zone=validateZone(json(resolve(file)))
+    return log(record(root,relative(root,join(dirname(plan.file),id+'.zones',zone.id+'.json')),zone))
+  }
+  if(cmd==='why'){
+    const [id,x,z,file,which]=pos
+    assert([3,4,5].includes(pos.length)&&id!=='all'&&x.trim()&&z.trim()&&gamePlan(root,id,f).length===1,'Choose a built world, X, Z and optional layer')
+    const {why}=await import('./placement.mjs')
+    return log(why(base,id,Number(x),Number(z),file?json(resolve(file)):undefined,which))
+  }
+  if(cmd==='seek'){
+    const [id,x,z,within,item,detail]=pos
+    assert([5,6].includes(pos.length)&&id!=='all'&&x.trim()&&z.trim()&&gamePlan(root,id,f).length===1,
+      'Choose a world, X, Z, search distance, then either a canopy model and scale or a placement file and layer')
+    const {seek}=await import('./placement.mjs')
+    const target=item.endsWith('.json')?{layer:json(resolve(item)),which:detail}:{tree:item,scale:Number(detail??1)}
+    return log(seek(base,id,Number(x),Number(z),Number(within),target))
+  }
+  if(cmd==='place'){
+    const [id,file]=pos
+    assert(pos.length===2&&id!=='all'&&gamePlan(root,id,f).length===1,'Select one built world and a placement layer')
+    const {place}=await import('./placement.mjs')
+    return log(await place(base,id,json(resolve(file)),f.bounds?.split(',').map(s=>s.trim()?Number(s):NaN),{map:f.map}))
+  }
+  if(cmd==='field'){
+    const [id,focus]=pos
+    assert(id&&id!=='all'&&pos.length<=2&&gamePlan(root,id,f).length===1,'Select one built world and optional family')
+    const {field}=await import('./field.mjs')
+    return log(await field(base,id,f.bounds?.split(',').map(s=>s.trim()?Number(s):NaN),focus,{history:f.history}))
+  }
+  if(cmd==='sway'||cmd==='ripples'){
+    assert(pos.length===2,'Specify repeated fixed Thrum views and the matching control')
+    const {auditMotion}=await import('./sway.mjs')
+    return log(await auditMotion(base,resolve(pos[0]),resolve(pos[1]),cmd))
+  }
+  if(cmd==='explore'){
+    assert(pos.length,'Provide a native reach recording and any prior Thrum walks')
+    const {explore}=await import('./explore.mjs')
+    return log(await explore(root,base,resolve(pos[0]),pos.slice(1).map(d=>resolve(d)),f))
+  }
+  if(cmd==='response'){
+    assert(pos.length===2,'Supply two Thrum still runs with detailProbe views')
+    const {detailResponse}=await import('./detail-response.mjs')
+    return log(await detailResponse(base,resolve(pos[0]),resolve(pos[1])))
+  }
+  let target
+  if(cmd==='workload'||cmd==='continuity'){
+    if(f.edition){
+      const {stagedScene}=await import('./staged-scene.mjs')
+      target=id=>stagedScene(base,gamePlan(root,id,f,{verifyWorlds:false})[0],f.edition)
+    }else if(f.against)target=resolve(f.against)
+  }
+  if(cmd==='workload'){
+    assert(pos.length===1||pos.length===2,'Supply a Thrum walk or native capture and optional sample count (1–240)')
+    const {workload}=await import('./workload.mjs')
+    return log(await workload(base,resolve(pos[0]),pos.length===2?Number(pos[1]):undefined,target))
+  }
+  if(cmd==='continuity'){
+    assert(pos.length===1,'Specify a browser measurement, native pace run or native film')
+    if(f.pixels){
+      const {switchReport}=await import('./switches.mjs')
+      return log(await switchReport(base,resolve(pos[0]),target))
+    }
+    const {continuity}=await import('./continuity.mjs')
+    return log(continuity(base,resolve(pos[0]),target))
+  }
+  if(cmd==='streaming'){
+    assert(pos.length===1,'Specify a Thrum measurement or native film')
+    const {auditStreaming}=await import('./stream-audit.mjs')
+    return log(await auditStreaming(resolve(pos[0]),base))
+  }
+  if(cmd==='retakes'){
+    const {inspectionSet}=await import('./retakes.mjs')
+    return log(inspectionSet(base,pos.map(dir=>resolve(dir))))
+  }
+  if(cmd==='trace'){
+    assert(pos.length===4,'Use trace <recording folder> <frame or 12.35s> <x fraction> <y fraction>')
+    const {inspectPoint}=await import('./trace.mjs')
+    return log(await inspectPoint(base,resolve(pos[0]),pos[1],Number(pos[2]),Number(pos[3]),f.candidate))
+  }
+  if(cmd==='lens'){
+    assert(pos.length===1,'Specify a retained Thrum browser measure, native measure, pace or film directory')
+    const {inspectLens}=await import('./lens.mjs')
+    return log(await inspectLens(base,resolve(pos[0])))
+  }
+  if(cmd==='footing'){
+    const [id,tree]=pos
+    assert(id&&id!=='all'&&pos.length<=2&&gamePlan(root,id,f).length===1,'Select one built world and optionally one tree')
+    const {footing}=await import('./footing.mjs')
+    return log(footing(root,base,id,tree,f.settings))
+  }
+  if(cmd==='pick'||cmd==='diff'){
+    const [id,value,z,n=5]=pos
+    assert(id&&value&&gamePlan(root,id,f).length===1,'Select one built world')
+    if(cmd==='pick'){
+      const {lookup}=await import('./choices.mjs')
+      assert([value,z,n].every(x=>Number.isFinite(+x))&&+n>0&&+n<=100)
+      return log([...lookup(out,id).trees.values()].map(t=>({...t,distance:Math.hypot(t.x-value,t.z-z)})).sort((a,b)=>a.distance-b.distance).slice(0,+n))
+    }
+    const {compare}=await import('./diff.mjs')
+    const after=json(join(out,id+'.json')).area
+    assert([after,value].every(v=>/^area-[a-f0-9]{20}$/.test(v)))
+    return log(compare(join(out,value),join(out,after)))
+  }
+  if(cmd==='move'){
+    assert((pos.length===4||pos.length===5)&&pos[0]!=='all','Choose a single world, tree ID, X, Z and optional yaw in degrees')
+    const plan=gamePlan(root,pos[0],f)[0]
+    const {applyChoice}=await import('./choices.mjs')
+    const {landscape}=await import('./build.mjs')
+    const {grow}=await import('./plant.mjs')
+    const {survey}=await import('./survey.mjs')
+    const {assembly}=await import('./recipe.mjs')
+    // Reject a conflict before replacing the game's decisions. This is
+    // just the large sites pass, without textures or millions of seedlings.
+    function validate(decisions,registry){
+      const {spec,world,study,source,works}=landscape(plan.file,plan)
+      const {profile}=assembly(spec)
+      grow({...spec,decisions},world,survey(world,source),{registry,profile},study.logs,works)
+    }
+    return log(applyChoice(plan,out,'keep',[pos[1]],{x:Number(pos[2]),z:Number(pos[3]),
+      degrees:pos.length===5?Number(pos[4]):undefined,validate}))
+  }
+  if(['keep','omit','release'].includes(cmd)){
+    assert(pos[0]&&pos[0]!=='all'&&pos[1],'Choose one world and at least one tree ID')
+    const {applyChoice}=await import('./choices.mjs')
+    return log(applyChoice(gamePlan(root,pos[0],f)[0],out,cmd,pos.slice(1)))
+  }
+  if(cmd==='route'){
+    assert(pos.length===1&&pos[0]!=='all','Choose a single world')
+    const plan=gamePlan(root,pos[0],f)[0]
+    const {landscape}=await import('./build.mjs')
+    const {works,world,spec}=landscape(plan.file,plan)
+    assert(works,'Name a course file in this world')
+    const {publishWorks}=await import('./structures.mjs')
+    return log(await publishWorks(base,world,spec,works))
+  }
+  assert(['terrain','build','check','preview','evidence','portable','surfaces','appearance','deliver','attach'].includes(cmd),'Unknown command. Run with --help')
+  assert(pos.length<=1,'Choose a world or all')
+  const plans=gamePlan(root,pos[0],f)
+  const engine=plans[0].profile.engine
+  if(f['dry-run'])assert(cmd==='attach','--dry-run previews attachment to an existing project')
+  if(cmd==='attach'){
+    assert(engine==='godot'||engine==='thrum','Attach requires a Thrum or Godot game profile')
+    if(engine==='thrum')assert(process.env.THRUM_COOK&&process.env.THRUM_ROOT,'Set THRUM_COOK and THRUM_ROOT for attachment')
+  }
+  if(f.final)assert(cmd==='deliver'&&engine==='thrum'&&process.env.THRUM_COOK,'Final cooking requires Thrum delivery and THRUM_COOK')
+  if(cmd==='deliver')assert(engine!=='preview','Select the receiving game engine, or use portable for a scene study')
+  const {make,landscape}=await import('./build.mjs')
+  for(const plan of plans){
+    const {file,id,profile}=plan
+    if(cmd==='terrain'){
+      const {publishSurvey}=await import('./survey.mjs')
+      const {world,source}=landscape(file,plan)
+      const {dir,report}=await publishSurvey(join(base,'surveys'),world,source)
+      log({id,terrain:dir,heights:report.heights})
+      continue
+    }
+    const cache={reusedPages:0,newPages:0}
+    const onRegion=({keys,reused})=>cache[reused?'reusedPages':'newPages']+=keys.length
+    const {report,descriptor,dir,kit}=await make(file,out,{...plan,root,reverse:f.reverse,onRegion})
+    cache.families=kit.cache
+    cache.wholeArea=!cache.reusedPages&&!cache.newPages
+    assert.equal(id,descriptor.id)
+    log({game:profile.name,engine,id,site:dir,area:descriptor.area,kit:descriptor.kit,production:join(out,descriptor.kit,'production.md'),instances:report.instances,cache})
+    if(cmd==='build'||cmd==='preview')continue
+    if(cmd==='evidence'){
+      const {collect}=await import('./evidence.mjs')
+      await collect(out,id,join(base,'evidence',descriptor.site),{
+        video:f.video,duration:f.duration,benchmark:f.benchmark,mode:f.roam?'roam':'route'})
+      continue
+    }
+    const {read}=await import('./read.mjs')
+    if(cmd==='surfaces'||cmd==='appearance'){
+      const {surfaces}=await import('./surfaces.mjs')
+      const source=read(out,id,[0,0,0,0])
+      const {dir,report}=await surfaces(source,join(base,'surfaces'))
+      log({id,dir,registration:report.registration,metrics:report.metrics})
+      if(cmd==='appearance'){
+        const {appearance}=await import('./appearance.mjs')
+        const master=await appearance(dir,join(base,'appearance'))
+        const {pairedPublication}=await import('./registration.mjs')
+        const alignment=pairedPublication(source,master.dir,base)
+        log({id,source:master.dir,surface:master.report.surface,alignment})
+        if(f.against){
+          const {auditAppearance}=await import('./appearance-audit.mjs')
+          log({id,profiles:await auditAppearance(dir,f.against,base,profile.delivery.devices,process.env.THRUM_COOK)})
+        }
+      }else if(f.against){
+        const {auditSurfaces}=await import('./surface-audit.mjs')
+        log({id,profiles:await auditSurfaces(dir,f.against,join(base,'surface-checks'),profile.delivery.devices,process.env.THRUM_COOK)})
+      }
+      continue
+    }
+    if(cmd==='portable'){
+      const {portable}=await import('./portable.mjs')
+      log(await portable(read(out,id),join(base,'portable')))
+      continue
+    }
+    const {preflight}=await import('./check.mjs')
+    const rgba=engine==='godot'&&(profile.delivery.textureFormat??(process.env.GODOT_BIN?'bc7':'rgba8'))==='rgba8'
+    const {rules,inputs,checked,publishThrum}=await import('./reuse.mjs')
+    const verified={...inputs(out,id),tools:rules()}
+    const format=rgba?'rgba8':'blocks'
+    const {stats,reused}=checked(base,verified,format,cmd==='check'||f.final,()=>preflight(out,id,{format}))
+    const checks=join(base,'checks')
+    mkdirSync(checks,{recursive:true})
+    receipt(checks,id,stats)
+    log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,contact:stats.fits,stand:stats.stand})
+    if(!stats.ok)throw Error('The game checks failed for '+id+'. See the report before packaging.')
+    if(cmd!=='deliver'&&cmd!=='attach')continue
+    const dest=join(base,engine)
+    if(engine==='thrum'){
+      const {makeThrum,cook}=await import('./thrum.mjs')
+      const data=await publishThrum(base,verified,f.final,async()=>{
+        const result=await makeThrum(read(out,id),dest)
+        const publication=process.env.THRUM_COOK?cook(result,resolve(process.env.THRUM_COOK),f.final,base):null
+        return {...result,publication,stage:publication?'Thrum cooker publication':'Thrum inputs only'}
+      })
+      receipt(dest,id,data)
+      log(data)
+      if(cmd==='attach'){
+        const {prepare}=await import('./editions.mjs')
+        log(await prepare(root,base,plan,f,stats))
+      }
+    }else if(engine==='godot'){
+      const {godot}=await import('./godot.mjs')
+      const {dir,report}=await godot(read(out,id,[0,0,0,0]),dest)
+      receipt(dest,id,{directory:id+'-'+report.key,entry:report.entry})
+      log({game:dir,entry:report.entry,textures:report.textures})
+      if(cmd==='attach'){
+        const {prepare}=await import('./editions.mjs')
+        log(await prepare(root,base,plan,f,stats,{dir,report}))
+      }
+    }
+  }
+  if(cmd==='preview'){
+    const {serve}=await import('./serve.mjs')
+    return serve(out,f.port??5747)
+  }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await run()

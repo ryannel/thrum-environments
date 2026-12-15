@@ -1,0 +1,187 @@
+// Read the game's metadata as data. A fresh chat should see the creator's
+// decisions and where to investigate next, without running any host code.
+import {join,resolve,dirname,basename,delimiter,relative,extname,sep,isAbsolute} from 'node:path'
+import {existsSync,readFileSync,readdirSync,lstatSync,statSync,mkdirSync,renameSync,mkdtempSync,rmSync,copyFileSync,writeFileSync,accessSync,constants} from 'node:fs'
+import {createRequire} from 'node:module'
+import assert from 'node:assert/strict'
+import {repo,family,json,save,sha,fileHash} from './files.mjs'
+import {detect,game} from './game.mjs'
+import {search,familySpec} from './recipe.mjs'
+export const templates=join(repo,'examples')
+export const names=/^[a-z][a-z0-9-]{1,63}$/
+export const inside=(root,file)=>{
+  const path=relative(root,file)
+  return path&&path!=='..'&&!path.startsWith('..'+sep)&&!isAbsolute(path)
+}
+export function local(root,name){
+  const dest=resolve(root,name)
+  assert(inside(root,dest),'Expected a path inside the game')
+  let path=root
+  for(const entry of relative(root,dest).split(sep)){
+    path=join(path,entry)
+    assert(!lstatSync(path,{throwIfNoEntry:false})?.isSymbolicLink(),'Refusing linked destination '+name)
+  }
+  return dest
+}
+export function once(root,name,bytes){
+  const path=local(root,name)
+  mkdirSync(dirname(path),{recursive:true})
+  if(existsSync(path)){
+    assert.equal(fileHash(path),sha(bytes),'Existing file differs. Keep the original or choose a new name: '+name)
+    return {path,reused:true}
+  }
+  writeFileSync(path,bytes,{flag:'wx'})
+  return {path,reused:false}
+}
+export const record=(root,name,value)=>once(root,name,JSON.stringify(value,null,2)+'\n')
+const ignored=new Set(['build','dist','Library','LibraryCache','target','out','node_modules','logs','tmp','Temp','Saved','DerivedDataCache','Binaries','Intermediate','addons','vendor','grove','obj','bin'])
+const matchable=/\.(gltf|glb|obj|blend|fbx|tscn|tres|uasset|prefab|material|mat|exr|hdr|ktx2|png|jpe?g|webp|wav|ogg)$/i
+export function inventory(root,limit=25000){
+  const kinds={},marks=[],files=[],assets=[],dirs=[root]
+  let scanned=0
+  while(dirs.length&&scanned<limit){
+    const dir=dirs.shift()
+    for(const entry of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
+      if(entry.name.startsWith('.')||entry.isSymbolicLink())continue
+      if(++scanned>limit)break
+      const path=join(dir,entry.name),name=relative(root,path).split(sep).join('/')
+      if(entry.isDirectory()){
+        if(!ignored.has(entry.name))dirs.push(path)
+      }else if(entry.isFile()){
+        if(entry.name==='asset.json')assets.push(path)
+        if(matchable.test(entry.name)){
+          const ext=extname(name).slice(1).toLowerCase()
+          kinds[ext]=(kinds[ext]||0)+1
+          files.push(name)
+        }
+        if(/(controller|motor|handling|player|movement|physics|vehicle|budget|performance|agent[s]?\.md|style|art[-_ ]?direction|game[-_ ]?design|brief|project.godot|Cargo.toml|\.uproject|ProjectVersion\.txt|README\.md)/i.test(entry.name)&&!matchable.test(entry.name))marks.push(name)
+      }
+    }
+  }
+  return {kinds,files,marks,assets,scanned,truncated:scanned>=limit}
+}
+function host(root){
+  const godot=join(root,'project.godot')
+  const cargo=join(root,'Cargo.toml')
+  let name
+  const hints={}
+  if(existsSync(godot)){
+    const text=readFileSync(godot,'utf8')
+    for(const [key,re] of [['application',/^config\/name="(.*)"/m],['entry',/^run\/main_scene="(.*)"/m],
+      ['renderer',/^renderer\/rendering_method="(.*)"/m],['physicsHz',/^common\/physics_ticks_per_second=(\d+)/m],
+      ['gravity',/^3d\/default_gravity=([\d.]+)/m]]){
+      const value=re.exec(text)?.[1]
+      if(value)hints[key]=value
+    }
+    name=hints.application
+  }else if(existsSync(cargo))name=readFileSync(cargo,'utf8').match(/^name\s*=\s*"([^"]+)"/m)?.[1]
+  return {name:name||basename(root),engines:detect(root),hints}
+}
+function executable(...names){
+  for(const name of names.filter(Boolean)){
+    const test=(name.includes('/')||name.includes('\\'))?[resolve(name)]:(process.env.PATH||'').split(delimiter).flatMap(dir=>[join(dir,name),...(process.platform==='win32'?[join(dir,name+'.exe')]:[])])
+    for(const path of test){
+      try{accessSync(path,constants.X_OK);if(statSync(path).isFile())return path}catch{}
+    }
+  }
+  return null
+}
+export function doctor(root){
+  const project=host(root),scan=inventory(root),receipts=join(root,'.grove/installed.json')
+  let selection,playwright=false
+  if(existsSync(join(root,'grove.json'))){
+    const {worlds,profile}=game(root)
+    selection={...profile,worlds:Object.fromEntries(Object.entries(worlds).map(([id,f])=>[id,relative(root,f)]))}
+  }
+  try{playwright=!!createRequire(import.meta.url).resolve(process.env.PLAYWRIGHT_PATH||'playwright')}catch{}
+  const tools={node:process.version,godot:executable(process.env.GODOT_BIN,'godot','godot4','/Applications/Godot.app/Contents/MacOS/Godot'),
+    thrumRoot:process.env.THRUM_ROOT&&existsSync(join(process.env.THRUM_ROOT,'crates/thrum-app/Cargo.toml'))?resolve(process.env.THRUM_ROOT):null,
+    cargo:executable(process.env.CARGO,'cargo'),wasmBindgen:executable('wasm-bindgen'),
+    thrumCook:executable(process.env.THRUM_COOK,'thrum-cook'),blender:executable(process.env.BLENDER_BIN,'blender','/Applications/Blender.app/Contents/MacOS/Blender'),
+    ffmpeg:executable('ffmpeg'),ffprobe:executable('ffprobe'),playwright,
+    nanoBananaKeyInEnvironment:!!(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY),
+    tripo:'Check the current session for a connected Tripo Studio tool. No credentials read.'}
+  return {project,selection,revision:existsSync(receipts)?json(receipts).revision:'workspace',
+    inspect:scan.marks.slice(0,20),existing:{types:scan.kinds,assetRecords:scan.assets.length,examples:scan.files.slice(0,7),truncated:scan.truncated},
+    inventory:{generators:search().length,gameFamilies:familiesHere(root).map(r=>r.id),references:here(root,'references').map(f=>relative(root,f))},
+    tools,next:selection?'Read the game’s inputs, then build only what changed.':'Select a game profile with init, or make a standalone asset.'}
+}
+export function init(root,target,example='both'){
+  const dest=local(root,'grove.json')
+  assert(!existsSync(dest),'This game already has grove.json. Its recipes are game-owned.')
+  const context=host(root),engine=target??(context.engines.length===1?context.engines[0]:null)
+  assert(['godot','thrum','preview'].includes(engine),'Set the target to godot, thrum or preview')
+  assert(engine==='preview'||!context.engines.length||context.engines.includes(engine),'Target differs from this game')
+  assert(['river-bend','cinder','both'].includes(example),'Select river-bend, cinder or both')
+  const profile=json(join(templates,'grove.json'))
+  profile.game=context.name
+  profile.engine=engine
+  const files=[]
+  if(example!=='cinder')files.push('world','habitat','stand','stand-trial')
+  else delete profile.worlds['river-bend']
+  if(example!=='river-bend')files.push('cinder','cinder-trial','cinder-terrain')
+  else delete profile.worlds.cinder
+  if(example!=='cinder'&&existsSync(join(templates,'world','river-bend.choices.json')))files.push('river-bend.choices')
+  if(engine==='godot'){
+    profile.delivery.devices={desktop:profile.delivery.devices.mac}
+    profile.delivery.textureFormat='bc7'
+  }
+  const pairs=files.map(name=>['world/grove/'+name+'.json',readFileSync(join(templates,'world',name+'.json'))])
+  if(engine==='thrum'||engine==='godot')for(const id of Object.keys(profile.worlds)){
+    const settings='world/'+id+'.'+engine+'.json'
+    pairs.push([settings,readFileSync(join(templates,settings))])
+  }
+  for(const id of Object.keys(profile.worlds))profile.worlds[id]='world/grove/'+basename(profile.worlds[id])
+  for(const [name,data] of pairs){
+    const path=local(root,name)
+    assert(!existsSync(path)||fileHash(path)===sha(data),'A game file already exists at '+name)
+  }
+  for(const [name,data] of pairs)once(root,name,data)
+  record(root,'grove.json',profile)
+  return {created:dest,worlds:profile.worlds,engine,settings:'Sample movement and budgets. Match these to your host game before delivery.'}
+}
+function here(root,what){
+  const dir=local(root,'world/'+what)
+  return existsSync(dir)?readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.json')).map(e=>join(dir,e.name)).sort():[]
+}
+function familiesHere(root){
+  return here(root,'families').map(path=>({...json(path),path:relative(root,path)}))
+}
+export function requestFor(root,name){
+  if(name.endsWith('.json'))return json(resolve(name))
+  const row=familiesHere(root).find(f=>f.id===name)
+  if(row)return json(join(root,row.path))
+  return name
+}
+export function adopt(root,brief){
+  assert(brief&&names.test(brief.id)&&!search().some(row=>row.kind===brief.id),'Name the new family independently of its generator')
+  familySpec(brief)
+  return record(root,'world/families/'+brief.id+'.json',brief)
+}
+export function find(root,terms='',mount=process.env.GROVE_LIBRARY){
+  const tokens=terms.toLowerCase().split(/[\s,]+/).filter(Boolean)
+  const match=what=>tokens.every(t=>what.toLowerCase().includes(t))
+  const results=search(terms)
+  for(const {path,id,intent,kind,tags} of familiesHere(root)){
+    if(match([path,id,intent,kind,tags].join(' ')))results.push({id,kind,intent,path,source:'game recipe'})
+  }
+  const trees=[[root,'game']]
+  if(mount)trees.push([resolve(mount),'library'])
+  else if(existsSync(join(repo,'factory/ASSET-STORAGE.md'))&&root!==repo)trees.push([join(repo,'factory'),'library'])
+  for(const [base,source] of trees){
+    const {assets,files}=inventory(base)
+    for(const path of assets){
+      try{
+        const {id,kind,tags,status,displayName}=json(path)
+        if(!id||!match([id,kind,tags,displayName].join(' ')))continue
+        results.push({source,id,kind,path:relative(base,path),visualAcceptance:String(status?.visualAcceptance||'unverified').slice(0,164)})
+      }catch{continue}
+    }
+    if(terms&&source==='game'){
+      const matches=files.filter(f=>match(f))
+      for(const path of matches.slice(0,30))results.push({source,path})
+      if(matches.length>30)results.push({additionalFileMatches:matches.length-30})
+    }
+  }
+  return results
+}

@@ -1,0 +1,467 @@
+# Thrum Environments · game guide
+
+Grove is a headless toolchain for making and revising places in an existing game. A fresh agent can pick up that game by reading its brief and inspecting the project. Let the developer choose what the player should experience. Use the scripts to make, check, cache and deliver it. The game owns its decisions. Rebuilding the samples needs no chat transcript, paid API keys or editor plug-in. The engine sections describe the separate runtime requirements.
+
+## Install into an existing game
+
+Extract the archive. From the extracted folder run the commands below with an **existing game directory**. Use Node 24 and npm. The installer writes an isolated runtime, a launcher, three short agent skills and this guide. It verifies the package and checks for local edits before replacing its own files. Install from a trusted source and check the archive digest separately.
+
+```sh
+node install.mjs "/path/to/game" --dry-run
+node install.mjs "/path/to/game"
+cd "/path/to/game"
+node tools/grove.mjs doctor
+node tools/grove.mjs --help
+KIT=".grove/runtime/$(node -p "require('./.grove/installed.json').revision")/factory/scripts/grove"
+```
+
+npm needs access to its registry on the first install or a warm cache with `--offline`. The lock, platform-specific libraries and receipt live in the game's own `.grove` directory. Reinstalling the same release is safe. Updates are versioned. Keep the installer available for a teammate or a clean machine. The ignored runtime directory is regenerated on install. Keep `grove.json`, the game's `world` files, overrides, picked IDs and referenced art under the game's revision control. Treat `build/grove` as disposable, retaining the review evidence you need.
+
+From the Thrum Environments checkout use `node factory/scripts/grove/cli.mjs --game /path/to/game` in place of the launcher. `npm run bundle` creates an installer in `dist/` using the pinned sources and starter templates. The archive excludes third-party engines, downloaded dependencies, API credentials, captures, prior builds and stock reference photos.
+
+## What a fresh chat can do
+
+In a chat at the game root, ask for a location, show a reference or specify a change. The installed skills are `build-game-world`, `build-asset-family` and `review-game-asset`. For example, “I want to hear the water before I see it. Keep the old leaning fir and open a view to the opposite bank when I come around it.” Inspect the game’s camera height, handling, speed, art and texture scale. `doctor` suggests local evidence and reports tool availability. Check actual controller and art sources before adopting any sample values.
+
+| Intention | Useful entry point |
+| --- | --- |
+| Find something the game already has | `node tools/grove.mjs list evergreen`. Set `GROVE_LIBRARY` to an optional second library root. |
+| Bring a reference | `node tools/grove.mjs reference /path/to/image.png "Cold morning, deep water and a warm opening"`. Local analysis captures identity, intent, colour and composition cues. The agent interprets the scene. No image is silently sent to a service. |
+| Create a family | `node tools/grove.mjs asset fir` or `asset ./my-family.json`. Look at the GLBs and their reduction data. |
+| Save it for reuse | `node tools/grove.mjs adopt ./my-family.json`. Searchable game recipes live under `world/families`. A world can name a relative `canopyBrief`. |
+| Screen a family's LODs | `node tools/grove.mjs outlines fir fir-2,fir-4`. Add `--world river-bend` to inspect the assembled family, including distance cards. |
+| Bring ground materials | `node tools/grove.mjs material gravel ./base.png ./normal.png ./orm.png` prints a surface entry for the game. |
+| Inspect in 3D | `node tools/grove.mjs review fir fir-2,fir-4`. Use `--world ID` after a build to see the in-world kit from low, high and close views in the review studio. |
+| Start from an example | `node tools/grove.mjs init godot both` or `node tools/grove.mjs init thrum river-bend` in a game without a Grove profile. This adds sample data and keeps the host's own main scene. |
+| Use the site's survey | `node tools/grove.mjs terrain river-bend`. Generate relief or supply a hashed elevation grid. |
+| Populate and validate | `node tools/grove.mjs build river-bend`, then `check river-bend`. `deliver` includes the checks. |
+| Check a habitat or find sites for the game | `field river-bend` surveys the world. `why river-bend 26 16` explains a point. `place river-bend ./visits.json --map` publishes game-owned points and a review map. |
+| Test outside the game | `preview` and `evidence` use Three.js. `portable` writes a static glTF patch. |
+| Ship to the game under test | `deliver` follows the game profile. `attach` supplies a Rust or Godot binding. `browser … export` supplies a WebGPU package. Verify with the game’s actual controller. |
+
+Each command prints JSON or a result path. Use `--out` to isolate alternatives and `--reverse` to challenge build-order dependence. Retain the output directory from a run if you need to compare it later. The same seeds, inputs, code, platform and locked tools are the replication boundary. Reuse retained provider bytes. External model generation itself is not deterministic.
+
+## Improve a family, then replace it across a world
+
+A world and a single-family build share the same compiler, sources and review. Fix the recipe, generator or locked input where the defect starts. Build at the game's scale. Keep the chosen range of variants, world seed and deliberate edits alongside the brief. The runtime can replace every occurrence through the registry. Hand changes to the generated meshes or placement pages disappear on rebuild.
+
+`asset` prints a `shared` folder. `build` prints a `production` path and a family cache summary. A world assembles verified family products, shares maps and regenerates shared distant views where needed. Recipe, module, source and variant identities govern reuse. A change to a shared module can rebuild several families. Cached drawings and topology are reused only when the relevant levels and materials agree. Population has a separate cache. Changes in root support, size, spacing or reach can require new positions even when a name survives.
+
+Tree and shrub sky exposure uses the opacity mask of each spray and leaf. Cropping empty space or changing a quad diagonal can reduce rendering work without reducing the shade on the plants below. The estimate uses the resting mesh and a metre-scale grid. Direct sunlight and moving shadows belong to the renderer.
+
+The shared folder contains `production.md` for triage, `production.json` for mesh, material and attachment checks, and `profiles.json` for individual projections. The geometry review uses the exported buffers. A disconnected piece of solid wood or reversed shading is a production error. A thin or disappearing cutout needs an inspection of the image and the attachment in motion. Silhouette comparisons cover several elevations, including directly overhead. Distinct near, middle and far representations need not have equal costs.
+
+A game can set `delivery.families` in `grove.json`, `familyBudgets` on a world, or `limits` on one family brief. World and game limits are maps from family name or `*` to limits. A brief takes the limits directly. Set the thresholds from the target and the visual aim. They apply before placement, including when a kit comes from cache.
+
+```json
+{
+  "delivery": {
+    "families": {
+      "*": { "maxTriangles": 70000 },
+      "maple": { "maxPierced": 0 },
+      "fir": { "maxTriangles": 32000, "minMeanOverlap": 0.62 },
+      "stump": {
+        "levels": {
+          "0": { "maxFacingAway": 0.01 },
+          "1": { "maxNormalJump": 0.11, "minViewOverlap": 0.96 },
+          "last": { "maxTriangles": 620, "maxVertices": 800, "minMeanOverlap": 0.95 }
+        }
+      }
+    }
+  }
+}
+```
+
+`maxTriangles`, `maxVertices` and `maxParts` apply to the largest level. `maxMeshBytes` and `maxTextureBytes` include all variants and levels in a family, counting shared images once within the family at RGBA8 with mips. Other checks include `maxStretchP95`, `maxEmptyFraction`, `minMeanOverlap`, `minArea`, `maxArea`, `maxPierced` and `maxJoins`. `minForkInsetMm` checks how far the least embedded surveyed fork enters its parent. `maxBladeShiftMm` bounds the measured displacement when simplifying a leaf. Metrics without a relevant test are omitted. Use the actual target inventory for shared textures and the live renderer for memory.
+
+Lighting can flash even when two silhouettes agree. For each tier, `maxFacingAway` limits the fraction of visible surface normals turned away from the viewer beyond a grazing tolerance of 0.05 in dot product. `maxNormalJump` limits the fraction turning more than 30° at a detail change. The latter uses pixels both shapes cover and includes newly exposed surfaces. Both pool the visible samples from eleven directions, including above and below, then take the worst tier in each family. Set limits from the material and the intended use. A distant crossed card will have different normals from the leaves it represents.
+
+`levels` checks each variant separately. Level 0 is the closest. Use `last` when a generator can decline a cheaper model. A missing numbered level fails. Per-level limits include triangles, vertices, parts, mesh bytes, empty fraction, UV stretch, facing and transition metrics. Keep shared texture limits on the family. For transitions into a level, `minMeanOverlap` checks the average silhouette intersection over union and `minViewOverlap` protects the weakest view. Level 0 has no incoming transition. These are source levels. A target can replace distant meshes with an atlas, so inspect its actual switches too.
+
+A distant version must earn its place. Fir crowns keep terminal shoots and fit the other panels to the real opacity mask. Intermediate crowns can shed overlapping panels only within a small projected area allowance around the entire tree. The stump keeps the selected Tripo wood nearby and tests a sealed Blender mesh with six newly baked charts against the middle model. To regenerate that candidate use `node factory/scripts/grove/fuse.mjs stump <cache> <destination>` in the source checkout. Keep its reviewed hash with the recipe. A normal rebuild uses the locked sculpt offline. The builder fits normals between levels and limits the influence of narrow slivers at sharp folds. An asset can pass those checks and still show a shading defect in the game.
+
+In the Thrum quality profile, `browser.exitPixels` and `metal.exitPixels` control the maximum reference area at which a non-canopy mesh may disappear. The default is 48 pixels of projected area, using the largest of the sampled silhouettes and retaining existing height and distance floors. Lower values retain more instances. Check the actual walk because oblique views, occlusion and changing render scale affect what the player sees.
+
+### Compare old and new work
+
+```sh
+node tools/grove.mjs revisions "$OLD_KIT" "$NEW_KIT" fir,rock --out checks/shape
+node tools/grove.mjs workload "$WALK" 27
+node tools/grove.mjs workload "$WALK" 27 --against "$NEW_TAKE"
+node tools/grove.mjs continuity "$WALK" --pixels --against "$NEW_TAKE"
+node tools/grove.mjs retakes "$TREE_TRACE" "$STONE_TRACE"
+```
+
+`revisions` compares a family or variant across overlapping distance ranges with a shared origin and scale. The take directories are retained Thrum recordings under the same output root. `workload` samples the recorded path and reconciles the main camera estimate against available counters. With `--against`, it replays the second delivery at the first recording's exact eyes, resolution and lenses. Positive deltas in `report.md` mean the candidate does more of that work. Check `report.json` for individual prototypes and `frames.json` for peaks. Estimates exclude wind, shadows, reflections, water, sky, streamed ground cover and distant impostors. Ground cover counters from the original capture are reported separately when present. An image losing foliage can be cheaper. Inspect it. Measure the live game to judge frame time.
+
+For a visible pop in Thrum, `continuity --pixels` compares the old and new detail choices from one camera at a time. It checks every submitted pair at game resolution. `switches.json` ranks the changes by family and level. `crown` is a distant tree reconstructed from its colour and depth maps. `none` means the placement was absent from that pass. This test estimates visibility at rest, including neighbouring geometry. Lighting, wind, ground scatter, waves and temporal reconstruction can change the result. Inspect the ordinary recording first. Replay the two generated `<family>-before.json` and `<family>-after.json` files as Thrum stills to hold just that placement in its earlier and later forms. Reuse those files on the candidate build if the site and mesh names still exist. A changed set of neighbours can affect the comparison.
+
+`retakes` combines the shots from one or more `trace` directories in one world. Pass each listed review file to both builds with `--views`. Revisit the stress files separately. The camera lists retain the original placement, target, purpose, angle and trace index, even if a plant moved or disappeared in the next build. Check `retakes.json` for visibility risks and unresolved sections. A bank may have forced a low angle above the joint. Where terrain blocks a view, inspect the underside in the asset studio as well.
+
+## Surface detail
+
+`material basalt art/stone.png --crop=416,340,1440` keeps a square starting at pixel 416,340. Apply the printed layer under `materials.layers`. Roles include `duff`, `needles`, `moss`, `gravel`, `gneiss` and `basalt`. A retained source can use the same `crop` array. The crop and both seam cuts follow the same pixels across base colour, tangent normal and occlusion/roughness/metallic maps. Supply `-` for a missing normal. Use `--flip-y` for a negative green convention. Use `--tileable` only if the resulting swatch already repeats.
+
+The receipt and kit's `maps.json` compare the tile edge with adjacent texels and search the original and the final tile for repeated features. A large `period.tile.peak` indicates similar patches at the given fractional shift, even if the seam is invisible. The thumbnail can miss thin features. Inspect a tiling and the shaded material at its intended scale. Check changes in apparent stone, twig or leaf size when cropping.
+
+## What belongs to the project
+
+`grove.json` records the engine, intent, player dimensions, speed, stepping and wading limits, target device budgets and world paths. Each world's recipe names its terrain and species. The engine-specific files under `world` control camera, route, weather and runtime presentation. A route is a review of a finished world. It never increases detail, smooths terrain or plants extra flowers near a camera.
+
+Surveys use metres, right-handed Y up, north along negative Z. Rows start at the grid origin with X changing fastest. An imported `surface` has a `file` relative to the world recipe, `sha256` and optional `detail`. It holds one little-endian float32 height at each lattice vertex, including both endpoints. A grid of 512 by 768 one-metre intervals has 513 by 769 samples. The mesh diagonal connects 00 to 11. Optional finer soil supports contacts and local rises. Continuous source fields and height registration are tested independently. `hinterland` adds a welded, non-playable range with its own strike, downstream height scale, snowline and optional `woods` beyond the survey. Keep a gameplay boundary in the host.
+
+On a generated survey, `strata` shapes bedding with `strike` and `dip` in degrees, `spacing` in metres and `above` in metres over the local water level. Its optional `talus` routes sediment downstream and settles loose material across slopes. `resistance` and `runoff` range from 0 to 2. `passes` sets 0–96 rounds of slope adjustment. Only the transport pass conserves mass. Compare its reported gain, loss and rounding error. `fracture` from 0 to 2 adds smaller rock breaks on steep, refined terrain. The game, placement and rendering share that ground. River Bend protects the low valley up to 28 m. Cinder starts at 21 m and has a separate columnar rock treatment. Check the effect at the game's scale.
+
+Canopy, gaps, runoff, substrate, slope, undergrowth and debris use stable world-space IDs. Near detail adjusts to support points, trunk flare, roots, fallen wood, moisture and the local river surface. Density responds to local ecology. The game loads detailed pages around its observer. Per-site stream keys are stored independently from detail and visual batches. An agent should inspect a bank, a steep cross-slope, a dark interior and an exposed silhouette from a player-controlled camera.
+
+For Thrum, `projection.scatter.mineral` picks `riverstone`, `gneiss` or `basalt` as the source for four gravel patches. `grainSize` sets the sheet width to 64, 128 or 256 pixels. The default is 256 with gravel and 64 without. Both cover layers and their mipmaps count towards the browser texture budget. The game rounds the closest chips and relaxes each new edge to its coarser counterpart before switching meshes.
+
+Gravel is grouped by location and size as each page arrives. Thrum skips groups beyond their fade range or outside the view. Joining short runs can be cheaper than issuing another draw. The recorded `workload` table includes these extra stones in the totals and breaks them out as `stonePadding`. The `runBytes` counter is CPU storage for the live run tables, separate from the page data.
+
+### Grow a landscape in order
+
+Think about which features survive the next change. Start with the catchment, bedding and eroded ground. Establish rock faces, mobile fragments and river armour. A boulder excludes roots from its footprint and can retain soil on one side. The pre-forest survey estimates soil depth, exposure of bedrock, wetness and fertility. A tree can draw only on ground connected to its stem. Shallow soil, steep grade, narrow support, a small reservoir or a nearby rock can each cap the tree's size. The generator tries a younger form when one fits. The canopy then changes light and litter for later plants. Fresh gravel, deadfall and recent flood deposits can respond to the stand.
+
+Use `forest.cohorts` and `hinterland.woods.cohorts` to vary age and density across stands. The strength runs from 0 to 1 and defaults to 0.84. Neighbouring groups can share a recruitment history while individuals still vary. Zero returns to independent ages. Soil, space, game decisions and the planting rules still limit growth.
+
+`floor.mats` links soil colour, fern growth, sorrel and grass through moisture, shade and decay. It defaults to 1 with fern or sorrel recipes and 0 otherwise. Reduce it towards zero for a drier, more open floor. These controls are independent of the player's path.
+
+Use `why river-bend 26 16` to see the limiting factor, sampled area, height ceiling and any nearby old stone. These are adjustable art models with finite sample resolution. They cannot infer actual root paths through hidden cracks. `check` re-reads the packed trees, their clearance against rock colliders and their height limits. It reports authored exceptions separately. For a forest-only edit, check `diff` → `history`. The old mineral transforms, footprints, pre-forest relief (`terrain`) and soil should stay identical. The packed counts include every older fragment, including pieces too small to block a player. Light, litter and recent deposits can change. Change the terrain, geology or an explicit reservation if the older layers really should move.
+
+Cinder records its fractured ledges in the terrain recipe under `ground.plates`, with spacing `pitch` in metres and `strike` in degrees. One bit per cell records the pre-forest decision. The Thrum adapter bevels or buries faces for the local relief and player step. The rooting exclusion stays fixed as the amount of visible detail changes. Legacy `projection.escarpment.bed` by itself only affects rendering. Promote its settings into the terrain when the exposure should guide growth.
+
+Try `why cinder 22.1593 -17.1364` on the supplied game. A mature tree formerly crossed this ledge. Now the query names the rock and returns zero usable soil. The spread of each visible root also matters. Both tiers sweep the shoulder against the reserved stones. In Thrum the test includes exposed rock from the delivered formations and major rubble. Roots taper below grade before an obstruction. The far side cannot sprout an unrelated tip. From an extracted archive, run `node runtime/factory/scripts/grove/integration/root-stone.mjs "$PROJECTION"` beside the game's products to sample the exported meshes. A reservation can be wider than the visible rock. The report separates these cases. Also run `root-clearance.mjs` there to check step height and buried edges. Small loose pebbles can cover roots.
+
+To try a different generation on the same relief, give `forest.seed` a new integer. This redraws tree candidates, standing deadwood and fallen trees. Hold important specimens first. `floor.seed` varies the low plants and leaf scatter while leaving the trees intact. Both default to the biome seed. Keeping the same seed while changing density reuses the candidate positions. Rock formation, the climate field and the timing of river deposits keep their own inputs.
+
+River Bend uses `forest.disturbance` to break up even-aged stands. The windthrow pattern affects new firs, pioneer maples, stumps and fallen wood. Its `spacing` and `radius` are in metres, with radius at most 40% of spacing. `bearing` is degrees from +X towards +Z. `recovery` runs from fresh damage at 0 to the undisturbed stand at 1. Set a separate `seed` to change only the storm. The sample holds one bank fir (`fir/-6/-8`) in `river-bend.choices.json` next to the recipe. A held tree follows its changing ground and keeps its horizontal position, species, size and heading.
+
+To see the stages together use `field river-bend --history --bounds=-36,-48,20,8`. The output includes an aligned `history.png` showing relief and older rock, estimated support, and the resulting main canopy. `history.json` lists individual trees, their height, estimated limit, connected area and nearest older stone within the search radius. Use `why` for precise coordinates. Its `history` compares the original survey, the refined mineral surface and the current ground in metres. `vegetationDelta` measures the last change in elevation. It can be negative, for example beside a root mound. Soil depth is a separate estimate. The map resamples for display. A newly generated tree exceeding its local limit or colliding with a rock fails the game checks.
+
+For seasonal deposits, set `ground.wrack` in the biome to a density from 0 to 3. River Bend uses 1.04. Earlier water levels leave broken bands of leaves, twigs and cones. Their position follows the water surface and the actual triangles of the shore, even at a tile edge. Both levels of a stick help determine its support. The Thrum adapter checks the more restricted instance transform and keeps the tilt on the hardest sites.
+
+For short understory in a Thrum projection, set `projection.scatter.woodland` from 0 to 2. At zero the layer is off. Damp, sheltered shoulders can support short clumps above the cut-off for meadow grass. The layer yields to existing tillers, occupied ground, worn trails, reservations and the biome's `tuft` density zones. Shallow herbs can grow closer to an exposed stone face than a trunk. The short grass grows in patches along the slope and collects in sheltered seams. Proximity pages use the same material and record format as the meadow.
+
+### Placement for a game's own content
+
+Population here means choosing what belongs where. Trees, rocks and deadfall are placed instances. A game can also ask for a deer watering site or a trader's stall. The site's stable identifier and local conditions let the game choose an animal, character or prop, remember its state and decide what it does. Character creation and runtime behaviour have separate owners.
+
+`build` generates terrain and plant communities. `place` finds additional sites for a game asset, interaction or spawn. For example, save this layer as `visits.json` and run `node tools/grove.mjs place river-bend visits.json`. The output is a set of places to visit. The game decides whether to put a heron, an encounter or nothing there.
+
+```json
+{
+  "schema": 1, "id": "bank-visits", "asset": "game/waterside-encounter",
+  "radius": 0.52, "spacing": 9, "face": "water",
+  "filters": {
+    "aboveWater": [0.03,1.05], "trail": [0.65,5000], "moisture": [0.4,1],
+    "grade": [0,0.39], "rise": [0,0.32]
+  }
+}
+```
+
+The same seeded layer can cover the whole map or a half-open crop such as `--bounds=-20,-32,20,20`. Neighbours across the boundary still compete. Keep the layer ID stable. `pins` take an ID, x, z and optional yaw in degrees. `omit` excludes IDs. `avoid` reserves circles with x, z and radius. Pins must pass the same checks. Spacing applies within this layer. Pass other systems’ exclusions explicitly.
+
+`aboveWater` takes the smallest signed clearance above the local water surface across the sampled footprint. `rise` is the difference between high and low samples in metres. `grade` is rise over run at the centre. `trail` estimates lateral clearance. Other filters include elevation, shelter, sunlight and debris. The ground samples and solid footprints screen candidates. Have the receiving game check its own collision and navigation before spawning.
+
+For a worked example, use `integration/ranger-camps.json` in the installed kit. It references prefabs owned by the game. A camp can support a larger tent only on sufficiently level ground. Markers need an earlier camp to face.
+
+```sh
+KIT=".grove/runtime/$(node -p "require('./.grove/installed.json').revision")/factory/scripts/grove"
+node tools/grove.mjs place river-bend "$KIT/integration/ranger-camps.json" --bounds=-40,-40,40,48 --map
+node tools/grove.mjs why river-bend 26 16 "$KIT/integration/ranger-camps.json" rest
+```
+
+- `filters` are inclusive requirements. `prefer` pairs go from poor to ideal in either direction. They rank neighbouring candidates, with 20% seeded variation. `forms` tries alternate assets, radii and additional filters in order before falling back to the layer's base asset. The base filters apply to every form.
+- A `patch` has a radius in metres, 2–32 `rings` per radius and optional filters for usable ground. `clear` excludes occupied samples. Only connected samples count towards `area` in m², `coverage`, `balance`, `soilVolume` in m³ and `reserve` weighted by fertility and wetness. Thin strips have low balance. Centre and patch filters can use `soilDepth` in metres, `bedrock`, `wetness` and `fertility`. The last three range from 0 to 1.
+- For ordered placement, put layers in a schema 1 plan with `id` and `layers`. Each reserves its actual footprints before the next. `near` takes a `layer` listed earlier or a `family` of world solids such as `fir`, plus `range` in metres from the candidate centre to the nearest parent's edge. Use `face: "parent"` for orientation. A parent can be outside the delivery crop. Its stable ID remains available.
+- `seek cinder 8.6 13.4 4 parasol-5 1.17` checks a sapling at the given scale and suggests sites within four metres. `seek river-bend 22 -21 8 "$KIT/integration/ranger-camps.json" rest` does the same for a game layer, including earlier layers and pins. Distances are in metres and the coordinates use the game's X and Z convention. The result includes the original point and up to four alternatives. It is a read-only sample. Keep the saved work until an alternative passes creative and gameplay review. A failed search can also mean that a narrow pocket fell between samples.
+- `why` reports local fit, individual attempts, blocking IDs and failed ranges before density and spacing. Omit the last argument to inspect every layer. The published plan uses schema 2 with per-site layer, asset and radius. A standalone layer keeps its schema 1 header.
+
+Serve the layer directory, including `index.json`, its hashed pages and `sites.mjs`, together. In a browser game, import `openSites` from that module. The stream supports multiple observers, de-duplicates overlaps and retains a margin on exit.
+
+```js
+const layer = await openSites()
+if (layer.world !== world.id || layer.area !== world.area) throw Error('Rebuild this layer for the current terrain')
+const change = await layer.update([[player.x, player.z]], 32, 6)
+if (!change.stale) {
+  for (const site of change.leave) despawn(site.id)
+  for (const site of change.arrive) spawn(site.asset ?? layer.asset, site)
+}
+```
+
+Store gameplay state by world, layer and site ID. Passing an empty list releases the active sites. The index also describes the coordinate system for non-JavaScript consumers. Authoring a character, the ecology of a herd and persistent behaviour remain separate responsibilities.
+
+### Give a game character somewhere useful to stand
+
+A water-facing encounter can use `waterAccess` to require a clear dry approach, actual water within reach, a local drop from the feet and a water depth at the point of contact. The four values are in metres. The search starts down the local slope and checks alternative bearings. A pin with a yaw must work at that exact angle.
+
+The example in `integration/water-access.json` asks for a 1.7 m approach and water 1.13 m ahead. Its `access.from` is the starting position. `access.target` is on the water surface. The two coordinates and the site position are in world space. Check the character's own rig, navigation and changing water level before playing an interaction. The search tests the generated bed, sampled support, placement obstacles and mean water level. It cannot certify access from a distant spawn.
+
+A Thrum project with `thrum-npc` and `thrum-sim3d` can enable the `npc` feature on the generated `grove-worlds` dependency. Deserialize a verified cell into `Vec<grove_worlds::sites::Site>`. Calling `site.spot(&ground, tag)` checks standing room, both directions of travel and water contact before returning a pose and spot. The host chooses owner IDs and tags. Thrum's `Spots` handles competing claims. Keep the ID mapping stable across page reloads. See `integration/spots.rs` for a small example exercising handover, release, eviction and reload.
+
+```sh
+# KIT is the installed factory/scripts/grove directory, LAYER is the output printed by place.
+node tools/grove.mjs attach river-bend
+node tools/grove.mjs place river-bend "$KIT/integration/water-access.json"
+node "$KIT/integration/spots.mjs" build/grove river-bend "$LAYER"
+```
+
+The example verifies the current play area. A larger survey can have many valid interaction sites outside it. The browser test in `integration/ranger.mjs` uses the WebAssembly ground, matching layer identity, approaching and backing out of each local site. It leaves NPC behaviour to the host.
+
+## Change a site without repainting the map
+
+Pick an existing canopy tree or vine maple. Preserve a specific ID by copying it from the result. `move river-bend maple/6/9 17.65 21.3 144` transplants the sample maple and keeps its identity. The optional last value is yaw in degrees. Use `omit` to remove one or `release` to let it follow subsequent regrowth. The durable decision stores the selected tree. Editing a camera or a review marker alone does not author a world change.
+
+```sh
+node tools/grove.mjs pick river-bend 26 16 1
+node tools/grove.mjs keep river-bend fir/5/3
+node tools/grove.mjs zone river-bend ./glade.json
+node tools/grove.mjs build river-bend
+node tools/grove.mjs diff river-bend area-0123456789abcdef0123
+```
+
+The example ID is from the forest sample. Replace the last argument to `diff` with the previous build’s actual area key. A glade file can look like this.
+
+```json
+{
+  "id": "field-station",
+  "intent": "Open a gap around the marker and keep the leaning tree.",
+  "center": [26,16],
+  "radius": 19,
+  "feather": 6,
+  "density": {"fir": 0, "fern": 1.8, "salal": 0.55}
+}
+```
+
+Inspect the site in motion, compare the fine height pages as well as placements and verify that the host's own changes remain. A move checks the new support and obstacles before changing the recipe. Preserve edits through game decisions and authored zones. A hand edit to a generated mesh, packed page or imported cache will be lost on regeneration.
+
+### Driving and structures
+
+`node tools/grove.mjs circuit /path/to/empty-folder` creates a separate Delta test project with a vehicle profile and a reservoir. Point `--game` at that folder. `route delta` checks the driving line against the handling model. `build delta` cuts the land and builds districts, viaducts, tunnels and the spillway. Edit the course in the game and repeat. Godot's `native delta lap` checks a timed run. This example tests a designed line with a simplified vehicle. General city grammar, traffic and drivable structure collision in Thrum are still open.
+
+## Replace a world in a game
+
+A retained edition records the validated build, delivered content and the game binding used to load it. `attach` prepares and selects an edition. To inspect a replacement before the game sees it, keep the current edition installed and use `stage`. Take the edition IDs from the JSON output.
+
+```sh
+node tools/grove.mjs editions river-bend
+node tools/grove.mjs stage river-bend
+node tools/grove.mjs changes river-bend "$CANDIDATE"
+node tools/grove.mjs activate river-bend "$CANDIDATE" --dry-run
+node tools/grove.mjs activate river-bend "$CANDIDATE"
+node tools/grove.mjs activate river-bend "$PREVIOUS"
+```
+
+`changes` compares with the active edition or a final explicit source edition. Its report separates exported mesh data, resolved materials, detail ranges and physical support for each library variant. It also lists changed maps and compares placements on matching grids. `affectedInstances` counts all placements of revised variants before and after the edit, including those outside the camera. Additions and removals are separate. A shared texture can affect more than one family. The Thrum binding comparison identifies changes to scene data, plants, ground, water, cover and publication. A filter, a light or a shader can change the image even with identical meshes and locations. Use matched views and walks to assess the actual result.
+
+Staging updates the working build used for review and export. The selected game mount stays in place. Activation checks the retained files again and switches the mount for the next load. Run the actual game after the switch. Restoring an earlier edition leaves today's recipes, choices and host code intact, even during an unfinished recipe edit. Keep the corresponding build folders, adapter and engine dependencies for as long as rollback matters. Each world has its own switch. A browser export is a standalone package, so keep its previous archive to roll back a web deployment.
+
+## Deliver to Godot
+
+Set `GODOT_BIN` to a Godot 4 executable with the required texture codecs. The demonstration uses Forward+ on Metal. Keep the existing game's physics, camera, environment, authored meshes, input and main scene. The standalone host exercises the delivered content. `attach` places a reusable scene in the game and reports the entry point. Inspect the dry run for conflicts. The game must supply the observer and any project-specific lighting and water setup. Check the actual host's script as well as the standalone views.
+
+```sh
+node tools/grove.mjs deliver river-bend
+node tools/grove.mjs attach river-bend --dry-run
+node tools/grove.mjs attach river-bend
+node tools/grove.mjs native river-bend physics
+node tools/grove.mjs native river-bend play
+node tools/grove.mjs native river-bend measure
+node tools/grove.mjs native river-bend film --duration 45
+```
+
+Godot’s terrain and foliage use [ArrayMesh](https://docs.godotengine.org/en/stable/classes/class_arraymesh.html) and [MultiMesh](https://docs.godotengine.org/en/stable/classes/class_multimesh.html). Geometry winding converts at the boundary. [HeightMapShape3D](https://docs.godotengine.org/en/stable/classes/class_heightmapshape3d.html) and independent obstacles support the character. A [worker](https://docs.godotengine.org/en/stable/classes/class_thread.html) prepares immutable page data. Rendering resources stay on the main thread. The standalone river has reflected scenery, wind and a time-varying current deflected by exposed stones. Its velocity field and wakes are visual approximations. The [rendering server](https://docs.godotengine.org/en/stable/classes/class_renderingserver.html) reports allocations that are distinct from process memory.
+
+## Deliver to Thrum
+
+The game uses a local Thrum checkout, Rust toolchain, locked engine dependencies and compatible `thrum-cook`. Set `THRUM_ROOT` to the checkout and `THRUM_COOK` to the executable. Optionally point `GROVE_CARGO_TARGET` at a shared local compilation cache. The consumer builds outside Thrum, runs Cargo offline and records the revision. The sample can pin a tested checkout through `revision` in its world-specific Thrum settings. The current integration targets lower-level crates tested at `633f82a92` and `6d7be1520`. Treat a change of engine revision as an integration change. A released game SDK is still needed.
+
+A verified cook can reuse compatible prior actions and content. To test independence, choose a new `--out` and set `GROVE_COLD_COOK=1`. Rebuilding with `--reverse` changes the processing order. Compare actual content digests. A compilation cache and a world cache serve different purposes.
+
+```sh
+node tools/grove.mjs deliver river-bend
+node tools/grove.mjs attach river-bend --dry-run
+node tools/grove.mjs attach river-bend
+node tools/grove.mjs native river-bend physics --walk
+node tools/grove.mjs native river-bend reach
+node tools/grove.mjs native river-bend stills --diagnose --light golden
+node tools/grove.mjs native river-bend measure --benchmark 480 --diagnose
+node tools/grove.mjs native river-bend pace --benchmark 720 --no-timing
+node tools/grove.mjs native river-bend window --benchmark 300 --record
+node tools/grove.mjs native river-bend film --duration 70 --light golden
+node tools/grove.mjs native river-bend play
+```
+
+A successful cook proves the source publication. The Mac player and WebGPU host use the same Rust scene, collision heightfield, input, sky, mapped water, wind and detail bands. Use WASD, arrows or mouse, Shift to sprint and R to reset. For browser mouse look click the canvas. The playtest supports free movement within the supplied study. The sample keeps the main landscape and tree batches resident around `projection.rect` with distant scenery beyond. The supported areas measure 80 × 88 m in River Bend and 76 × 89 m in Cinder Reach. Ground detail streams in 6 m cells. The wider authored landscape has its own pages and IDs. Loading an entire travelling world through the game SDK remains open.
+
+`attach --dry-run` prepares and checks builds while leaving the game binding alone. `attach` publishes the binding and bridge. Use the returned path in the host's Cargo dependencies, usually `grove-worlds = { path = "build/grove/bridge" }`. Open with `Environment::open(base, id)` where base is the build root. `split()` gives the host a `Ground` for `support` and `advance` and scenery to `attach` to its own `SkyGame`. The observer reports streaming. Keep the host clock, camera and movement. A host supplying its own weather or grade can opt out with `without_weather()` or `without_grading()` before splitting. See `integration/connected.rs` and `integration/station.rs` alongside the tool sources.
+
+`reach` explores connected ground by moving the actual controller across sampled edges. Its sampling can miss narrow openings. `pace` measures uncapped offscreen work. `window` runs the Mac game on a bounded display and needs an active desktop. A window recording samples presented images. The separate `film` path steps the simulation at a fixed rate for inspection. Use `--walk` for normal walking in a timing run. The review route otherwise uses sprint speed. `--light golden` selects a game lighting preset and preserves the map.
+
+`surfaces` exports registered terrain layers. `appearance` and `appearance --against` test a proposed terrain path and replacement cost. Their numbers describe a different configuration from the fixed game. The resident study uses baked colour plates with local detail, real engine atmosphere, surface currents, a game material hook and projected tree LODs. `--final` on delivery asks the cooker for its final profile. Keep test and release receipts distinct.
+
+A named lighting preset or the base settings can include `"daylight": {"brokenSky": 1, "softMist": 1, "coolShade": 0.9}`. Each control ranges from zero to one and is off when omitted. They adjust partial cloud, the shape of the existing mist banks and the shadow grade. Check a view looking away from the sun as well as towards it. Quality detail requests High water on both devices unless the profile selects economy or the game explicitly sets `river.lean`. A profile's texture ceiling remains in force.
+
+### Thrum browser
+
+Install the Rust `wasm32-unknown-unknown` target and a wasm-bindgen CLI matching the checkout's lock. Set `WASM_BINDGEN` for another location. Set `PLAYWRIGHT_PATH` to a Playwright package and use Chrome with hardware WebGPU for automated inspection. The local server binds to loopback, reads the verified product stores and exposes the game and its required files only. It stops with the command. The package staging directory references those stores and is not a self-contained website.
+
+```sh
+node tools/grove.mjs browser river-bend serve
+node tools/grove.mjs browser river-bend inspect --diagnose
+node tools/grove.mjs browser river-bend measure --benchmark 1490 --fallback --light golden
+node tools/grove.mjs browser river-bend measure --benchmark 1490 --fallback --light golden --record
+node tools/grove.mjs browser river-bend film --duration 44 --diagnose
+node tools/grove.mjs browser river-bend export --fallback
+```
+
+`export` writes a private, standalone Thrum playtest and a reproducible archive with a digest. Extract it anywhere, run `node serve.mjs` there and open the printed URL in Chrome. Only Node and a hardware WebGPU browser are needed to play. The export selects RGBA8 and compresses the game files for transport. It omits unused GPU profiles, source art, account data and the engine checkout. Rehearse this exact package with `browser river-bend inspect --against /path/to/extracted-folder` or substitute `measure` or `film`. The receipt separates compressed HTTP body bytes from decoded bytes and GPU costs.
+
+For an existing Node host import `openPackage` from the export's `serve.mjs`. Call `openPackage(dir).mount('/levels/field-station/')` once. The result handles a request when `handler(req,res)` returns true. In the client, import `openWorld` from `/levels/field-station/world.js` and await `openWorld(canvas)`. Read `opening`, query `ground.support(x,z)`, call `ground.advance(foot,dx,dz)` and drive `camera(eye,target,verticalFovDegrees)` and `frame(elapsedMs)` on the returned object. A busy frame returns false. Call `close()` on exit. The export's README and `integration/ranger.mjs` show the boundary.
+
+The Chrome budget is in the receiving game's `delivery.devices.chrome`. Count all mips, shared sampled textures, wind weights, mesh buffers and transfer ceilings. Reserve replacement overlap for a future live swap. The quality sample allows 112 MiB for Chrome textures and 4 MiB of uploads per frame. Metal allows 64 MiB and 8 MiB respectively. The portable device profile uses the verified RGBA8 set. When matching adjacent floor tile densities frees enough memory, the fitter restores a full mip of the most visible leaf, rock and root charts. The charge includes every mip and leaves the wind and crown lookup grids intact. Keep `preferCompressed` off until the runtime can enable the adapter's actual format. Probing adapter features alone is insufficient. The `browser` settings take `percent` in 50, 67, 75, 85 or 100 and `detail` in full, quality, balanced or lean. Quality extends small-object visibility according to projected size. The latter two reduce decorative density and detail distance at every site independent of the route. Compare silhouettes, ground cover, wave motion and frame pacing before choosing.
+
+`measure` records animation callbacks, attempted work, skipped slots, observed submission intervals and capacity. These are browser counters, including any scheduling delays. A callback is only an opportunity to submit. Report submitted frames per elapsed second and the long tail. A fixed-step movie records consecutive submitted images at a chosen simulation rate and can take much longer to capture than to play. Its playback rate proves nothing about live performance. WebAssembly memory capacity, GPU resources, staging high water and host RSS measure different things and must not be added.
+
+For a browser change, run the archived deliveries in A B B A order on one machine with the same route. Use `node tools/grove.mjs compare runA runB repeatB repeatA`. It rechecks the timing trace, matches actual player and camera poses by tick throughout the walk and excludes the opening and stopped tail from its moving comparison. Inspect quality levels and repeat variation before attributing a difference to content. A withheld adapter name cannot establish that two runs used the same hardware. Older captures without a checksum report `verifiedHash: false`.
+
+## Evidence
+
+Use `node tools/grove.mjs match BEFORE AFTER --out checks` on two Thrum still runs. Inspect accepted pairs at matching camera, time, lighting and resolution, and check the reported engine revisions. `browser river-bend inspect --views FILE` locks the configured percentage for controlled views. Ordinary gameplay and timing runs still follow the adaptive setting. The comparison rejects older adaptive shots even when their final frame happened to use the same scale. Check `sameFormation` separately to see whether the projected early rock transforms and cliff mesh agreed. To separate a renderer change from a world change, retain the original output tree. `native river-bend stills --against RUN --views FILE` renders its published scene with the current engine. `native river-bend film --against RUN --duration 37` replays the beginning of a retained native walk and checks the motion. Choose a duration within the original recording.
+
+Run `node tools/grove.mjs playback <film-directory>` on engine captures. Compare the attention sheet with full-size frames on either side of a jump, then watch the motion. Look for thinning at the edge of the camera, false light through solid ridges, contact gaps, hard LOD bands, frozen branches and water or shadows that follow the observer. To revisit Godot views, give `native river-bend revisit --settings file.json` a motion file and frame numbers. Change height, tilt and bearing to inspect the underside or the ground contact. A fixed bearing and a new yaw can still hide a joint.
+
+```json
+{"motion":"path/to/motion.json","frames":[355,{"frame":355,"raise":0.4,"turn":-32,"tilt":-17}],"mirror":true}
+```
+
+To compare an old and new delivery from a newly discovered angle, use `native river-bend stills --against <native-run> --views views.json` on both runs. Retain the native run and its exhibit, store and scatter data. Lighting, wind and quality come from the selected run. The player is compiled from today's source. Check `reference.sameBinary` before attributing a visible difference to content alone.
+
+For a Thrum run, use `streaming <run>` to check active page keys against the camera and `lens <run>` to find foliage close to the eye. Use `compare` only with matching replays. Compare repeated stills in identical light with and without `--still-air` using `sway <wind-run> <still-run>`. Inspect the moving water independently.
+
+`trace <run> 12.33s 0.46 0.52` targets a point in the image using fractions from the left and top. Use a saved frame number in place of elapsed time for stills. The tool estimates hits from the recorded camera, delivered meshes, detail selection and alpha. The result can identify vegetation, a transformed boulder, a log, roots or a ground tile. For recordings that retain the gravel template and live page keys, the same query identifies a specific chip, its page, row, triangle, texture swatch and UV. Streamed grass and needles are still excluded. A separate chart sample reports water depth and velocity before the solid hit, ignoring waves and refraction. Ambiguous edges need visual confirmation. Revisit the resulting `views.json` with `native river-bend stills --views FILE` or `browser river-bend inspect --views FILE` on the corresponding build. When available, `cutaway.json` removes neighbours and `closest.json` holds the nearest detail level. Those are diagnostic views. Confirm any issue again in the complete scene. For plants, `visibility.json` records how much of the target the geometry would hide and any replacement camera. For plants, `primary.json` collects the clearer views. Where a close view was obstructed, `stress.json` keeps the difficult angles for comparison. An eye inside a trunk can make the tree vanish. Close views respect Thrum’s 10 cm near plane by moving back and narrowing the lens. For plants up to 1.5 m, `attachment.json` reports a separate search for adjacent samples on the stem and its support near the base. It rejects views through the backs of solid supports. Inspect the close shot and its wider framing together. The frame numbers are zero-based in `inspection.json`. Check the image list for the corresponding browser file. A missing candidate means unresolved visibility. Visible contact in a picture cannot establish the absence of gaps or intersections.
+
+`retakes` accepts a mixture of plant, stone and terrain picks in one world. Surface cameras aim at the selected point. Gravel views look across the bank and down at the soil contact. The audit checks the corners of the near plane for terrain intrusion. Ground views consider other chips that were resident at the original frame. These are geometric estimates. Check the actual capture for changing detail, moving blades, refraction and any obstruction. Legacy terrain traces are labelled when they lack visibility checks.
+
+Artist-defined plant features also have two lists. `sections` keeps the supplied cameras exactly. `focus` offers a second set at the same target size when a view clips, looks through ground, loses the plant to the projected detail test or mainly hits a neighbour. Inspect the original and the alternative. The estimated obstruction, pivot depth and change of angle are in `sightlines.json`. Check any frame listed in `unresolved` before trusting the contact sheet. Moving the camera cannot resolve an engine defect.
+
+For a rigid rock, `contact.json` describes crossings sampled along mesh edges against the delivered ground. Low and elevated views target the exposed seam. The lowest sample is explicitly marked if the search finds no crossing. Use `node "$KIT/integration/stones.mjs" "$EXHIBIT"` with the projection directory for a full rock audit. It checks rigid and batched vertices against the game floor and foot clearance at each tier, then measures crowding in plan view above 12 cm. Projected overlaps can include objects at different elevations. Review them in the game before judging a defect.
+
+Cinder Reach’s `projection.escarpment.bed` turns steep groups of standing columns into weathered ledges. Set `pitch` in metres (0.51 to 2) and `strike` in degrees to control the shared pattern of fractures. The crests fit the existing collision volumes. The lower plates fit the triangle floor and the game's step limit. A world-space contact pass darkens soil at actual exposed footprints. This is a Thrum projection of the site's geological anchors. The Godot adapter still uses the original column assets.
+
+Use `node "$KIT/integration/root-clearance.mjs" "$EXHIBIT" scarp` to check the delivered cliff faces. Substitute `roots` for trunks and rhizomes or `holdfast` for the clinging roots on exposed hosts. The check clips triangles against the play bounds, terrain and circular player exclusions. It measures the maximum protrusion outside obstructions. For roots, `crests` also counts unique edges with both ends over 6 mm above ground that dip more than 2 mm below a ridge. The reverse count covers edges that rise over 2 mm out of a hollow while both ends are buried by over 1 mm. Follow up with close inspection. Roots can legitimately emerge from the earth more than once. It cannot certify that an entire valley is connected or a particular shape looks convincing.
+
+### Does the river move?
+
+Hold a camera over a boulder, a bright reflection and a sheltered reach. In `views.json` repeat each frame index at least three times. With a fixed scale and identical lighting, record Thrum stills normally and again with `--no-flow-bands`. Use `ripples <normal> <control>` for the extra response due to current-driven surface detail. A still riverbank is a useful check on the comparison. The control keeps the water level, chart, wind waves and sky.
+
+For leaves and grass, use `--still-air` and `sway <normal> <control>`. This affects vegetation wind. For either comparison, the image on the right shows the range over time of the difference from the simultaneous control. A static colour shift vanishes. Moving shadows, reflections, reconstruction and secondary lighting can contribute. Watch gameplay to decide whether the motion looks natural.
+
+### Walk somewhere new
+
+`explore` uses Thrum's measured reachable ground and player recordings to suggest a walk through the parts that have had little attention. It favours dry, off-trail ground. The proposed settings and preview have no influence on the world. The controller still needs to try the route.
+
+```sh
+node tools/grove.mjs native river-bend reach
+node tools/grove.mjs explore "$REACH" "$WALK" --duration 40
+node tools/grove.mjs native river-bend physics --walk --settings "$PLAN/settings.json"
+node tools/grove.mjs native river-bend film --walk --settings "$PLAN/settings.json" --duration 40
+node tools/grove.mjs explore "$REACH" "$WALK" "$NEW_WALK"
+```
+
+Use the reach run's `out` for `REACH`, the exploration result's `path` for `PLAN` and actual recording directories for walks. With no walks, planning starts from spawn. For an inexpensive preview give `$PLAN/views.json` to `stills --views`. Camera previews, straight-line estimates and the navigation probe never count as a recorded walk. Add `--no-timing` to `physics` or `reach` if system process counters are unavailable.
+
+`coverage.png` and `product.json` count reachable cell centres within 3 m horizontally of a submitted player sample once. Occlusion, direction of view and full map visibility are outside this metric. Off-trail distance uses a margin of 3 m beyond the authored trail’s lateral edge. A walk needs the same area, terrain and controller. Recompute the reach map after world changes. Movement from Godot uses its own controller.
+
+### Ground contact across levels of detail
+
+A Thrum candidate can be checked without switching the game. Use its edition ID from `stage` or `editions`. A retained take of the same world and output dimensions also lets you predict changes from a previous walk without starting the renderer.
+
+```sh
+node tools/grove.mjs contacts river-bend "$CANDIDATE"
+node tools/grove.mjs workload "$TAKE" 24 --edition "$CANDIDATE"
+node tools/grove.mjs continuity "$WALK" --pixels --edition "$CANDIDATE"
+```
+
+`contacts` returns JSON and exits nonzero for an uncertain or exposed base, a broken outer join, a root crossing or an obstacle above the player's step height. It combines the staging report with checks on the actual mounted plant bank, exported meshes and the triangular walking floor. It also checks the joints on reduced roots and every outer survey seam, including mixed detail levels. A missing optional layer is reported as null. It covers supported stem materials, clumps and needles at rest. Inspect cards, bent leaves, moving shadows, distant floor simplifications and actual play separately. A pass cannot guarantee that a shot looks good.
+
+`--edition` uses that staged Thrum mount on the recorded camera and resolution sequence. Estimates exclude lighting, wind and time taken on the device. Match real Metal and browser takes before accepting a change.
+
+The source, full projection and device profile can have different counts. Inspect each separately. `EXHIBIT` is the projection for this run under `$BASE/exhibit`. A browser package names its exhibit in `product.json`. `KIT` points at the installed `factory/scripts/grove` directory.
+
+```sh
+node "$KIT/integration/litter.mjs" "$BASE/products" river-bend
+node "$KIT/integration/strandline.mjs" "$EXHIBIT" all
+node "$KIT/integration/strandline.mjs" "$EXHIBIT" all "$BASE/products" "$RUN"
+```
+
+Choose `all` for twigs, `washed` for water-deposited twigs or `cones` for cones. The last check reads the instance data retained for the capture, including the quality setting. A missing instance can reflect deliberate thinning. A lowest vertex over 3 mm above grade or more than 25 mm below it fails contact. A half over 20 mm clear is worth a closer look. These are vertex samples of static meshes against the terrain. A stone, root or moving surface may still intersect them.
+
+For multi-stem shrubs, `node "$KIT/integration/shoots.mjs" "$EXHIBIT" "$RUN"` separates the shoots by mesh connectivity and checks each cut end against the game floor. Omit the run to test the full projection. A stem may have soil contact with part of its cut end exposed. The check reports both conditions using a 3 mm tolerance for the four salal tiers within player bounds.
+
+### Do the fallen leaves sit on the riverbank?
+
+In a draped Thrum build, the stone and wood placements and the gravel pages come first. Loose leaves can turn, bend over a support or slip a short distance. Pinned and authored leaves keep their heading and horizontal anchor. The build tests both wood tiers, the stone tiers and the two gravel topologies, then stacks leaves in stable order. `stats.leafFall.fit` records corrections and remaining conflicts. `maxSoilGap` measures height above soil even when a leaf rests on wood or rock. Inspect high values from the side.
+
+`node "$KIT/integration/drape-check.mjs" "$EXHIBIT"` reads the finished GLBs and placement buffers independently. Compare `bladePairs`, `stalkPairs`, `againstWood`, `againstRocks` and `againstGravel` across builds. Counts describe intersecting triangle pairs and include the transparent edges of cards. The test checks open edge crossings at rest. It cannot certify containment, wind, coplanar overlap or intermediate shapes during a detail transition.
+
+`trace` can recover an individual leaf and petiole by triangle from `drifts.json` in the retained exhibit. This lookup stays out of the shipped game. It records any shift from the seed and the amount of bend, so a grouped draw can be inspected without separating the plants into thousands of calls.
+
+### Is the downhill edge buried?
+
+`check` measures the bottom edges of every solid fir and parasol trunk against the full map, including the places where an edge crosses a terrain triangle. It reports the least cover and location under `fits`. Each trunk uses the same elevation through every detail change. Tree cards have no solid foot. Thrum checks the footprint again when it converts the stretch to a uniform scale.
+
+`node tools/grove.mjs footing river-bend` frames the downhill side at greatest risk, even beyond the usual play area. Add a tree ID to revisit a specific placement. The reported `rawGap` predicts the opening before fitting. Use the resulting files to inspect the actual fit. The last view uses an accessible nearby position for the player. The detail views check the line of sight from several heights and can move under a covering canopy.
+
+```sh
+node tools/grove.mjs native river-bend stills --settings "$SETTINGS" --views "$VIEWS"
+node tools/grove.mjs browser river-bend inspect --settings "$SETTINGS" --views "$VIEWS"
+node "$KIT/integration/shoots.mjs" "$EXHIBIT" "$RUN" trunks
+```
+
+The last command checks the retained instances against their own game floor in the player bounds. It fails on an exposed edge over 3 mm. A root, a stump or another tree can still hide a join. Use the low cross-slope and elevated views together with a wider one. The cameras can be above ground the player cannot climb.
+
+### Where stem meets canopy
+
+On the Cinder Reach umbrella trees, the smooth stem and pleated gills share a ring. The Thrum projection fits a common tint and roughness to the join, carries fibres onto the first gill rows and tries to preserve angular texture resolution on the browser. Inspect it looking up into the crown and across the stem at close range.
+
+Use `node "$KIT/integration/joint-light.mjs" "$EXHIBIT" "$RUN"` for each target. This checks the actual UVs, positions, shading normals, tints and colour plates at matching vertices in three levels of detail. It estimates the largest RGB change before lighting, in 8-bit display units, with bilinear level-zero sampling. Compression, mips, occlusion, animation and back-face lighting still need a rendered view.
+
+### Fitting a broad plant on a steep site
+
+Thrum's Cinder Reach projection seats each rosette on the exposed surface of the ground, rock or tree root. The three shared poses use inclinations of 0°, 20° and 39°. The solver can vary heading and growth. A procedural seed can find a better site inside its existing space by trading size for reach. The competition disc stays within the original reservation. Other identifiers have no permission to shift horizontally. The fitted stem may be off centre in its original page. Trace by ID. The scene keeps the same wind charts, placement IDs and detail counts.
+
+The projection stores solved poses in `seating` next to `exhibit`. This small cache can serve different graphics targets that have matching terrain, solid geometry, seeds, plant shapes and solver inputs. The target still generates its own batches, materials and textures. In `projection.json` compare `stats.inclination.poses` and the bank digest across projections.
+
+Run `node "$KIT/integration/crowns.mjs" "$EXHIBIT" "$OUT"` to read the finished meshes back. Inspect `audit.json` and replay `views.json` with `native cinder stills --views "$OUT/views.json"` or `browser cinder inspect --fallback --views "$OUT/views.json"`. Reuse those views after a change. The cameras include low and overhead views even if every severe warning has cleared.
+
+Each tier reports outer leaf samples more than 3 mm beneath the highest surface, plants with a tip more than 26 mm under it, and plants that exceed 4.6% of their own reach bounded between 3 and 26 mm. A separate shoulder test looks for a hanging base. The upper surface can overstate burial under an overhang. Samples can miss intersections between vertices, small stones, or collisions during motion. The fine roots are excluded as supports for their own plants.
+
+## Visual review
+
+The camera runner needs local Chrome and Playwright. Set `PLAYWRIGHT_PATH` to an installed Playwright module if needed. Run from the asset library root.
+
+```sh
+node factory/scripts/grove/review.mjs <products> cinder parasol-4 <out>
+node factory/scripts/grove/review.mjs --glb specimen.glb <out> sections.json
+```
+
+Open `turn.jpg`, `sections.jpg` and the full-size PNGs. The camera targets are in the exported model's coordinates, with Y up. A model can describe its inspection points in `extras.inspect`. The optional JSON file is a list of the same points. Use a meaningful section name, a three-component `point` and a frame `width` in metres. Angles describe the camera position. Zero yaw looks from +Z. Negative pitch puts the camera under the target. An explicit `eye` puts a perspective camera inside the silhouette. Use `requires` to check for visible surfaces with the given glTF material names at the joint. Frame the junction from a grazing and a steep angle when it is hidden.
+
+The Three.js studio imports the real GLB under neutral lighting. It records camera poses, file hashes, triangle counts and silhouette comparisons in `capture.json`. Automatic divisions are scouting views. Check what is visible and supply better target points if needed. Revisit movement, light, scale and changes in detail in the actual scene. A completed capture still needs visual judgment.
+
+## Reproduce the clean installation
+
+From a trusted unpacked installer, use a new temporary directory for each run. After setting the engine variables above, run the exercise without opening an editor.
+
+```sh
+node runtime/factory/scripts/grove/integration/exercise.mjs "$PWD" /path/to/empty-run --thrum --both --cold --browser
+```
+
+The exercise starts a small separate game, installs Grove, connects the environment, keeps a tree and clears part of a glade. It stages a replacement while the first edition remains active, switches editions, restores and runs the previous one with a broken draft recipe, then switches forward. It compares the rebuilt site's pages and controller contacts, challenges the result with a reversed clean build and loads the other biome. Its logs and `proof.json` are written beside the test game. Use `--offline` with a warm npm cache. For the separate Godot exercise omit both `--thrum` and `--browser`. A successful exercise proves the fixture on the tested host. Real projects still need their own art and movement review.
+
+## Sources and review intent
+
+The stock image in the original conversation establishes composition and mood. It is not part of this package. The forest palette and growth rules draw on [Douglas fir](https://landscapeplants.oregonstate.edu/plants/pseudotsuga-menziesii), [vine maple](https://landscapeplants.oregonstate.edu/plants/acer-circinatum), [western sword fern](https://landscapeplants.oregonstate.edu/plants/polystichum-munitum), [redwood sorrel](https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Oxalis+oregana) and [riparian willow](https://www.riversedgewest.org/sites/default/files/resource-center-documents/Field_Guide_Common_Riparian_Plants_Intermtn_West.pdf#page=38). The [large-leaved lupine](https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Lupinus+polyphyllus) and the [UC Davis flower guide](https://tahoe.ucdavis.edu/sites/g/files/dgvnsk4286/files/inline-files/Docent%20Manual%20Chapter%203_complete.pdf#page=38) informed the folded petals. [Philadelphia fleabane](https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Erigeron+philadelphicus) inspired the white ray florets. [USGS bed material observations](https://pubs.usgs.gov/sir/2011/5041/pdf/sir20115041.pdf#page=82) inform the scale of gravel bars. Additional references include [fir cones](https://www.portland.gov/trees/pseudotsuga-menziesii), [salal](https://gardenecology.pdx.edu/plants/gaultheria-shallon-salal/index.html) and [columnar jointing](https://www.nps.gov/subjects/volcanoes/columnar-jointing.htm). The scene is an authored habitat. It does not assert a surveyed location or botanical census.
+
+Preserve a provider's output and prompt, model, date, usage rights and hash when adopting generated sources. The kit retains Nano Banana colour and silhouette studies, a Tripo stump and headless Blender unions. Judge their geometry and masks independently. Generated depth or normals need a known physical scale, seam checks and inspection under raking light. Use a baked reference when precision matters. Keep colour in sRGB, normal and scalar channels linear, cutout coverage stable in mips and tangents consistent with the [glTF convention](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html). The runtime owns animation and material behaviour. Weather, breakage and growth require explicit game integration for each family.

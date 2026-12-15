@@ -52,7 +52,7 @@ Use Node.js 24 and npm. The [release](https://github.com/ryannel/thrum-environme
 ```sh
 GAME=/absolute/path/to/your/game
 RELEASE=https://github.com/ryannel/thrum-environments/releases/download/v0.1.0
-KIT=grove-ed430b0a912d522969f9-1901d197
+KIT=grove-b11c7e91d72640b6532f-1901d197
 curl -fLO "$RELEASE/$KIT.tar.gz"
 curl -fLO "$RELEASE/$KIT.tar.gz.sha256"
 shasum -a 256 -c "$KIT.tar.gz.sha256"

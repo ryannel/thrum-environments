@@ -41,7 +41,7 @@ if(!cached){
     const dir=from?resolve(from):join(scratch,'library')
     if(!from){
       const git=(...args)=>execFileSync('git',args,{encoding:'utf8'})
-      git('clone','-q','--depth','1','--branch',lock.version,lock.repository,dir)
+      git('-c','advice.detachedHead=false','clone','-q','--depth','1','--branch',lock.version,lock.repository,dir)
       assert.equal(git('-C',dir,'rev-parse','HEAD').trim(),lock.commit,'Asset release tag moved')
       execFileSync(process.execPath,[join(dir,'scripts/fetch.mjs')],{cwd:dir,stdio:'inherit'})
     }

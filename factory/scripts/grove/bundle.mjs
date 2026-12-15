@@ -69,7 +69,7 @@ export function bundle(out,sample=join(repo,'examples'),archive=true){
       add('game',prefix+'SKILL.md',instructions)
       copy('game',prefix+'agents/openai.yaml',join(dir,'agents/openai.yaml'))
       const ref=skill==='build-game-world'?'references/game.md':'references/tools.md'
-      copy('game',prefix+ref,join(dir,ref))
+      add('game',prefix+ref,text(join(dir,ref)).replaceAll('../../../factory/scripts/grove/README.md','../../../../.grove/guide.md'))
     }
     const revision=manifest.revision=stamp([manifest.runtime,manifest.game])
     save(join(partial,'manifest.json'),manifest)

@@ -1,6 +1,6 @@
 # Sources and production
 
-Search with `node tools/grove.mjs list`. `asset fir` or `asset my-brief.json` produces standalone GLBs at several detail levels. `review fir fir-2` inspects the actual interchange. The [manual](../../../../.grove/guide.md) explains the recipes, costs and delivery.
+Search with `node tools/grove.mjs list`. `asset fir` or `asset my-brief.json` produces standalone GLBs at several detail levels. `review fir fir-2` inspects the actual interchange. The [manual](../../../factory/scripts/grove/README.md) explains the recipes, costs and delivery.
 
 Fix a recurring issue in the source or recipe so all placements benefit. The kit’s `production.md` identifies weak spots. A game can set `familyBudgets` down to one detail level so a bad replacement fails even on a cache hit. `revisions` compares rebuilt shapes and `workload` tests their cost across a Thrum walk. `continuity --pixels` finds abrupt switches and gives you matched views for the game.
 

@@ -238,7 +238,7 @@ export async function stumpMaps(dir){
     const {byteOffset=0,byteLength}=doc.bufferViews[img.bufferView]
     const raw=await sharp(data.subarray(byteOffset,byteOffset+byteLength)).resize(size,size).removeAlpha().raw().toBuffer()
     if(map==='.orm'){
-      // Nonmetallic dead wood. The Tripo texture has no declared AO.
+      // Nonmetallic dead wood. The source texture has no declared AO.
       for(let i=0;i<raw.length;i+=3){raw[i]=255;raw[i+1]=Math.max(138,raw[i+1]);raw[i+2]=0}
     }
     await rawImage(raw,size).jpeg({quality:map==='.normal'?94:90,chromaSubsampling:'4:4:4'}).toFile(join(dir,'windbreak'+map+'.jpg'))

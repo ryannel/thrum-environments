@@ -11,8 +11,29 @@ export const sha=data=>createHash('sha256').update(data).digest('hex')
 export const save=(file,data)=>writeFileSync(file,JSON.stringify(data,null,2)+'\n')
 export const fileHash=file=>sha(readFileSync(file))
 export const stamp=(entries)=>sha(JSON.stringify(entries)).slice(0,20)
+// The installed runtime also has this lock. It covers the review decisions,
+// provenance and notice even when a caller skips the asset resolver.
+export function reviewedSources(dir,lock){
+  assert.equal(lock.license,'MIT','Only MIT packs are supported')
+  for(const name of ['LICENSE','inputs.json','windbreak.json','rights.json']){
+    const digest=lock.sha256['sources/'+name]
+    assert.equal(fileHash(join(dir,name)),digest,'Unverified asset record '+name)
+  }
+  const policy=json(join(dir,'rights.json'))
+  const files=json(join(dir,'inputs.json'))
+  assert.equal(policy.license,'MIT')
+  assert.deepEqual(Object.keys(files).sort(),Object.keys(policy.sources).sort())
+  for(const [id,item] of Object.entries(files)){
+    const row=policy.sources[id]
+    assert.equal(item.license,'MIT',id+' must be MIT')
+    assert.equal(row.decision,'approved',id+' requires licensing review')
+    assert.equal(row.sha256,item.sha256,id+' needs a new review')
+    assert.equal(row.record,sha(JSON.stringify(item)),id+' provenance changed')
+  }
+  return files
+}
 export function sourceIndex(include){
-  const files=json(join(sources,'inputs.json'))
+  const files=reviewedSources(sources,json(join(repo,'assets.lock.json')))
   if(include)for(const id of include)assert(files[id],'Source missing '+id)
   for(const [name,item] of Object.entries(files)){
     if(include&&!include.includes(name)){delete files[name];continue}

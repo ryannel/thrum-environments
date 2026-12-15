@@ -47,12 +47,12 @@ Thrum Environments gives an agent the tools to make that edit inside your game. 
 
 ## Install in your game
 
-Use Node.js 24 and npm. The [release](https://github.com/ryannel/thrum-environments/releases/tag/v0.1.0) includes a verified source pack, three game-local skills and the headless CLI. Rebuilding the supplied worlds needs no provider account. The CLI keeps the original `grove` command for compatibility.
+Use Node.js 24 and npm. The [release](https://github.com/ryannel/thrum-environments/releases/tag/v0.2.0) includes a verified source pack, three game-local skills and the headless CLI. Rebuilding the supplied worlds needs no provider account. The CLI keeps the original `grove` command for compatibility.
 
 ```sh
 GAME=/absolute/path/to/your/game
-RELEASE=https://github.com/ryannel/thrum-environments/releases/download/v0.1.0
-KIT=grove-b11c7e91d72640b6532f-1901d197
+RELEASE=https://github.com/ryannel/thrum-environments/releases/download/v0.2.0
+KIT=grove-cf74195a5a707b22cee5-1901d197
 curl -fLO "$RELEASE/$KIT.tar.gz"
 curl -fLO "$RELEASE/$KIT.tar.gz.sha256"
 shasum -a 256 -c "$KIT.tar.gz.sha256"
@@ -61,6 +61,8 @@ node "$KIT/install.mjs" "$GAME"
 cd "$GAME"
 node tools/grove.mjs doctor
 ```
+
+The [Thrum Assets pack](https://github.com/ryannel/thrum-assets/releases/tag/v0.2.0) is MIT licensed. Include `.grove/THRUM-ASSETS-LICENSE.txt` in your distribution’s notices when shipping copies or substantial portions of those assets. This grant applies to Thrum Assets only.
 
 Open a fresh chat in the game and describe the place or attach a reference. Start with a single asset if that is all you need.
 

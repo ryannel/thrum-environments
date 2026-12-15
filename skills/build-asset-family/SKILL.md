@@ -14,3 +14,5 @@ Thrum comes first. Keep sources portable. Show how the family looks and performs
 [Review the exported asset](../review-game-asset/SKILL.md) before multiplying it. Get in close and change elevation to see how its parts meet. If a joint is hidden, it is still unreviewed.
 
 The test of reuse is whether another agent can rebuild and vary it offline. Leave the selected inputs, recipe, relevant seeds and versions, rebuild command and evidence with the asset.
+
+Public Thrum Assets need [MIT-compatible provenance](https://github.com/ryannel/thrum-assets/blob/main/CONTRIBUTING.md) through every input. Keep uncertain material out of the library and carry the MIT notice into distributions using the pack.

@@ -53,7 +53,7 @@ test('relighting fit follows the reference, preserves hard edges and leaves all 
   assert.deepEqual({...trial,n:undefined},{...body,n:undefined})
   for(const [k,v] of n.entries())assert(Math.abs(trial.n[k]-v)<.05)
 })
-test('the offline Tripo and Blender family keeps a sealed shell with clean distant UVs',async t=>{
+test('the offline procedural and Blender family keeps a sealed shell with clean distant UVs',async t=>{
   const cache=mkdtempSync(join(tmpdir(),'grove-snag-'))
   t.after(()=>rmSync(cache,{recursive:true,force:true}))
   const {kit}=await makeFamily(cache,'stump')

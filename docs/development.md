@@ -13,7 +13,7 @@ A game owns its recipes, placement overrides and movement budgets. This reposito
 | Terrain and structures | [Survey](../factory/scripts/grove/survey.mjs) · [Terrain](../factory/scripts/world/terrain.mjs) · [Earthworks](../factory/scripts/grove/earthworks.mjs) |
 | Biomes and population | [Habitat](../factory/scripts/world/habitat.mjs) · [Ecology](../factory/scripts/grove/ecology.mjs) · [Placement](../factory/scripts/grove/placement.mjs) |
 | Optimization and review | [Budget checks](../factory/scripts/grove/production.mjs) · [Contacts](../factory/scripts/grove/contacts.mjs) · [Motion](../factory/scripts/grove/continuity.mjs) |
-| Providers | [Nano Banana](../factory/scripts/nano_banana) · [Blender](../factory/scripts/grove/fuse.py) · [Tripo mesh import](../factory/scripts/grove/windbreak.mjs) |
+| Providers | [Nano Banana](../factory/scripts/nano_banana) · [Blender](../factory/scripts/grove/fuse.py) · [Stump mesh import](../factory/scripts/grove/windbreak.mjs) |
 | Adapters | [Thrum](../factory/scripts/grove/thrum-game) · [Godot](../factory/scripts/grove/godot) |
 | Distribution | [Packager](../factory/scripts/grove/bundle.mjs) · [Installer](../factory/scripts/grove/distribution/install.mjs) |
 
@@ -46,3 +46,9 @@ npm run scratch -- node factory/scripts/grove/cli.mjs --game ../valley-showcase 
 The runner creates a private directory under ignored `tmp/runs/`. Set `THRUM_SCRATCH_ROOT` to move it to another disk. The child inherits `THRUM_RUN` and the standard temp variables. Use `$THRUM_RUN` inside shell scripts. The working directory stays the same, so explicit paths and ordinary game builds still persist. Commands can still write outside the run.
 
 Keep dependent commands together and wait for every renderer to finish. Copy selected reports or encoded clips out before exit. Success and failure both remove the run. A hard kill or power loss can leave a folder behind. Check that its process has stopped before removing it. The runner never sweeps other runs. See the [host exercise](verification.md#repeat-the-host-exercise) for a working example.
+
+## Thrum Assets licensing
+
+The public pack is [MIT](https://github.com/ryannel/thrum-assets/blob/v0.2.0/LICENSE). Include the complete notice with copies or substantial portions, including in distributed games using those assets. The installer places it at `.grove/THRUM-ASSETS-LICENSE.txt`. Copy it to the shipped product’s third-party notices when applicable.
+
+Only pin a release that passed the [source review](https://github.com/ryannel/thrum-assets/blob/main/CONTRIBUTING.md). The lock binds the source inventory, review records, generator metadata and notice. New material requires a rights review before inclusion. Game-owned content keeps its own terms.

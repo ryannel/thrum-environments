@@ -10,6 +10,9 @@ import assert from 'node:assert/strict'
 const root=dirname(dirname(fileURLToPath(import.meta.url)))
 const {values:{from}}=parseArgs({options:{from:{type:'string'}}})
 const lock=JSON.parse(readFileSync(join(root,'assets.lock.json')))
+assert.equal(lock.license,'MIT','Only reviewed MIT packs can be installed')
+for(const key of ['sources/LICENSE','sources/rights.json','sources/inputs.json','sources/windbreak.json'])
+  assert.match(lock.sha256[key],/^[a-f0-9]{64}$/)
 const cache=join(root,'.cache')
 const dest=join(root,'factory/environments/grove')
 const target=k=>join(dest,k==='families.json'?'recipes/'+k:k)
@@ -26,6 +29,7 @@ function verify(get){
   const files=Object.values(JSON.parse(readFileSync(get('sources/inputs.json'))))
   for(const f of files){
     assert(/^[a-z0-9-]+\.(png|glb|json)$/.test(f.file))
+    assert.equal(f.license,lock.license,'Unlicensed source '+f.file)
     check('sources/'+f.file,f.sha256)
   }
   return [...Object.keys(lock.sha256),...files.map(f=>'sources/'+f.file)]

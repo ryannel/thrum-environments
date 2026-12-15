@@ -47,7 +47,10 @@ export function bundle(out,sample=join(repo,'examples'),archive=true){
     for(const src of ['client.py','generate.py','test_client.py','conifer.json','README.md'])local('factory/scripts/nano_banana/'+src)
     folder(join(family,'recipes'),/\.json$/)
     const entries=sourceIndex()
-    const sources=new Set(['inputs.json','windbreak.json',...Object.values(entries).map(q=>q.file)])
+    local('assets.lock.json')
+    local('factory/environments/grove/sources/LICENSE')
+    copy('game','.grove/THRUM-ASSETS-LICENSE.txt','factory/environments/grove/sources/LICENSE')
+    const sources=new Set(['inputs.json','windbreak.json','rights.json',...Object.values(entries).map(q=>q.file)])
     for(const src of [...sources].sort()){
       assert(/^[a-z0-9._-]+\.(png|glb|json)$/.test(src),'Unexpected retained source '+src)
       local('factory/environments/grove/sources/'+src)

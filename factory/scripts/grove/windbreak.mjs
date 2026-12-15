@@ -1,4 +1,4 @@
-// Convert the selected Tripo export once. GLBs produced here have no codec
+// Convert the radial stump GLB once. GLBs produced here have no codec
 // dependency at runtime. Reject unexpected data layouts rather than guessing.
 import {MeshoptDecoder} from 'meshoptimizer'
 import {join} from 'node:path'
@@ -27,7 +27,7 @@ export async function windbreak(){
     if(a.componentType===5126)return new Float32Array(raw.buffer)
     if(a.componentType===5123)return Uint32Array.from(new Uint16Array(raw.buffer))
     if(a.componentType===5120&&e.byteStride===4)return new Int8Array(raw.buffer)
-    throw Error('Unrecognised Tripo buffer')
+    throw Error('Unrecognised stump buffer')
   }
   const pos=decode(primitive.attributes.POSITION),normal=decode(primitive.attributes.NORMAL)
   const uv=decode(primitive.attributes.TEXCOORD_0),src=decode(primitive.indices)

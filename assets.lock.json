@@ -1,11 +1,14 @@
 {
   "repository": "https://github.com/ryannel/thrum-assets.git",
-  "version": "v0.1.0",
-  "commit": "57ca19b18f0fb84e06fb4566490e3d61d0543ece",
+  "version": "v0.2.0",
+  "commit": "03637aadf8655394ff6f10557c2e32e8e9033bb5",
   "pack": "woodland-and-cinder",
   "sha256": {
-    "families.json": "d216bd98594bb439e26dfad6dcab382784625231cc0bc64994fabd080172bf74",
-    "sources/inputs.json": "823f178c5fa51b1774e293bd67cc856548a5c7852e63cd93d58cf6ba6480e427",
-    "sources/windbreak.json": "f2cc28e41fa4d21e19fc99e97ca1c3c22b4beb00cb1e7af0963561886ce2ec79"
-  }
+    "families.json": "5616501aae38f3dde91bbaf18ce61327f8c0abd213815f5b5fcfc026d5894234",
+    "sources/inputs.json": "d4a7fdc7f3d740d3f84bbebc15c1919b3f89b527d3e42431b321b157bcd9c53d",
+    "sources/windbreak.json": "fa6a8af11397d1ecab4b092f9f81dffec4e65f2d902b9e8b7a7124b4bd8d1e0c",
+    "sources/LICENSE": "90fd4a0d5595a45bcea8b6c6d37788fb5096f2f68843c4c9becc3aa9cacb308f",
+    "sources/rights.json": "ba364a37d349b916c99175cd1b1fb619239549980538167c950525452401fc93"
+  },
+  "license": "MIT"
 }

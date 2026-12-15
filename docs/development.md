@@ -24,3 +24,25 @@ The internal `factory/scripts/grove` path and `grove.json` format keep existing 
 Use Node 24, npm, Git, curl, tar and Python 3. Run `npm run setup`, `npm test` and `npm run bundle`. The latter prints the installer path, archive path, revision and SHA-256. The packaged runtime includes the pinned source material for offline reuse. A game needs no checkout of this repository or of the source library.
 
 Run the [clean host tests](verification.md#repeat-the-host-exercise). Keep engine-specific evidence labelled. Publish the archive and its checksum beside a version tag. Update the game’s version lock only after verification. Do not commit generated runtime directories, captured provider requests, private references or credentials.
+
+## Temporary runs
+
+Use one run per experiment. From this checkout, build and check both worlds in a shared temporary folder with the game’s installed tools.
+
+```sh
+npm run scratch -- sh -ec '
+  cd ../valley-showcase
+  node tools/grove.mjs build all --out "$THRUM_RUN/worlds"
+  node tools/grove.mjs check all --out "$THRUM_RUN/worlds"
+'
+```
+
+For one command, pass a literal placeholder as an argument.
+
+```sh
+npm run scratch -- node factory/scripts/grove/cli.mjs --game ../valley-showcase build all --out '{run}/worlds'
+```
+
+The runner creates a private directory under ignored `tmp/runs/`. Set `THRUM_SCRATCH_ROOT` to move it to another disk. The child inherits `THRUM_RUN` and the standard temp variables. Use `$THRUM_RUN` inside shell scripts. The working directory stays the same, so explicit paths and ordinary game builds still persist. Commands can still write outside the run.
+
+Keep dependent commands together and wait for every renderer to finish. Copy selected reports or encoded clips out before exit. Success and failure both remove the run. A hard kill or power loss can leave a folder behind. Check that its process has stopped before removing it. The runner never sweeps other runs. See the [host exercise](verification.md#repeat-the-host-exercise) for a working example.

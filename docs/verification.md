@@ -31,14 +31,20 @@ Chrome recorded 251 video frames. Zero missing pages can coexist with a visible 
 
 ## Repeat the host exercise
 
-From an extracted installer, use separate new output directories. Configure the [engine prerequisites](../factory/scripts/grove/README.md) first. Use `--offline` with a warm npm cache.
+From the tools checkout, set BUNDLE to the absolute path of an extracted installer. Configure the [engine prerequisites](../factory/scripts/grove/README.md) first. Use `--offline` with a warm npm cache.
 
 ```sh
-RUN="$(mktemp -d)"
-CHECKS=runtime/factory/scripts/grove/integration
-node "$CHECKS/install-check.mjs" "$PWD"
-node "$CHECKS/exercise.mjs" "$PWD" "$RUN/thrum" --thrum --both --cold --browser
-node "$CHECKS/exercise.mjs" "$PWD" "$RUN/godot" --both --cold
+CHECKS="$BUNDLE/runtime/factory/scripts/grove/integration"
+npm run scratch -- node "$CHECKS/install-check.mjs" "$BUNDLE"
+mkdir -p tmp/evidence
+npm run scratch -- sh -ec '
+  node "$1/exercise.mjs" "$2" "$THRUM_RUN/thrum" --thrum --both --cold --browser
+  cp "$THRUM_RUN/thrum/proof.json" tmp/evidence/thrum.json
+' host "$CHECKS" "$BUNDLE"
+npm run scratch -- sh -ec '
+  node "$1/exercise.mjs" "$2" "$THRUM_RUN/godot" --both --cold
+  cp "$THRUM_RUN/godot/proof.json" tmp/evidence/godot.json
+' host "$CHECKS" "$BUNDLE"
 ```
 
-The exercise writes a `proof.json` in each output directory. Compare preserved edits, changed pages, rollback, cold parity and measured paths. Keep generated builds out of source control.
+Compare preserved edits, changed pages, rollback, cold parity and measured paths in the two saved reports. Each rerun replaces its previous report. The temporary games and captures expire when their command exits.

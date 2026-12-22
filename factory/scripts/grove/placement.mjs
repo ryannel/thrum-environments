@@ -7,6 +7,7 @@ import {join} from 'node:path'
 import {fileHash,json,publish,save,stamp,tools,verify} from './files.mjs'
 import {mineralFooting} from './mineral-footing.mjs'
 import {terrainAccess} from './read.mjs'
+import {footing} from './ramble.mjs'
 import {section,sample} from './survey.mjs'
 import {relation,nearestParent,nearestEdge} from './neighbours.mjs'
 import {openLand} from './land.mjs'
@@ -30,10 +31,11 @@ export function rule(s){
   assert(['water','trail','downhill','parent','random'].includes(face),'Choose which direction to face')
   if(waterAccess!==undefined){
     assert(face==='water'&&waterAccess&&typeof waterAccess==='object','Water access requires a water-facing site')
-    const {approach,reach,depth,drop}=waterAccess
-    assert(Object.keys(waterAccess).every(k=>['approach','reach','depth','drop'].includes(k)),'Unknown water access field')
+    const {approach,reach,depth,drop,wadingDepth}=waterAccess
+    assert(Object.keys(waterAccess).every(k=>['approach','reach','depth','drop','wadingDepth'].includes(k)),'Unknown water access field')
     assert(Number.isFinite(approach)&&approach>0&&Number.isFinite(reach)&&reach>radius,'Give a dry approach length and reach past the footprint')
     assert([depth,drop].every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)&&v[0]>=0&&v[1]>=v[0]),'Give nonnegative depth and drop ranges in metres')
+    if(wadingDepth!==undefined)assert(Number.isFinite(wadingDepth)&&wadingDepth>0&&wadingDepth>=depth[0],'Give a positive wadingDepth in metres that can reach the requested depth')
   }
   assert([pins,omit,avoid].every(Array.isArray))
   const ids=new Set()
@@ -91,7 +93,7 @@ function tryForm(env,blocks,spec,conditions){
   const {radius,asset,filters,face,forms,prefer}=spec
   const {origin:[l,t],width,length}=world.grid
   const blocked=obstacles(blocks,radius)
-  const contact=spec.waterAccess?waterEdge(world,height,blocks,spec):null
+  const contact=spec.waterAccess?waterEdge(world,height,blocks,spec,env.footGrid):null
   const dry=world.river.enabled===false
   // Use the same spacing across the interior as the perimeter. A flat rim
   // can surround a gully, a flooded hollow or the crown of a buried slab.
@@ -273,7 +275,8 @@ function openSurvey({area,site,build},withSolids=true,inspect=false){
   if(withSolids)for(const [name,v] of Object.entries(layout.index))if(v.solids)solids.push(...page(name).meta.solids)
   const coarse=(x,z)=>sample(data,world,x,z)
   const earlier=inspect&&formation?.terrain?mineralFooting({area,scene,ground:height,detail:{page}}).height:undefined
-  return {world,layout,height,coarse,earlier,habitat,land,solids,canopy,held}
+  const footGrid={origin:world.grid.origin,step:scene.ground.step}
+  return {world,layout,height,coarse,earlier,habitat,land,solids,canopy,held,footGrid}
 }
 
 export function explainPoint(env,x,z,layer,which){
@@ -325,7 +328,7 @@ export function why(base,id,x,z,layer,which){
 
 export async function place(base,id,spec,bounds,{map=false}={}){
   const settings=settingsFor(spec),survey=productsFor(base,id),{build}=survey
-  const key=stamp([build.area,settings,bounds??null,...['placement.mjs','siting.mjs','neighbours.mjs','formation.mjs','patch.mjs','land.mjs','site-stream.mjs','field.mjs','read.mjs','survey.mjs','math.mjs','pages.mjs',
+  const key=stamp([build.area,settings,bounds??null,...['placement.mjs','ramble.mjs','siting.mjs','neighbours.mjs','formation.mjs','patch.mjs','land.mjs','site-stream.mjs','field.mjs','read.mjs','survey.mjs','math.mjs','pages.mjs',
     '../world/habitat.mjs','../world/terrain.mjs','../../viewers/grove/relief.js'].map(n=>fileHash(join(tools,n)))])
   const out=join(base,'placement',id,settings.id+'-'+key)
   let env
@@ -368,8 +371,8 @@ export async function place(base,id,spec,bounds,{map=false}={}){
 // For an interaction, being near a stream is insufficient. Search around
 // the local fall line for a usable contact and a clear way to back out.
 // The approach is sampled support, never a promise of global pathfinding.
-function waterEdge(world,height,solids,{waterAccess,radius,filters}){
-  const {approach,reach,depth,drop}=waterAccess
+function waterEdge(world,height,solids,{waterAccess,radius,filters},grid){
+  const {approach,reach,depth,drop,wadingDepth}=waterAccess
   const {origin:[l,t],width,length}=world.grid
   const edge=(x,z)=>x<l+radius||x>=l+width-radius||z<t+radius||z>=t+length-radius
   const between=(v,[a,b])=>v>=a&&v<=b
@@ -378,6 +381,7 @@ function waterEdge(world,height,solids,{waterAccess,radius,filters}){
   // Radius covers the diagonal gaps between adjacent disk samples too.
   const blocked=obstacles(solids,Math.hypot(radius,step*.5))
   const maxGrade=filters.grade?.[1]??1
+  const wade=wadingDepth===undefined?null:(x,z)=>stage(z)-height(x,z)<=wadingDepth
   const bearings=[0]
   for(let i=1;i<=12;i++){
     bearings.push(i*Math.PI/12)
@@ -407,6 +411,9 @@ function waterEdge(world,height,solids,{waterAccess,radius,filters}){
         }
         if(Math.abs(last[0]-last[2])>2*radius*maxGrade)return
       }
+      // Reaching across a submerged ledge is fine for a drink. Walking
+      // there also needs continuous support and a shallow way back.
+      if(wade&&(world.river.enabled===false||!footing(height,[ax,az],[qx,qz],radius,maxGrade,grid,wade)))return
       return {...candidate,yaw:degrees,access:{from:[ax,last[1],az].map(n=>rounded(n,6)),
         target:[qx,surface,qz].map(n=>rounded(n,6)),depth:rounded(wet,6)}}
     }

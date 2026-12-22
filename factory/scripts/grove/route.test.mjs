@@ -138,6 +138,11 @@ test('a hillside projection keeps the actual meander in reach and skips a dry wa
   assert.deepEqual(footprint,chartFootprint(world,h,[-160,-32,-86,64]))
   const override=[-174,-3,-102,96]
   assert.deepEqual(chartFootprint(world,h,[168,-32,240,64],override),[override,.5])
+  assert.deepEqual(chartFootprint(world,h,[168,-32,240,64],override,.25),[override,.25])
+  assert.deepEqual(chartFootprint(world,h,[168,-32,240,64],undefined,.25),[footprint[0],.25])
+  for(const step of [0,null,.3,Infinity,'0.25'])
+    assert.throws(()=>chartFootprint(world,h,override,undefined,step),/waterStep/)
+  assert.throws(()=>chartFootprint(world,h,override,[-200,-200,200,200],.25),/waterBounds/)
   assert.equal(bed({scene:{world},ground:()=>30},null,...footprint),null)
   // Even a wet sample only in the dry two-cell safety margin is insufficient.
   assert.equal(bed({scene:{world},ground:x=>x<-126?-1:30},null,...footprint),null)

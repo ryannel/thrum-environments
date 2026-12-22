@@ -3,6 +3,17 @@ import assert from 'node:assert/strict'
 import {footing} from './ramble.mjs'
 import {floorAt} from './reach.mjs'
 
+test('wading checks include the bed beneath the foot at diagonal crossings between grade probes',()=>{
+  const grid={origin:[-1,-1],step:1}
+  const a=[.1,.37],b=[.85,.37]
+  const height=(x,z)=>Math.abs(x-z)*.2-.361
+  const allowed=(x,z)=>height(x,z)>=-.36
+  assert(footing(height,a,b,.24,1,grid))
+  assert(footing(height,a,b,.24,1,undefined,allowed))
+  assert(!footing(height,a,b,.24,1,grid,allowed))
+  assert(!footing(height,b,a,.24,1,grid,allowed))
+})
+
 test('find a 3 cm strip beyond the grade limit even between samples',()=>{
   const height=x=>Math.min(.25,Math.max(0,x))*1.025
   const grid={origin:[-10,-20],step:.25}

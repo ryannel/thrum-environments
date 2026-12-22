@@ -41,12 +41,13 @@ function queue(){
 // A path can follow a contour line on a rock face with zero measured
 // rise. The controller still sees a wall. Check both gradients under
 // the moving foot and leave clearance for its uphill shoulder.
-export function footing(height,a,b,radius,maxGrade=1,grid){
+export function footing(height,a,b,radius,maxGrade=1,grid,admits){
   const reach=Math.min(.126,radius*.46)
   const limit=(2*reach*maxGrade)**2
   const dx=b[0]-a[0],dz=b[1]-a[1]
   function check(t){
     const x=a[0]+t*dx,z=a[1]+t*dz
+    if(admits&&!admits(x,z))return false
     const u=height(x+reach,z)-height(x-reach,z)
     const v=height(x,z+reach)-height(x,z-reach)
     return u*u+v*v<=limit
@@ -70,7 +71,8 @@ export function footing(height,a,b,radius,maxGrade=1,grid){
       if(!check((i*step-p)/d))return false
     return true
   }
-  return cross(x,dx)&&cross(z,dz)
+  // Depth under the foot can peak on a diagonal between the grade probes.
+  return cross(x,dx)&&cross(z,dz)&&(!admits||cross(x-z,dx-dz))
     &&cross(x-reach,dx)&&cross(x+reach,dx)
     &&cross(z-reach,dz)&&cross(z+reach,dz)
     &&cross(x-z-reach,dx-dz)&&cross(x-z+reach,dx-dz)

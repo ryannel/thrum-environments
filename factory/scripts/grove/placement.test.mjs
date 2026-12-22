@@ -120,6 +120,26 @@ test('a water interaction needs dry footing, a clear approach and water within r
   assert.throws(()=>rule({...drinking,waterAccess:{...drinking.waterAccess,reach:.1}}),/reach/)
 })
 
+test('a drink can reach over deep water but a wading route has to cross the bank and return',()=>{
+  const site={id:'bank/a',x:.65,z:0,yaw:-90}
+  const walk={...drinking,waterAccess:{...drinking.waterAccess,wadingDepth:.10}}
+  const sample=(height,layer=walk)=>fit({...cut,height,footGrid:{origin:[-45,-48],step:.25}},rule(layer))(site)
+  const plain=x=>x*.16
+  assert.deepEqual(sample(plain),sample(plain,drinking))
+  const hollow=x=>plain(x)-.075*Math.max(0,1-4*Math.abs(x+.25))
+  assert.equal(sample(hollow,drinking).id,site.id)
+  assert.equal(sample(hollow),'access')
+  assert.equal(sample(hollow,{...walk,waterAccess:{...walk.waterAccess,wadingDepth:.12}}).id,site.id)
+  const shelf=x=>plain(x)-.12*Math.max(0,1-4*Math.abs(x))
+  assert.equal(sample(shelf,drinking).id,site.id)
+  assert.equal(sample(shelf,{...walk,waterAccess:{...walk.waterAccess,wadingDepth:.2}}),'access')
+  const {sites}=distributeSites(cut,walk)
+  assert(sites.length>3)
+  assert.deepEqual(distributeSites(cut,walk,area).sites,sites.filter(crop))
+  for(const wadingDepth of [null,-1,0,.001,Infinity,'0.36'])
+    assert.throws(()=>rule({...walk,waterAccess:{...walk.waterAccess,wadingDepth}}),/wadingDepth/)
+})
+
 test('a broad foundation checks between the centre and its rim for hidden relief or water',()=>{
   const shape=rule({...layer,radius:1.7,spacing:4,filters:{rise:[0,.25]}})
   const site={id:'bank/a',x:0,z:0}

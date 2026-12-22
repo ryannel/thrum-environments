@@ -107,7 +107,7 @@ const base=(mesh,color,tint=[1,1,1,1],rough=.87)=>({mesh,color,tint,rough})
 // A still basin can spread far beyond the host's walkable patch. Keep its
 // shoreline closed even when the player starts on a high bridge. Flowing
 // reaches can use a smaller section with dry guards outside the view.
-export function chartFootprint(world,h,[L,T,R,B],explicit){
+export function chartFootprint(world,h,[L,T,R,B],explicit,waterStep){
   const {grid:{origin:[x0,z0],width:w,length:l},river}=world
   const x1=x0+w,z1=z0+l
   let rect=explicit
@@ -143,8 +143,10 @@ export function chartFootprint(world,h,[L,T,R,B],explicit){
   const [a,b,c,d]=[Math.max(x0,Math.floor(rect[0])),Math.max(z0,Math.floor(rect[1])),
     Math.min(x1,Math.ceil(rect[2])),Math.min(z1,Math.ceil(rect[3]))]
   assert(c-a>4&&d-b>4,'Water chart lies outside the survey')
-  const step=Math.max(c-a,d-b)>511||(2*(c-a)+1)*(2*(d-b)+1)>524288?1:.5
-  assert(((c-a)/step+1)*((d-b)/step+1)<=1048576,'Limit the resident chart to one reach')
+  const automatic=Math.max(c-a,d-b)>511||(2*(c-a)+1)*(2*(d-b)+1)>524288?1:.5
+  const step=waterStep===undefined?automatic:waterStep
+  assert([.25,.5,1].includes(step),'Choose a waterStep of 0.25, 0.5 or 1 metre')
+  assert(((c-a)/step+1)*((d-b)/step+1)<=1048576,'Limit the resident chart to one reach with waterBounds or increase waterStep')
   return [[a,b,c,d],step]
 }
 export function bed(source,file,bounds,step){
@@ -403,7 +405,7 @@ export async function projection(products,delivery,dest,settings={}){
     for(const [name,colour] of [['ivory.png','#ffffff'],['still.linear.png','#000000']]){
       await sharp({create:{width:8,height:8,channels:3,background:colour}}).png().toFile(join(now,name))
     }
-    const water=world.river.enabled===false?null:bed(source,join(dir,'water.bin'),...chartFootprint(world,source.data.h,bounds,settings.waterBounds))
+    const water=world.river.enabled===false?null:bed(source,join(dir,'water.bin'),...chartFootprint(world,source.data.h,bounds,settings.waterBounds,settings.waterStep))
     for(const g of new Set(floor.map(q=>q.mesh)))await inspect(join(now,g+'.glb'))
     const meshCount=readdirSync(now).filter(f=>f.endsWith('.glb')).length
     const textureCount=readdirSync(now).length-meshCount

@@ -24,7 +24,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "1859508a2f5006de1398ea5e4db8ac9d87d64bfaf9bc46b15e293bac1c22f509",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "0204e8ed1723a68f28fd74fc4ae0ee12e5381bf0",
+          "review": ".orchestrate/evidence/TRILLIUM/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: `factory/scripts/grove/species/trillium.mjs` upgrades Western trillium (*Trillium ovatum*) into a self-contained **species module** with a MIT-sourced `512\u00d7512` POT photographic **atlas group** (`trillium-sheet` / `trillium.cutout.png`) and full **3D organ** geometry (grounded basal duff collar and cataphyll sheath, burgundy-to-green herbaceous stem, 5-column pleated rhombic-ovate bracts, curved Bezier pedicel, 3D calyx receptacle and alternating green sepals, undulating 3-petal snow-white and rose-blushed corollas, 6 connected golden stamens, and 3-parted pistil). Independent **species gate** captures, native `512\u00d7512` 1:1 organ crops, steep underside and player-elevation renders, bare-wood collar renders, LOD 0/1/2 progression sheets, and pipeline probes (`catalog()`, `wind.mjs`, `thrum-assets.mjs`, and Metal ASTC4x4 budget accounting) all pass beside `docs/references/gold-flower.png` and `docs/references/gold-salal.png`.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 4859648,
+            "output": 82176,
+            "turns": 1
+          },
+          "at": "2026-12-26T22:18:43Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
@@ -55,6 +81,13 @@
           "output": 113925,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "0204e8ed1723a68f28fd74fc4ae0ee12e5381bf0",
+        "review": ".orchestrate/evidence/TRILLIUM/WP1-review.md",
+        "checked": "45ad4ce0b3739038f1b55faa3efc2223745fa515",
+        "at": "2026-12-26T22:18:43Z"
       }
     }
   },

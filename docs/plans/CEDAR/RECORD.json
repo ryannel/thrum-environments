@@ -30,7 +30,32 @@
         "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
         "at": "2026-12-26T20:50:36Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "7f8edcd1d8d225be639057813ff8f14c7a66edd3",
+        "checked": "7f8edcd1d8d225be639057813ff8f14c7a66edd3",
+        "at": "2026-12-26T23:59:55Z",
+        "reused": [
+          "WP1.1"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 12385084,
+          "output": 156539,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 12385084,
+          "output": 156539,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

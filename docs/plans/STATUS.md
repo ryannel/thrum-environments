@@ -18,7 +18,6 @@ The orchestrate script writes this page from the plan files and record files aft
 
 - SPECIES-PIPELINE's design: Design Changes Requested · [design](SPECIES-PIPELINE/DESIGN.md) · [plan](SPECIES-PIPELINE/PLAN.md)
 - ALDER's design: Design Ready for Review · [design](ALDER/DESIGN.md) · [plan](ALDER/PLAN.md)
-- CEDAR's design: Design Ready for Review · [design](CEDAR/DESIGN.md) · [plan](CEDAR/PLAN.md)
 - HEMLOCK's design: Design Ready for Review · [design](HEMLOCK/DESIGN.md) · [plan](HEMLOCK/PLAN.md)
 - BLEEDINGHEART's design: Design Ready for Review · [design](BLEEDINGHEART/DESIGN.md) · [plan](BLEEDINGHEART/PLAN.md)
 - TRILLIUM's design: Design Ready for Review · [design](TRILLIUM/DESIGN.md) · [plan](TRILLIUM/PLAN.md)
@@ -37,7 +36,7 @@ The orchestrate script writes this page from the plan files and record files aft
 | 2 | HUCKLEBERRY | Red huckleberry shrub reads as airy green zig-zag canes with delicate photographic foliage and glossy 3D ruby berries | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Design Ready for Review |
-| 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | Design Ready for Review |
+| 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | Design Ready for Review |
 | 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Design Ready for Review |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Design Ready for Review |

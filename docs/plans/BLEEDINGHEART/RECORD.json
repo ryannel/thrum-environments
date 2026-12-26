@@ -2,10 +2,10 @@
   "module": "BLEEDINGHEART",
   "adopted": true,
   "design": {
-    "verdict": "changes",
+    "verdict": "ok",
     "review": ".orchestrate/evidence/BLEEDINGHEART/design-review.md",
-    "commit": "e5a21c30cdb3221de28bcb56ec68f2f9702d2a75",
-    "hash": "23dd32fa2562185ce1f6bd27dd56310e5ae248c6b8223c7e6c7a49499faf32da",
+    "commit": "b148066198eb7385bb78cb932f5c5b3bec4010fa",
+    "hash": "582ef76be9f0e6c8a9e4450207b93e494e3a08d1e9f120cc351af35afde3603f",
     "by": "review",
     "host": "antigravity",
     "model": "gemini-4-carbon",
@@ -15,11 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 5387651,
-      "output": 102783,
+      "cached": 915194,
+      "output": 40323,
       "turns": 1
     },
-    "at": "2026-12-26T21:23:08Z"
+    "at": "2026-12-26T21:34:02Z"
   },
   "work_packages": {
     "WP1": {
@@ -46,5 +46,27 @@
   "planner": {
     "host": "antigravity",
     "at": "2026-12-26T21:29:22Z"
-  }
+  },
+  "design_history": [
+    {
+      "verdict": "changes",
+      "review": ".orchestrate/evidence/BLEEDINGHEART/design-review-1.md",
+      "commit": "e5a21c30cdb3221de28bcb56ec68f2f9702d2a75",
+      "hash": "23dd32fa2562185ce1f6bd27dd56310e5ae248c6b8223c7e6c7a49499faf32da",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 5387651,
+        "output": 102783,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:23:08Z"
+    }
+  ]
 }

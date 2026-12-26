@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Red-osier dogwood (Cornus sericea) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -24,8 +24,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 94d98ff: .orchestrate/evidence/dogwood/dogwood-report.json, .orchestrate/evidence/DOGWOOD/WP1/dogwood-report.json, .orchestrate/evidence/DOGWOOD/WP1/verification-summary.md (glTF 0 errors/0 warnings, 0 topology/normal/wind issues, 84/92/106 collared shoots with 0 unverified, worstDetached 0 on v0 and 0.02278 on v1, monotonic LODs 45851->5228->731 / 49472->5962->910 / 54004->6530->910, npm test 473/473 pass)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DOGWOOD/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -34,8 +34,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 94d98ff: .orchestrate/evidence/dogwood/dogwood-v0.png, .orchestrate/evidence/dogwood/dogwood-v1.png, .orchestrate/evidence/DOGWOOD/WP1/dogwood-v0.png, .orchestrate/evidence/DOGWOOD/WP1/dogwood-v1.png, .orchestrate/evidence/DOGWOOD/WP1/verification-summary.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DOGWOOD/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -44,8 +44,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 94d98ff: .orchestrate/evidence/dogwood/dogwood-v0.png, .orchestrate/evidence/dogwood/dogwood-v1.png, .orchestrate/evidence/dogwood/dogwood-atlas.png, .orchestrate/evidence/DOGWOOD/WP1/dogwood-atlas.png, .orchestrate/evidence/DOGWOOD/WP1/verification-summary.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DOGWOOD/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -54,8 +54,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 94d98ff: .orchestrate/evidence/DOGWOOD/WP1/verification-summary.md (MIT sources salal/flush/patina/notch only + shared MIT pnw-forbs/pnw-bark; isolated strictly to factory/scripts/grove/species/dogwood.mjs; dogwood-leaves 512x512 POT cutout = 0.333 MiB ASTC4x4; planPalette 13 PNW species = 6.17 MiB Metal / 7.46 MiB mesh, withinBudget: true)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DOGWOOD/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

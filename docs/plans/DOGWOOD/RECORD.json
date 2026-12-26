@@ -24,7 +24,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "5d2576e598e9a89d285cf4aed5b6d9dc267b4fe47e7682e775b21dd9ea234c09",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "7248c661a05397a41cb48ab57cf469e8f54abdbd",
+          "review": ".orchestrate/evidence/DOGWOOD/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: [dogwood.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/dogwood.mjs) upgrades Red-osier dogwood (*Cornus sericea*) into a self-contained **species module** with a `512\u00d7512` MIT photographic leaf cutout **atlas group** (`dogwood-leaves` / `dogwood.cutout.png`, `0.333 MiB` ASTC4x4) and full 3D anatomy \u2014 a grounded sprawling stoloniferous stool with low leafy suckers, glossy crimson arching canes with transverse lenticels and opposite **collared forks**, opposite `LeafSpace`-staged 7-row traced photographic leaves with 6-pair arcuate venation on 3D petioles, and 16-floret flat-topped creamy-white **3D organ** cymes on branched 3D pedicels. Independent **species gate** captures across all three variants and three LODs, `1024\u00d71024` 1:1 part close-ups, opposite-azimuth/underside/play-scale/grounded-stool renders, and downstream pipeline/budget probes (`catalog()`, `inspectProduction()`, `wind.mjs`, `exhibit.mjs`, `thrum-assets.mjs`, and `plates.mjs`) pass every item beside the **gold references** [gold-salmonberry.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salmonberry.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png), with zero Must Fix defects and five Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 6305349,
+            "output": 103737,
+            "turns": 1
+          },
+          "at": "2026-12-26T22:53:02Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
@@ -55,6 +81,13 @@
           "output": 129022,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "7248c661a05397a41cb48ab57cf469e8f54abdbd",
+        "review": ".orchestrate/evidence/DOGWOOD/WP1-review.md",
+        "checked": "68409add914f4d7c154c899e1153ba24d687f522",
+        "at": "2026-12-26T22:53:02Z"
       }
     }
   },

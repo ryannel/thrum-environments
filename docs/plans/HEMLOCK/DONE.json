@@ -5,6 +5,9 @@
       "id": "WP1",
       "name": "Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft",
       "status": "not_started",
+      "depends_on": [
+        "SPECIES-PIPELINE:WP1"
+      ],
       "quality_bar": "Match the photographic foliage, collared wood, and 3D sculpted organ craft of docs/references/gold-maple.png (for collared branching & bark continuity) and docs/references/gold-salal.png (for photographic texture depth).",
       "items": [
         {

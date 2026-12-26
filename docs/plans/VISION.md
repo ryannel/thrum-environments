@@ -1,7 +1,7 @@
 # Vision and scope — Procedural AAA Botanical Library
 
 ## Goal
-Build a reusable, multi-biome procedural plant and tree system in `thrum-environments` where any map can select a rich palette of species within its device budgets, and every delivered species holds up at close inspection on Thrum Metal and Chrome WebGPU.
+Build a reusable, multi-biome procedural plant and tree system in `thrum-environments` where raw procedural ingredients (macro scans, bark/moss tiles) live locally in Git LFS so any species can always be built offline, and finished ready-to-use species kits (all stamp variations × 3 LODs + shared lossless PBR textures) are published into `thrum-assets` for reuse by game developers and as a verified cache.
 
 ## What this release delivers
 1. **Per-species craft architecture**: Every species owns its module under `factory/scripts/grove/species/<id>.mjs`, reuses shared collared wood, `LeafSpace`, photographic atlas, and 3D sculpted organ primitives (`organ-mesh.mjs`), and passes `verify-species.mjs` with deterministic 6-panel macro close-up sheets.

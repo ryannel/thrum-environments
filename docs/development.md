@@ -1,6 +1,6 @@
 # Development map
 
-A game owns its recipes, placement overrides and movement budgets. This repository owns the reusable logic. [Thrum Assets](https://github.com/ryannel/thrum-assets) owns the source pack. [Valley Showcase](https://github.com/ryannel/valley-showcase) consumes a released installer. The engine is a separate build dependency for runtime review.
+A game owns its recipes, placement overrides and movement budgets. This repository owns the reusable procedural logic and the raw MIT source ingredients (macro scans, bark/moss tiles) stored via Git LFS so it can always generate any asset offline. [Thrum Assets](https://github.com/ryannel/thrum-assets) holds only finished, ready-to-use pre-built assets (quantized glTF 2.0 + shared lossless PBR textures) usable directly by game developers and as a fast cache by `thrum-environments`. [Valley Showcase](https://github.com/ryannel/valley-showcase) consumes a released installer. The engine is a separate build dependency for runtime review.
 
 ## Where to change behavior
 

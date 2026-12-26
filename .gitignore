@@ -9,5 +9,3 @@ __pycache__/
 /tmp/
 /.cache/
 /.orchestrate/
-/factory/environments/grove/sources/
-/factory/environments/grove/recipes/families.json

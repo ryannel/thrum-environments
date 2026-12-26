@@ -1,14 +1,13 @@
 {
-  "repository": "https://github.com/ryannel/thrum-assets.git",
-  "version": "v0.2.0",
-  "commit": "03637aadf8655394ff6f10557c2e32e8e9033bb5",
-  "pack": "woodland-and-cinder",
+  "repository": "local",
+  "version": "0.3.0",
+  "pack": "grove-procedural-sources",
   "sha256": {
-    "families.json": "5616501aae38f3dde91bbaf18ce61327f8c0abd213815f5b5fcfc026d5894234",
-    "sources/inputs.json": "d4a7fdc7f3d740d3f84bbebc15c1919b3f89b527d3e42431b321b157bcd9c53d",
+    "families.json": "a858ea288c4d408495230e263faf4f7e542e35d9605a5620cc147e722dad698a",
+    "sources/inputs.json": "ecdbc546b04660cceaf8d79f2db59b3d3207f7a7b2543b59d6964898ca18a30a",
     "sources/windbreak.json": "fa6a8af11397d1ecab4b092f9f81dffec4e65f2d902b9e8b7a7124b4bd8d1e0c",
     "sources/LICENSE": "90fd4a0d5595a45bcea8b6c6d37788fb5096f2f68843c4c9becc3aa9cacb308f",
-    "sources/rights.json": "ba364a37d349b916c99175cd1b1fb619239549980538167c950525452401fc93"
+    "sources/rights.json": "37a35dc7294e6bca3dcbb0e4b7219f072fcba415d47fbd58d5ac2d12a2cc9ac5"
   },
   "license": "MIT"
 }

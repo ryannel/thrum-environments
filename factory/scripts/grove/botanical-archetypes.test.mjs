@@ -14,6 +14,7 @@ import {Document} from './gltf.mjs'
 import {inspect} from './catalog.mjs'
 import {growInSituHeroTree,growInSituNurseFlora} from './in-situ.mjs'
 import {verifySpecies} from './verify-species.mjs'
+import {publishSpeciesAsset,loadPrebuiltSpecies} from './thrum-assets.mjs'
 import {SPECIES_MODULES} from './species/index.mjs'
 import {Surface} from './mesh.mjs'
 import {point} from './math.mjs'
@@ -227,5 +228,32 @@ test('per-species modules and verify-species gate validate salmonberry end-to-en
     assert(res.atlasPreview,'Saved foliage atlas preview alongside macro sheets')
   }finally{
     rmSync(out,{recursive:true,force:true})
+  }
+})
+
+test('thrum-assets publisher writes ready-to-use kit and loader caches with automatic procedural fallback',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'thrum-assets-test-'))
+  const cacheOut=mkdtempSync(join(tmpdir(),'thrum-assets-use-'))
+  try{
+    const {assetDir,manifest}=await publishSpeciesAsset('salmonberry',root,{panelSize:256})
+    assert.equal(manifest.id,'salmonberry')
+    assert.equal(manifest.license,'MIT')
+    assert(manifest.files['salmonberry.gltf']&&manifest.files['salmonberry.bin']&&manifest.files['preview.png'])
+
+    const hit=loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:root})
+    assert(hit,'Expected verified cache hit from thrum-assets')
+    assert.equal(hit.byVariant.size,3)
+    assert.equal(hit.byVariant.get(0).length,3)
+
+    // Missing thrum-assets falls back cleanly to null (procedural build)
+    assert.equal(loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:null}),null)
+
+    // Tampered file invalidates cache cleanly
+    const {writeFileSync}=await import('node:fs')
+    writeFileSync(join(assetDir,'salmonberry.bin'),'tampered')
+    assert.equal(loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:root}),null)
+  }finally{
+    rmSync(root,{recursive:true,force:true})
+    rmSync(cacheOut,{recursive:true,force:true})
   }
 })

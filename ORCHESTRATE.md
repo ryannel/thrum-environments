@@ -52,7 +52,7 @@ Run `npm run setup` to install `factory/node_modules` and materialize the pinned
 - **Lock hold limit:** 30 minutes
 - **Main-branch check metal-biomes:** `THRUM_ROOT=/Users/ryannel/Workspace/thrum-engine THRUM_COOK=/Users/ryannel/Workspace/thrum-engine/target.noindex/release/thrum-cook npm test`; every 30m; lock gpu; timeout 30m
 - **Human decides:** Raising Mac Metal (64 MiB ASTC4x4) or mesh (96 MiB) device budgets; adding non-MIT or third-party licensed textures; changing engine renderer behavior in `../thrum-engine`
-- **Licences and paths not to touch:** All generated and source assets must stay MIT-compatible (see `assets.lock.json`); never edit `../thrum-engine` from this repo (log renderer gaps in `docs/thrum-issues.md`); keep temporary runs inside `npm run scratch` and save evidence under `.orchestrate/evidence/`
+- **Licences and paths not to touch:** All generated and source assets must stay MIT-compatible (see `assets.lock.json`); raw procedural ingredients stay in `thrum-environments` (Git LFS) and only verified ready-to-use assets are published to `../thrum-assets` via `publish-asset.mjs`; never edit `../thrum-engine` from this repo (log renderer gaps in `docs/thrum-issues.md`); keep temporary runs inside `npm run scratch` and save evidence under `.orchestrate/evidence/`
 
 ## Project guidance
 - Building a species or asset family: `skills/build-asset-family/SKILL.md`

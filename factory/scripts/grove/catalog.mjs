@@ -48,6 +48,7 @@ import {dependencyHash} from './deps.mjs'
 import {SPECIES} from './species-registry.mjs'
 import {compilePnwAtlases} from './botanical-atlas.mjs'
 import {growSpecies} from './archetypes.mjs'
+import {loadPrebuiltSpecies} from './thrum-assets.mjs'
 
 export function fingerprint(names){
   return {...Object.fromEntries([...names,'../world/terrain.mjs'].map(f=>[f,fileHash(join(tools,f))])),dependencies:dependencyHash}
@@ -196,9 +197,16 @@ async function compile(out,spec,root,worldLayers){
         add('stump-0',meshes,[9,21,44],{choice})
       }
       const pnwKinds=Object.keys(understory).filter(k=>Object.hasOwn(SPECIES,k))
+      const prebuilt=new Map()
+      const missingPnw=[]
+      for(const k of pnwKinds){
+        const hit=loadPrebuiltSpecies(k,understory[k],dir)
+        if(hit)prebuilt.set(k,hit)
+        else missingPnw.push(k)
+      }
       let salmonForms=null
-      if(pnwKinds.length){
-        const atlases=[...new Set(pnwKinds.flatMap(k=>SPECIES[k].atlas))]
+      if(missingPnw.length){
+        const atlases=[...new Set(missingPnw.flatMap(k=>SPECIES[k].atlas))]
         await compilePnwAtlases(dir,atlases)
         if(atlases.includes('salmonberry-leaves')){
           const {traceLeafAtlas}=await import('./in-situ.mjs')
@@ -210,9 +218,10 @@ async function compile(out,spec,root,worldLayers){
         if(kind==='stump')continue
         if(Object.hasOwn(SPECIES,kind)){
           const sp=SPECIES[kind]
+          const hit=prebuilt.get(kind)
           const env=kind==='salmonberry'&&salmonForms?{leafForms:salmonForms}:null
           for(const id of ids){
-            const models=[0,1,2].map(lod=>growSpecies(kind,id,lod,env))
+            const models=hit?hit.byVariant.get(id):[0,1,2].map(lod=>growSpecies(kind,id,lod,env))
             const form=sp.forms[id]
             const attrs=sp.layer==='tree'?{radius:form.radius??sp.stemRadius,reach:form.reach??sp.crownRadius,species:kind}:
               {species:kind,archetype:sp.archetype}

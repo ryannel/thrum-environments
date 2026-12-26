@@ -36,7 +36,10 @@ function verify(get){
 }
 let cached=false
 if(!from){
-  try{verify(target);cached=true}catch(err){if(!['ENOENT','ERR_ASSERTION'].includes(err.code))throw err}
+  try{verify(target);cached=true}catch(err){
+    if(lock.repository==='local')throw Error('Local procedural source verification failed (run `git lfs pull` if LFS pointers are not materialized): '+err.message)
+    if(!['ENOENT','ERR_ASSERTION'].includes(err.code))throw err
+  }
 }
 if(!cached){
   mkdirSync(cache,{recursive:true})

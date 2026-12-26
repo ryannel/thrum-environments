@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-0 of 10 modules done · 0 in progress · 10 to come
+0 of 10 modules done · 1 in progress · 9 to come
 
 ### Needs you now
 
@@ -18,7 +18,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 ### Now and next
 
-- Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): Not Started · [plan](SPECIES-PIPELINE/PLAN.md)
+- Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): In Progress · [plan](SPECIES-PIPELINE/PLAN.md)
 - PNW-INTEGRATION's design: Design Changes Requested · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
@@ -29,7 +29,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 | # | Module | What it's for | Needs | Status |
 |---|---|---|---|---|
-| 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | WP1 of 1 · Not Started |
+| 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | WP1 of 1 · In Progress |
 | 2 | HUCKLEBERRY | Red huckleberry shrub reads as airy green zig-zag canes with delicate photographic foliage and glossy 3D ruby berries | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |

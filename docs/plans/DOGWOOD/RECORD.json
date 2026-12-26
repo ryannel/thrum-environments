@@ -1,7 +1,26 @@
 {
   "module": "DOGWOOD",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/DOGWOOD/design-review.md",
+    "commit": "2556fb5933f4a113552caf5db9ed4a5a71b34f51",
+    "hash": "9cf905ff3f9100e35c58efd8f85197b5e7e57a49b9b634ff85a6ff4432f0a575",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 5650800,
+      "output": 103292,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:00:31Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "5d2576e598e9a89d285cf4aed5b6d9dc267b4fe47e7682e775b21dd9ea234c09",

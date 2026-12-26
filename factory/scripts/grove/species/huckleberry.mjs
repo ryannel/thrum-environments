@@ -297,9 +297,9 @@ function growCollaredBranch(barkTubeFn,part,path,radii,sides,strip,opt,join){
   const neck=Math.min(exit,room+1.95*r0,.68*distance)
   if(detail&&distance>r0*2.0){
     const collars=[
-      [Math.max(r0*.42,.74*neck),.40],
-      [neck+.42*r0,.28],
-      [neck+1.85*r0,.09]
+      [Math.max(r0*.42,.72*neck),.26],
+      [neck+.50*r0,.20],
+      [neck+1.85*r0,.07]
     ]
     for(const [d,bulge] of collars){
       if(d<indices.at(-1)*distance+r0*.35||d>distance-r0*.45)continue
@@ -428,27 +428,29 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
       const n=radial.clone().multiplyScalar(sp/Math.max(1e-4,rSide))
         .addScaledVector(down,-cp/Math.max(1e-4,rLong)).normalize()
 
+      // Translucent glowing ruby jelly shading (compensates for lower-hemisphere Lambert
+      // drop so the berry GLOWS warmly from within through the lower belly & thin rim,
+      // with a soft dewy rose-ruby sheen rather than opaque lacquered plastic!):
       const nds=n.dot(sunHint)
       const ndh=clamp(n.dot(specDir))
       const ndg=clamp(n.dot(glintDir))
       const flesh=noise(ct*2.5+phase,st*2.5+uRing*3.2,811)-.5
 
-      // Crisp glossy wet highlight (sharp small pinpoint gleam + subtle broad wet sheen)
-      const wetSpec=Math.pow(ndh,32)*.96+Math.pow(ndh,8)*.18+Math.pow(ndg,22)*.34
-      // Warm backlit translucent ruby refraction shining through lower belly!
-      const sssBelly=ramp(.26,.84,uRing)*(.55+.45*clamp(n.dot(transAxis)+.45))
-      // Translucent glowing rim around thin edges of the berry
-      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),2.2)*.24
+      // Soft dewy translucent highlight (warm rose-pink sheen, not hard opaque plastic dot!)
+      const dewySpec=Math.pow(ndh,14)*.54+Math.pow(ndh,4)*.16+Math.pow(ndg,12)*.20
+      // Strong warm backlit ruby-coral subsurface transmission through equator & lower belly!
+      const sssBelly=ramp(.22,.88,uRing)*(.72+.28*clamp(n.dot(transAxis)+.50))
+      const shadowLift=clamp(1-Math.max(0,nds))*.38 // lifts terminator band so no dark opaque maroon band forms!
+      // Luminous translucent rim glow where light passes through thin berry skin
+      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),1.8)*.30
 
-      // Deep rich garnet-ruby core in mid-upper shadow -> luminous glowing scarlet-coral
-      // translucent belly -> crisp wet rose-white specular highlight!
-      const baseR=clamp(.64+.20*clamp(nds)+.42*sssBelly+rimGlow*.26+flesh*.06,.56,1)
-      const baseG=clamp(.06+.06*clamp(nds)+.38*sssBelly+rimGlow*.16+flesh*.05,.04,.64)
-      const baseB=clamp(.11+.06*clamp(nds)+.22*sssBelly+rimGlow*.18+flesh*.04,.08,.52)
+      const baseR=clamp(.82+.12*clamp(nds)+.30*sssBelly+shadowLift*.24+rimGlow*.22+flesh*.05,.78,1)
+      const baseG=clamp(.12+.08*clamp(nds)+.38*sssBelly+shadowLift*.22+rimGlow*.16+flesh*.05,.10,.58)
+      const baseB=clamp(.14+.07*clamp(nds)+.24*sssBelly+shadowLift*.14+rimGlow*.15+flesh*.04,.11,.46)
 
-      const colR=clamp(mix(baseR,1.0,clamp(wetSpec)),0,1)
-      const colG=clamp(mix(baseG,.94,clamp(wetSpec)),0,1)
-      const colB=clamp(mix(baseB,.96,clamp(wetSpec)),0,1)
+      const colR=clamp(mix(baseR,1.0,clamp(dewySpec)),0,1)
+      const colG=clamp(mix(baseG,.80,clamp(dewySpec)),0,1)
+      const colB=clamp(mix(baseB,.78,clamp(dewySpec)),0,1)
 
       const texV=mix(bv0,bv1,uRing*.94)
       surf.vertex(q,n,mix(bu0,bu1,i/segs),texV,[colR,colG,colB],wind)
@@ -504,18 +506,23 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
   }
 }
 
-// Graceful pronounced J-curved 3D pedicel arching outward & downward from twig underside
-// into the recessed proximal stem dimple of a hanging ruby berry!
+// Graceful 3D curved pedicel arching smoothly outward & sideways from twig underside
+// into the recessed proximal stem dimple (with gentle 3D lateral sweep so curvature
+// reads clearly from EVERY azimuth — never foreshortened into a rigid plumb-line rod!).
 function emitArchedBerryPedicel(barkTubeFn,wood,p0,outDir,pedLen,strip,wind){
   const pts=[],rads=[]
-  const segs=6
+  const segs=7
   const r0=.0011,r1=.00080
+  const lat=point(-outDir.z,0,outDir.x)
+  if(lat.lengthSq()<1e-5)lat.set(1,0,0)
+  lat.normalize()
   for(let i=0;i<=segs;i++){
     const t=i/segs
-    // Pronounced graceful outward hook curving smoothly into a vertical drop!
-    const outDist=pedLen*.82*Math.sin(t*Math.PI*.55)
-    const dropDist=pedLen*(.05*t+1.02*t*t)
-    pts.push(plus(p0,outDir,outDist).addScaledVector(UP,-dropDist))
+    // Graceful botanical J-arch + subtle 3D lateral bow so curve is unmistakably visible from all angles!
+    const outDist=pedLen*.92*Math.sin(t*Math.PI*.56)
+    const latBow=pedLen*.32*Math.sin(t*Math.PI*.82)
+    const dropDist=pedLen*(.04*t+1.04*t*t)
+    pts.push(plus(p0,outDir,outDist).addScaledVector(lat,latBow).addScaledVector(UP,-dropDist))
     rads.push(mix(r0,r1,t))
   }
   barkTubeFn(wood,pts,rads,4,strip,{
@@ -878,8 +885,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const radialOut=point(bp.x,0,bp.z)
         if(radialOut.lengthSq()<1e-4)radialOut.copy(bSide)
         else radialOut.normalize()
-        const outDir=radialOut.clone().multiplyScalar(.72).addScaledVector(bSide,((n%2)?1:-1)*.42).normalize()
-        const pedLen=.027*r(.92,1.14)
+        const outDir=bSide.clone().multiplyScalar(((n%2)?1:-1)*.78).addScaledVector(radialOut,.62).normalize()
+        const pedLen=.028*r(.92,1.14)
         const bTop=emitArchedBerryPedicel(helpers.barkTube,wood,bp,outDir,pedLen,strip,baseW)
         const hangDir=point(outDir.x*.08,-.996,outDir.z*.08).normalize()
         const bRad=.0096*r(.92,1.10)
@@ -890,28 +897,30 @@ export function grow(species,variant,lod=0,env=null,helpers){
           bestBerryLeafDist=distFromAxis
           const bCenter=plus(bTop,hangDir,bRad*.86)
           const focus=bCenter.clone().lerp(bp,.30)
-          // Frame from the sunward-outer quadrant on the outermost hero berry so ZERO
-          // foreground twigs block the curved 3D pedicel, glowing glossy ruby berry, or leaf!
-          const sunOut=point(.50,-.18,.70).normalize()
-          const viewDir=radialOut.clone().multiplyScalar(.62).addScaledVector(sunOut,.58).normalize()
+          // View at an oblique angle perpendicular to outDir so the full curved 3D pedicel
+          // arch reads unmistakably alongside the glowing ruby berry and photographic leaf!
+          const pedPerp=point().crossVectors(UP,outDir).normalize()
+          if(pedPerp.dot(radialOut)<0)pedPerp.negate()
+          const sunOut=point(.48,-.16,.68).normalize()
+          const viewDir=pedPerp.clone().multiplyScalar(.66).addScaledVector(sunOut,.64).normalize()
           sampleBerryLeaf={
             name:'berry-and-leaf',
             point:focus.toArray(),
-            eye:plus(focus,viewDir,.102).toArray(),
-            width:.100,fov:34
+            eye:plus(focus,viewDir,.104).toArray(),
+            width:.102,fov:34
           }
         }
         if(lod===0&&isLateral&&!sampleBerryCalyx&&n>=2&&u>.54&&distFromAxis>reach*.55){
           const bCenter=plus(bTop,hangDir,bRad*.90)
-          // Frame from the sunward-outer lower-3/4 quadrant so glossy specular sheen, glowing
-          // translucent ruby belly, curved 3D pedicel, and distal 5-point calyx all read crisply!
-          const sunOut=point(.52,-.26,.68).normalize()
-          const viewDir=radialOut.clone().multiplyScalar(.55).addScaledVector(sunOut,.65).normalize()
+          const pedPerp=point().crossVectors(UP,outDir).normalize()
+          if(pedPerp.dot(radialOut)<0)pedPerp.negate()
+          const sunOut=point(.50,-.24,.66).normalize()
+          const viewDir=pedPerp.clone().multiplyScalar(.64).addScaledVector(sunOut,.66).normalize()
           sampleBerryCalyx={
             name:'berry-calyx',
             point:bCenter.toArray(),
-            eye:plus(bCenter,viewDir,.074).toArray(),
-            width:.070,fov:32
+            eye:plus(bCenter,viewDir,.076).toArray(),
+            width:.072,fov:32
           }
         }
       }
@@ -948,12 +957,12 @@ export function grow(species,variant,lod=0,env=null,helpers){
     }
   }
   // Unobstructed bareWood stool-base close-up framing the crooked woody multi-stem rootstock
-  // emerging organically above soil level (y = 0.00..0.22m, buried root tips below frame bottom!).
+  // right down to soil level (y = -0.02..0.20m) so crooked basal emergence reads clearly!
   const stoolCam={
     name:'stool-base',
-    point:[0,.085,0],
-    eye:[Math.cos(stoolAz)*.44,.115,Math.sin(stoolAz)*.44],
-    width:.38,fov:36,bareWood:true
+    point:[0,.065,0],
+    eye:[Math.cos(stoolAz)*.46,.105,Math.sin(stoolAz)*.46],
+    width:.40,fov:38,bareWood:true
   }
   const inspect=variant===0
     ?[

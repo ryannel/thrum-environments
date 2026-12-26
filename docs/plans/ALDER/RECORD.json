@@ -30,7 +30,32 @@
         "task": "The design review of ALDER at .orchestrate/evidence/ALDER/design-review.md asked for changes, with its 1 Must Fix findin",
         "at": "2026-12-26T21:19:00Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "8d08c0be2386923e42fd5ed5dccc22d2b1248229",
+        "checked": "8d08c0be2386923e42fd5ed5dccc22d2b1248229",
+        "at": "2026-12-26T23:22:38Z",
+        "reused": [
+          "WP1.1"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 17244670,
+          "output": 185286,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 17244670,
+          "output": 185286,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

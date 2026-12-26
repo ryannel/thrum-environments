@@ -2,10 +2,10 @@
   "module": "HEMLOCK",
   "adopted": true,
   "design": {
-    "verdict": "changes",
+    "verdict": "ok",
     "review": ".orchestrate/evidence/HEMLOCK/design-review.md",
-    "commit": "da889f105fa3fe1820454bcf3f1221e40da3c2de",
-    "hash": "492c490da48c173a78fa00f9e5b6dd012cc2f0ff72155a44302d849107623d5e",
+    "commit": "f2e1ec1c2daab11a3e41a046eede3a360a933dc4",
+    "hash": "c5b88e08d3b0ff35aef185defd6cd7e68c468ad1a98997c7ac972664da4e5e95",
     "by": "review",
     "host": "antigravity",
     "model": "gemini-4-carbon",
@@ -15,11 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 3723875,
-      "output": 117721,
+      "cached": 2792994,
+      "output": 44382,
       "turns": 1
     },
-    "at": "2026-12-26T21:12:49Z"
+    "at": "2026-12-26T21:26:18Z"
   },
   "work_packages": {
     "WP1": {
@@ -46,5 +46,27 @@
   "planner": {
     "host": "antigravity",
     "at": "2026-12-26T21:20:46Z"
-  }
+  },
+  "design_history": [
+    {
+      "verdict": "changes",
+      "review": ".orchestrate/evidence/HEMLOCK/design-review-1.md",
+      "commit": "da889f105fa3fe1820454bcf3f1221e40da3c2de",
+      "hash": "492c490da48c173a78fa00f9e5b6dd012cc2f0ff72155a44302d849107623d5e",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 3723875,
+        "output": 117721,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:12:49Z"
+    }
+  ]
 }

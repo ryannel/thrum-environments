@@ -1,7 +1,26 @@
 {
   "module": "PNW-INTEGRATION",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "changes",
+    "review": ".orchestrate/evidence/PNW-INTEGRATION/design-review.md",
+    "commit": "d475685d3812c37fab1f40dec53f237585b1bfe9",
+    "hash": "ffd4221e3c98816a3ffec1cb96653834de759ac71f07148955db733da6849d0a",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 4946191,
+      "output": 88036,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:32:28Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "d74e1e829801f8bd6c199076d417b4bfc07a07e588cb05fc10d06ba1a5e5579f",

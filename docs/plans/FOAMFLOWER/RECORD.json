@@ -24,7 +24,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "a7b6dbbc894125a8a82f11faf564f1fb24dd6dd1205fc87ee2f20b98fdcd0afe",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "4a85bcd9bfa5680b42c9cf8cc6d7edd65d38070d",
+          "review": ".orchestrate/evidence/FOAMFLOWER/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: [foamflower.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/foamflower.mjs) upgrades Three-leaf foamflower (*Tiarella trifoliata*) to a self-contained **species module** with a `512\u00d7512` MIT photographic 3-lobed leaf cutout **atlas group** (`0.33 MiB` ASTC4x4), a low grounded rhizome crown with curved 3D petioles, and slender staggered scapes bearing airy panicles of sculpted 3D starry cream-white florets with exserted golden-tipped 3D stamens on branched 3D pedicels. Fresh **species gate** runs (`--max-detached 0`), independent multi-azimuth/underside/play-scale/LOD renders, and pipeline/budget audits confirm zero glTF or topology errors, zero floating islands or X-crossed billboards across LOD 0/1/2, strict isolation to `species/foamflower.mjs`, MIT provenance, and clean Mac Metal ASTC4x4 and mesh headroom. Side-by-side comparison against [gold-flower.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-flower.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) passes every whole-look and close-up anatomical criterion, with zero Must Fix defects and three Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 5818917,
+            "output": 71365,
+            "turns": 1
+          },
+          "at": "2026-12-26T22:16:08Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
@@ -52,6 +78,13 @@
           "output": 104145,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "4a85bcd9bfa5680b42c9cf8cc6d7edd65d38070d",
+        "review": ".orchestrate/evidence/FOAMFLOWER/WP1-review.md",
+        "checked": "55696ca9df922e5a82ecfbe46a2aaea7283a462c",
+        "at": "2026-12-26T22:16:08Z"
       }
     }
   },

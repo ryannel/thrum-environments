@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Three-leaf foamflower (Tiarella trifoliata) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -24,8 +24,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/FOAMFLOWER/WP1/foamflower-report.json and .orchestrate/evidence/foamflower/foamflower-report.json (0 glTF errors/warnings, 0 topology/bearing/wind errors, 0.000 detached islands across v0/v1, monotonic LOD 0/1/2 drop; npm test 473/473 pass); see .orchestrate/evidence/FOAMFLOWER/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/FOAMFLOWER/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -34,8 +34,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/foamflower/foamflower-v0.png, .orchestrate/evidence/foamflower/foamflower-v1.png (mirrored under .orchestrate/evidence/FOAMFLOWER/WP1/) inspected beside docs/references/gold-flower.png and docs/references/gold-salal.png; checklist in .orchestrate/evidence/FOAMFLOWER/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/FOAMFLOWER/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -44,8 +44,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/foamflower/foamflower-v0.png, .orchestrate/evidence/foamflower/foamflower-v1.png, and .orchestrate/evidence/foamflower/foamflower-atlas.png (mirrored under .orchestrate/evidence/FOAMFLOWER/WP1/) showing basal-rosette-leaf, raceme-florets, and crown-petioles close-ups; notes in .orchestrate/evidence/FOAMFLOWER/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/FOAMFLOWER/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -54,8 +54,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/FOAMFLOWER/WP1/notes.md (diff isolated to factory/scripts/grove/species/foamflower.mjs; MIT sources maple/salal/flush/patina/notch verified via catalog & thrum-assets publish; 512x512 foamflower-leaves atlas adds 349,525 bytes / 0.33 MiB ASTC4x4)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/FOAMFLOWER/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

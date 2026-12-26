@@ -19,7 +19,6 @@ A planner or the lead chose each of these where your words left it open. Each st
 ### Now and next
 
 - Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): Not Started · [plan](SPECIES-PIPELINE/PLAN.md)
-- BLEEDINGHEART's design: Design Changes Requested · [design](BLEEDINGHEART/DESIGN.md) · [plan](BLEEDINGHEART/PLAN.md)
 - PNW-INTEGRATION's design: Design Changes Requested · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
@@ -36,7 +35,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Design Changes Requested |
+| 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Design Changes Requested |

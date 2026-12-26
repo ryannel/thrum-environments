@@ -1,7 +1,26 @@
 {
   "module": "HUCKLEBERRY",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/HUCKLEBERRY/design-review.md",
+    "commit": "2556fb5933f4a113552caf5db9ed4a5a71b34f51",
+    "hash": "a1995b24e2a33ff4cd8443f3f02f16d53adf6ee209eaafae7d6abf94a51b185c",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 8375894,
+      "output": 82357,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:02:10Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "7db0fb249d6a08ad120b14e6f50a776899b72b0c90d4e0b4501172aa95fabb8f",

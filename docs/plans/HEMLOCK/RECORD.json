@@ -1,7 +1,26 @@
 {
   "module": "HEMLOCK",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "changes",
+    "review": ".orchestrate/evidence/HEMLOCK/design-review.md",
+    "commit": "da889f105fa3fe1820454bcf3f1221e40da3c2de",
+    "hash": "492c490da48c173a78fa00f9e5b6dd012cc2f0ff72155a44302d849107623d5e",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 3723875,
+      "output": 117721,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:12:49Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "27e88505eb388af10b0a219b6040e50eaa07284298569f9b619303f5021fed1d",

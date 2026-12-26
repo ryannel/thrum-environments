@@ -26,7 +26,6 @@ A planner or the lead chose each of these where your words left it open. Each st
 - Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft (BLEEDINGHEART WP1): Not Started · [plan](BLEEDINGHEART/PLAN.md)
 - Upgrade Western trillium (Trillium ovatum) to AAA botanical craft (TRILLIUM WP1): Not Started · [plan](TRILLIUM/PLAN.md)
 - Upgrade Three-leaf foamflower (Tiarella trifoliata) to AAA botanical craft (FOAMFLOWER WP1): Not Started · [plan](FOAMFLOWER/PLAN.md)
-- PNW-INTEGRATION's design: Design Changes Requested · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
 
@@ -45,4 +44,4 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | WP1 of 1 · Not Started |
-| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Design Changes Requested |
+| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Waiting: On Dependency, HUCKLEBERRY:WP1, DOGWOOD:WP1, ALDER:WP1, CEDAR:WP1, HEMLOCK:WP1, BLEEDINGHEART:WP1, TRILLIUM:WP1, FOAMFLOWER:WP1 |

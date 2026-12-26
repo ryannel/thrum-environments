@@ -45,7 +45,7 @@ import {supportVertices} from './stone-hull.mjs'
 import {assembly,familySpec} from './recipe.mjs'
 import {catalogFiles,combine,requests} from './components.mjs'
 import {dependencyHash} from './deps.mjs'
-import {SPECIES} from './species-registry.mjs'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 import {compilePnwAtlases} from './botanical-atlas.mjs'
 import {growSpecies} from './archetypes.mjs'
 import {loadPrebuiltSpecies} from './thrum-assets.mjs'
@@ -113,7 +113,9 @@ async function compile(out,spec,root,worldLayers){
   const prepared=assembly(spec)
   const {canopy,understory,profile,selected,includes,scope}=prepared
   const layers=worldLayers?Object.fromEntries(Object.entries(worldLayers).filter(([role])=>includes.includes(role))):prepared.layers
-  const required=worldLayers?[...new Set(includes.map(k=>layers[k]?.source??k).filter(s=>typeof s==='string'))]:prepared.inputs
+  const required=worldLayers
+    ?[...new Set([...includes.map(k=>layers[k]?.source??k).filter(s=>typeof s==='string'),...(prepared.sources??[])])]
+    :prepared.inputs
   const jobs=requests(prepared,spec.growth)
   const forest=canopy==='fir'
   const sources=sourceIndex(required)
@@ -184,7 +186,7 @@ async function compile(out,spec,root,worldLayers){
         await swordAtlas(dir)
         if(includes.includes('swordpair'))sword=await swordPigment(dir)
       }
-      if(!need('maple')&&includes.includes('maple'))await mapleAtlas(dir)
+      if(!need('maple')&&understory.litter?.some(v=>v>=9))await mapleAtlas(dir)
       if(need('sorrel'))await sorrelMap(dir)
       if(need('flower')){
         const study=await flowerMap(dir)
@@ -204,13 +206,21 @@ async function compile(out,spec,root,worldLayers){
         if(hit)prebuilt.set(k,hit)
         else missingPnw.push(k)
       }
-      let salmonForms=null
+      const tracedForms=new Map()
       if(missingPnw.length){
         const atlases=[...new Set(missingPnw.flatMap(k=>SPECIES[k].atlas))]
         await compilePnwAtlases(dir,atlases)
-        if(atlases.includes('salmonberry-leaves')){
-          const {traceLeafAtlas}=await import('./in-situ.mjs')
-          salmonForms=await traceLeafAtlas(join(dir,'salmonberry.cutout.png'),2)
+        let traceLeafAtlas=null
+        for(const k of missingPnw){
+          const sp=SPECIES[k]
+          const primary=ATLAS_GROUPS[sp.atlas?.[0]]
+          if(!primary||(!primary.traceGrid&&sp.compound!=='trifoliate'))continue
+          const grid=primary.traceGrid??2
+          const cacheKey=`${primary.file}:${grid}`
+          if(!tracedForms.has(cacheKey)){
+            traceLeafAtlas??=(await import('./in-situ.mjs')).traceLeafAtlas
+            tracedForms.set(cacheKey,await traceLeafAtlas(join(dir,primary.file),grid))
+          }
         }
       }
       const creases=new Map()
@@ -219,7 +229,9 @@ async function compile(out,spec,root,worldLayers){
         if(Object.hasOwn(SPECIES,kind)){
           const sp=SPECIES[kind]
           const hit=prebuilt.get(kind)
-          const env=kind==='salmonberry'&&salmonForms?{leafForms:salmonForms}:null
+          const primary=ATLAS_GROUPS[sp.atlas?.[0]]
+          const cacheKey=primary&&(primary.traceGrid||sp.compound==='trifoliate')?`${primary.file}:${primary.traceGrid??2}`:null
+          const env=cacheKey&&tracedForms.has(cacheKey)?{leafForms:tracedForms.get(cacheKey)}:null
           for(const id of ids){
             const models=hit?hit.byVariant.get(id):[0,1,2].map(lod=>growSpecies(kind,id,lod,env))
             const form=sp.forms[id]

@@ -19,7 +19,28 @@ import {caneContact} from './cane-contact.mjs'
 import {settleLeaves} from './litter-support.mjs'
 import {bankTwigs} from './twig-batches.mjs'
 import {boulders,reductions,rigidShape} from './rigid.mjs'
-import {SPECIES} from './species-registry.mjs'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
+
+const staticRough={
+  wax:.49,pileus:.53,lamella:.67,fork:.77,stipe:.77,basalt:.861,riverstone:.768,stone:.768,
+  bark:.897,pnwbark:.86,pnwleaves:.79,pnwforbs:.74,fir:.816,fern:.813,maple:.818,willow:.823,salal:.823,
+  vista:.858,willowfall:.858,maplefall:.858,sward:.827,petal:.796,sorrel:.811,verge:.832,culm:.827,cane:.886
+}
+function speciesRoughness(type,mat){
+  if(Object.hasOwn(staticRough,mat))return staticRough[mat]
+  const kind=type.split('-')[0]
+  const own=SPECIES[kind]
+  const candidates=own?[own,...Object.values(SPECIES).filter(sp=>sp!==own)]:Object.values(SPECIES)
+  for(const sp of candidates){
+    if(sp.foliageMat===mat&&sp.roughness?.foliage!=null)return sp.roughness.foliage
+    if(sp.accentMat===mat&&(sp.roughness?.accent??sp.roughness?.foliage)!=null)return sp.roughness.accent??sp.roughness.foliage
+    if(sp.woodMat===mat&&sp.roughness?.wood!=null)return sp.roughness.wood
+  }
+  for(const [id,g] of Object.entries(ATLAS_GROUPS)){
+    if(g?.rough!=null&&(g.material===mat||g.file.replace(/\.cutout\.png$/,'')===mat||id===mat))return g.rough
+  }
+  return .87
+}
 
 const degrees=180/Math.PI
 export function prototypeRanges(type,ranges){
@@ -282,8 +303,7 @@ export function residentStand(source,entries,limits,dir,floorMesh,material,shade
         }
         // Keep authored roughness. The current foliage pipeline samples no
         // detail normals even when bound. Leave them in the source kit.
-        const rough=({wax:.49,pileus:.53,lamella:.67,fork:.77,stipe:.77,basalt:.861,riverstone:.768,stone:.768,bark:.897,pnwbark:.86,pnwleaves:.79,pnwforbs:.74,salmonberry:.79,fir:.816,fern:.813,maple:.818,willow:.823,salal:.823,
-          vista:.858,willowfall:.858,maplefall:.858,sward:.827,petal:.796,sorrel:.811,verge:.832,culm:.827,cane:.886})[s]??.87
+        const rough=speciesRoughness(type,s)
         const g={...material(key,color??'ivory',tint,rough),
           mask:windTexture??'still',cutout:cutoff!=null,wind:windTexture?[1.6,.65]:[0,0],
           bank:[start,length],band,shadow:type.startsWith('rock-')?level===0:!!(e.canopy||height>.52)}

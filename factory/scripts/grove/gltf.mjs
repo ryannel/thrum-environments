@@ -3,9 +3,42 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {save} from './files.mjs'
 import {Vector3,Box3} from 'three'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 
 const surfaces={fork:'fork',basalt:'basalt',riverstone:'alluvium',drift:'drift',heartwood:'heartwood',wax:'wax',stipe:'stipe',lamella:'lamella',pileus:'pileus',bark:'bark',pnwbark:'pnw-bark',stone:'gneiss',windbreak:'windbreak',loam:'duff',moss:'moss',gravel:'gravel'}
-const cutouts={underleaf:'underleaf',sward:'sward',maple:'maple',maplefall:'maplefall',willow:'willow',willowfall:'willowfall',salal:'salal',salmonberry:'salmonberry',fir:'fir',fern:'sword',verge:'verge',vista:'vista',pnwleaves:'pnw-leaves',pnwforbs:'pnw-forbs'}
+const cutouts={underleaf:'underleaf',sward:'sward',maple:'maple',maplefall:'maplefall',willow:'willow',willowfall:'willowfall',salal:'salal',fir:'fir',fern:'sword',verge:'verge',vista:'vista',pnwleaves:'pnw-leaves',pnwforbs:'pnw-forbs'}
+function matchesCutoutGroup(groupId,group,material){
+  return !!group?.cutout&&(group.material===material||group.file.replace(/\.cutout\.png$/,'')===material||groupId===material)
+}
+function describeDynamicCutout(material){
+  let sp=null,group=null
+  for(const candidate of Object.values(SPECIES)){
+    if(candidate.foliageMat!==material&&candidate.accentMat!==material)continue
+    sp=candidate
+    for(const id of candidate.atlas??[]){
+      const g=ATLAS_GROUPS[id]
+      if(matchesCutoutGroup(id,g,material)){group=g;break}
+    }
+    if(!group){
+      for(const [id,g] of Object.entries(ATLAS_GROUPS)){
+        if(matchesCutoutGroup(id,g,material)){group=g;break}
+      }
+    }
+    if(!group){
+      const primary=ATLAS_GROUPS[candidate.atlas?.[0]]
+      if(primary?.cutout)group=primary
+    }
+    if(group)break
+  }
+  if(!group){
+    for(const [id,g] of Object.entries(ATLAS_GROUPS)){
+      if(matchesCutoutGroup(id,g,material)){group=g;break}
+    }
+  }
+  if(!group)return null
+  const rough=(material===sp?.accentMat?(sp.roughness?.accent??sp.roughness?.foliage):sp?.roughness?.foliage)??group.rough??.84
+  return {base:group.file,sides:true,mask:true,rough}
+}
 export function describe(material){
   const id=surfaces[material]
   if(id)return {base:id+'.jpg',normal:id+'.normal.jpg',orm:id+'.orm.jpg',sides:material==='bark',rough:1}
@@ -19,6 +52,8 @@ export function describe(material){
   if(material==='blade')return {sides:true,rough:.88}
   if(material==='sorrel')return {base:'oxalis.png',sides:true,rough:.73}
   if(material==='petal')return {base:'florets.png',sides:true,rough:.68}
+  const dynamic=describeDynamicCutout(material)
+  if(dynamic)return dynamic
   throw Error('Missing material '+material)
 }
 const dim={POSITION:3,NORMAL:3,TEXCOORD_0:2,COLOR_0:4,TANGENT:4,_WIND:4,indices:1}

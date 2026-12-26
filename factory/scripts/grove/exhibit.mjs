@@ -43,6 +43,35 @@ import {sectors} from './hills.mjs'
 import {gather,surfaceTiers} from './surface-tier.mjs'
 import {ridges} from '../../viewers/grove/ridges.js'
 import {inspect} from './catalog.mjs'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
+import {identify} from './browser-fit.mjs'
+
+const defaultFoliageTransmission={
+  sword:[.32,.62,.86,.28],salal:[.24,.54,.78,.24],maple:[.36,.78,.82,.26],
+  willow:[.30,.64,.82,.32],verge:[.26,.58,.78,.26],fir:[.18,.42,.64,.22],
+  sward:[.34,.68,.84,.28],culm:[.34,.68,.84,.28],oxalis:[.42,.66,.92,.30],
+  florets:[.38,.78,.72,.84],wax:[.22,.56,.88,.76],lamella:[.28,.92,.66,.36],
+  'pnw-leaves':[.32,.64,.84,.28],'pnw-forbs':[.42,.84,.76,.68]
+}
+export function foliageTransmissions(){
+  const map={...defaultFoliageTransmission}
+  for(const sp of Object.values(SPECIES)){
+    for(const groupId of sp.atlas??[]){
+      const group=ATLAS_GROUPS[groupId]
+      if(!group?.cutout)continue
+      const key=identify(group.file)
+      if(Object.hasOwn(defaultFoliageTransmission,key))continue
+      const tr=group.transmission??sp.transmission
+      if(tr)map[key]=tr
+    }
+  }
+  for(const group of Object.values(ATLAS_GROUPS)){
+    if(!group?.cutout||!group.transmission)continue
+    const key=identify(group.file)
+    if(!Object.hasOwn(map,key))map[key]=group.transmission
+  }
+  return map
+}
 
 const fileHead=dir=>execFileSync(resolve(process.env.THRUM_COOK),['read-publication',dir],{encoding:'utf8'}).trim().split(/\s+/)[1]
 const DEG=Math.PI/180
@@ -365,13 +394,7 @@ export async function projection(products,delivery,dest,settings={}){
       stats.mats=draws.length
     }
     if(settings.transmission||settings.inSitu){
-      const foliageTransmission={
-        sword:[.32,.62,.86,.28],salal:[.24,.54,.78,.24],maple:[.36,.78,.82,.26],
-        willow:[.30,.64,.82,.32],verge:[.26,.58,.78,.26],fir:[.18,.42,.64,.22],
-        sward:[.34,.68,.84,.28],culm:[.34,.68,.84,.28],oxalis:[.42,.66,.92,.30],
-        florets:[.38,.78,.72,.84],wax:[.22,.56,.88,.76],lamella:[.28,.92,.66,.36],
-        'pnw-leaves':[.32,.64,.84,.28],'pnw-forbs':[.42,.84,.76,.68],salmonberry:[.34,.66,.86,.28]
-      }
+      const foliageTransmission=foliageTransmissions()
       for(const d of draws){
         if(!d.transmission&&foliageTransmission[d.color])d.transmission=foliageTransmission[d.color]
       }

@@ -20,8 +20,9 @@ import {leaf} from './broadleaf.mjs'
 import {LeafSpace} from './leaf-space.mjs'
 import {growStem,junctionStats} from './shoot-junction.mjs'
 import {Surface,limb} from './mesh.mjs'
-import {SPECIES} from './species-registry.mjs'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 import {growSpecies} from './archetypes.mjs'
+import {identify} from './browser-fit.mjs'
 import {point,plus,polar,scale,blend,mix,clamp,ramp,random,walkPath,UP,TAU} from './math.mjs'
 
 const RAD=Math.PI/180
@@ -118,7 +119,8 @@ export function environmentField({source,dir,floor,draws,bank,ground,openings,li
   const tKey=(a,b)=>a+131072*b
   for(const s of source.scene.solids??[]){
     if(s.endX!=null)continue
-    if(!/^(fir|parasol|maple|cedar|alder|hemlock|stump)-/.test(s.asset??''))continue
+    const assetKind=(s.asset??'').split('-')[0]
+    if(!/^(fir|parasol|maple|cedar|alder|hemlock|stump)-/.test(s.asset??'')&&SPECIES[assetKind]?.layer!=='tree')continue
     const cx=Math.floor(s.x/4),cz=Math.floor(s.z/4)
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
       const k=tKey(cx+dx,cz+dz)
@@ -719,16 +721,18 @@ export function growInSituCreeper(site,env,leafForms,parts,alien=false){
 // Grow a site-adapted landmark hero tree (cedar, alder, hemlock) directly into
 // its real light gap and surrounding stand: leans toward river/sky openings,
 // prunes/deflects boughs for crown shyness, and emits normal-mapped rigid wood!
-export function growInSituHeroTree(site,env,parts){
+export function growInSituHeroTree(site,env,parts,leafForms=null){
   const {x,z,scale:s,key,speciesId,variant}=site
   const y0=env.ground(x,z)-.04
   const light=env.lightAt(x,z)
   const lightMag=Math.hypot(light.x,light.z)
   const lightAzimuth=lightMag>.02?Math.atan2(light.z,light.x):site.yaw
+  const forms=leafForms??site.leafForms??null
   let pruned=0
   const treeEnv={
     lightAzimuth,
     leanBoost:lightMag>.04?1.65:1.15,
+    ...(forms?{leafForms:forms}:{}),
     boughScale(lx,ly,lz,dx,dz,len){
       const tipX=x+(lx+dx*len)*s,tipZ=z+(lz+dz*len)*s
       const repel=env.trunkRepel(tipX,tipZ,.65)
@@ -744,8 +748,7 @@ export function growInSituHeroTree(site,env,parts){
   const cy=Math.cos(site.yaw),sy=Math.sin(site.yaw)
   let verts=0
   for(const surf of model.parts()){
-    const dst=parts[surf.material]
-    if(!dst)continue
+    const dst=parts[surf.material]??=new Surface(surf.material)
     const base=dst.count
     for(let i=0;i<surf.count;i++){
       const px=surf.p[3*i]*s,py=surf.p[3*i+1]*s,pz=surf.p[3*i+2]*s
@@ -773,9 +776,9 @@ export function growInSituNurseFlora(site,env,parts){
   const sc=kind==='polypore'?r(.78,1.35):r(.72,1.28)
   const yaw=kind==='polypore'?Math.atan2(nSurf.x,nSurf.z)+r(-.28,.28):r(0,TAU)
   const cy=Math.cos(yaw),sy=Math.sin(yaw)
-  const dst=parts.pnwforbs
   let verts=0
   for(const surf of model.parts()){
+    const dst=parts[surf.material]??=new Surface(surf.material)
     const base=dst.count
     for(let i=0;i<surf.count;i++){
       const px=surf.p[3*i]*sc,py=surf.p[3*i+1]*sc,pz=surf.p[3*i+2]*sc
@@ -834,7 +837,7 @@ export function retirePromoted(draws,bankBytes,promotedKeys){
 
 // Partition each material surface into centroid-local spatial batches so Thrum gets
 // accurate frustum culling, distance LOD retirement, wind and thin leaf transmission.
-function emitSpatialBatches({entries,dir,floor,saveMesh,material,alien,maxBatches=12}){
+export function emitSpatialBatches({entries,dir,floor,saveMesh,material,alien,maxBatches=12}){
   const draws=[],stats={batches:0,triangles:0,vertices:0,bytes:0}
   const style={
     fern:{color:'sword',tint:[.62,.79,.64,1],rough:.813,cutout:true,mask:'sword-motion',wind:[1.45,.58],
@@ -852,9 +855,54 @@ function emitSpatialBatches({entries,dir,floor,saveMesh,material,alien,maxBatche
     pnwbark:{color:'pnw-bark',normal:'pnw-bark-normal',relief:[.76,.64],tint:[.94,.92,.90,1],rough:.88,
       cutout:false,mask:'still',wind:[0,0],far:96,shadow:true,rigid:true}
   }
+  function resolveStyle(mat){
+    if(Object.hasOwn(style,mat))return style[mat]
+    let sp=null,group=null
+    for(const candidate of Object.values(SPECIES)){
+      if(candidate.foliageMat!==mat&&candidate.accentMat!==mat&&candidate.woodMat!==mat)continue
+      sp=candidate
+      for(const id of candidate.atlas??[]){
+        const g=ATLAS_GROUPS[id]
+        if(g&&(g.material===mat||identify(g.file)===mat||id===mat)){group=g;break}
+      }
+      if(!group){
+        for(const [id,g] of Object.entries(ATLAS_GROUPS)){
+          if(g&&(g.material===mat||identify(g.file)===mat||id===mat)){group=g;break}
+        }
+      }
+      if(!group&&candidate.woodMat!==mat){
+        const primary=ATLAS_GROUPS[candidate.atlas?.[0]]
+        if(primary?.cutout)group=primary
+      }
+      if(group)break
+    }
+    if(!group){
+      for(const [id,g] of Object.entries(ATLAS_GROUPS)){
+        if(g&&(g.material===mat||identify(g.file)===mat||id===mat)){group=g;break}
+      }
+    }
+    if(!group)return null
+    const isAccent=Boolean(sp&&mat===sp.accentMat)
+    const isWood=Boolean(sp&&mat===sp.woodMat&&!group.cutout)
+    const rough=(isAccent?(sp.roughness?.accent??sp.roughness?.foliage):isWood?sp.roughness?.wood:sp?.roughness?.foliage)??group.rough??.84
+    const transmission=group.transmission??sp?.transmission
+    const far=sp?.layer==='tree'?96:36
+    return {
+      color:identify(group.file),
+      tint:[.96,.98,.94,1],
+      rough,
+      cutout:!!group.cutout,
+      mask:group.cutout?mat+'-breeze':'still',
+      wind:group.cutout?[1.35,.54]:[0,0],
+      ...(transmission?{transmission}:{}),
+      far,
+      shadow:true,
+      ...(isWood?{rigid:true}:{})
+    }
+  }
   for(const [mat,items] of entries){
     if(!items.length)continue
-    const cfg=style[mat]
+    const cfg=resolveStyle(mat)
     assert(cfg,'Unsupported in-situ material '+mat)
     const groups=spatialBatches(items,maxBatches,360)
     for(const [idx,group] of groups.entries()){
@@ -938,13 +986,32 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
   const hasCane=!alien&&existsSync(join(root,'cane.png'))
   const hasStipe=alien&&existsSync(join(root,'stipe.jpg'))
   const hasWax=alien&&existsSync(join(root,'wax.jpg'))
-  const hasPnwLeaves=!alien&&existsSync(join(root,'pnw-leaves.cutout.png'))
   const hasPnwForbs=!alien&&existsSync(join(root,'pnw-forbs.cutout.png'))
   const hasPnwBark=!alien&&existsSync(join(root,'pnw-bark.jpg'))
   const swordSpan=hasSword?await loadSwordSpan(join(root,'sword.cutout.png')):null
   const leafForms=hasSalal?await traceLeafAtlas(join(root,'salal.cutout.png'),2):null
   const maxTrees=cfg.maxTrees??6
   const maxNurse=cfg.maxNurse??36
+
+  function matchHeroTreeDraw(meshName){
+    if(alien)return null
+    const m=/^mesh-([a-z0-9_]+)-(\d+)-0-([a-z0-9_-]+)$/.exec(meshName)
+    if(!m)return null
+    const [,speciesId,variantStr,mat]=m
+    const sp=SPECIES[speciesId]
+    if(!sp||sp.layer!=='tree')return null
+    const woodMat=sp.woodMat??'pnwbark'
+    if(mat!==woodMat)return null
+    const primaryGroup=ATLAS_GROUPS[sp.atlas?.[0]]
+    if(!primaryGroup||!existsSync(join(root,primaryGroup.file)))return null
+    const woodGroup=sp.atlas?.map(id=>ATLAS_GROUPS[id]).find(g=>g&&!g.cutout)
+    if(woodGroup){
+      if(!existsSync(join(root,woodGroup.file)))return null
+    }else if(woodMat==='pnwbark'&&!hasPnwBark){
+      return null
+    }
+    return {speciesId,variant:Number(variantStr)}
+  }
 
   // Collect candidate fern, salal, and landmark hero tree sites from near-tier instanced banks.
   const fernCandidates=[],shrubCandidates=[],treeCandidates=[]
@@ -953,7 +1020,7 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
     if(!d.bank||(d.band&&d.band[2]!==0))continue
     const isFern=hasSword&&hasCane&&/^mesh-fern-\d+-0-fern$/.test(d.mesh)
     const isSalal=hasSalal&&hasCane&&/^mesh-salal-\d+-0-salal$/.test(d.mesh)
-    const treeMatch=hasPnwLeaves&&hasPnwBark&&/^mesh-(cedar|alder|hemlock)-(\d+)-0-pnwbark$/.exec(d.mesh)
+    const treeMatch=matchHeroTreeDraw(d.mesh)
     if(!isFern&&!isSalal&&!treeMatch)continue
     const [start,n]=d.bank
     for(let i=0;i<n;i++){
@@ -966,7 +1033,7 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
       const dirLight=Math.hypot(light.x,light.z)
       if(treeMatch){
         const edge=ramp(.15,.75,dirLight)*1.4+(env.aboveWater(rec.x,rec.z)<3.5?.9:0)+ramp(.15,.7,sl.grade)*.6
-        if(edge>.35)treeCandidates.push({...rec,score:edge,speciesId:treeMatch[1],variant:Number(treeMatch[2])})
+        if(edge>.35)treeCandidates.push({...rec,score:edge,speciesId:treeMatch.speciesId,variant:treeMatch.variant})
         continue
       }
       const solid=env.nearSolid(rec.x,rec.z,isFern?.85:1.05)
@@ -1063,10 +1130,22 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
     creepers:{candidates:creeperCandidates.length,grown:0,runners:0,leaves:0,onSolid:0}
   }
 
+  const heroLeafForms=new Map()
   const treeUsed={bytes:0},treeLimit=Math.floor(byteLimit*shareTree)
   for(const site of treeCandidates.slice(0,maxTrees)){
-    const parts={pnwbark:new Surface('pnwbark'),pnwleaves:new Surface('pnwleaves')}
-    const res=growInSituHeroTree(site,env,parts)
+    const sp=SPECIES[site.speciesId]
+    const primary=ATLAS_GROUPS[sp?.atlas?.[0]]
+    let treeForms=null
+    if(primary&&(primary.traceGrid||sp?.compound==='trifoliate')){
+      const grid=primary.traceGrid??2
+      const cacheKey=`${primary.file}:${grid}`
+      if(!heroLeafForms.has(cacheKey)){
+        heroLeafForms.set(cacheKey,await traceLeafAtlas(join(root,primary.file),grid))
+      }
+      treeForms=heroLeafForms.get(cacheKey)
+    }
+    const parts={}
+    const res=growInSituHeroTree(site,env,parts,treeForms)
     if(!addParts(parts,treeLimit,treeUsed))break
     promoted.add(site.key)
     report.trees.grown++
@@ -1075,7 +1154,7 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
 
   const nurseUsed={bytes:0},nurseLimit=Math.floor(byteLimit*shareNurse)
   for(const site of nurseCandidates.slice(0,maxNurse)){
-    const parts={pnwforbs:new Surface('pnwforbs')}
+    const parts={}
     const res=growInSituNurseFlora(site,env,parts)
     if(!addParts(parts,nurseLimit,nurseUsed))break
     report.nurse.grown++

@@ -2,16 +2,47 @@ import {join} from 'node:path'
 import {family,json} from './files.mjs'
 import assert from 'node:assert/strict'
 import {validateLayer} from './layers.mjs'
-import {SPECIES} from './species-registry.mjs'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 
 const root=join(family,'recipes')
-export const families={
-  ...Object.fromEntries(Object.values(SPECIES).map(s=>[s.id,{
-    label:s.label,types:`${s.scientific} ${s.archetype} ${s.layer} ${s.biome}`,
-    assets:s.id==='salmonberry'?['bark','drift','moss','salal','flush','patina','notch']:['bark','drift','moss'],variants:s.variants
-  }])),
-  ...json(join(root,'families.json'))
+const baseFamilies=json(join(root,'families.json'))
+
+function familyEntry(id){
+  const base=Object.hasOwn(baseFamilies,id)?baseFamilies[id]:null
+  const s=Object.hasOwn(SPECIES,id)?SPECIES[id]:null
+  if(!base&&!s)return undefined
+  if(!s)return base
+  const sources=[...new Set([
+    ...(s.sources??[]),
+    ...(s.atlas??[]).flatMap(a=>ATLAS_GROUPS[a]?.sources??[])
+  ])]
+  return {
+    label:base?.label??s.label,
+    types:base?.types??`${s.scientific} ${s.archetype} ${s.layer} ${s.biome}`,
+    assets:base?.assets??[],
+    sources,
+    variants:s.variants
+  }
 }
+
+export const families=new Proxy({},{
+  get(_,prop){
+    if(typeof prop!=='string')return undefined
+    return familyEntry(prop)
+  },
+  has(_,prop){
+    return typeof prop==='string'&&(Object.hasOwn(baseFamilies,prop)||Object.hasOwn(SPECIES,prop))
+  },
+  ownKeys(){
+    return [...new Set([...Object.keys(SPECIES),...Object.keys(baseFamilies)])]
+  },
+  getOwnPropertyDescriptor(_,prop){
+    if(typeof prop!=='string')return undefined
+    const value=familyEntry(prop)
+    if(!value)return undefined
+    return {value,writable:true,enumerable:true,configurable:true}
+  }
+})
 const trees=kind=>json(join(root,kind+'.json'))
 export function search(terms=''){
   const tokens=terms.toLowerCase().split(/[\s,]+/).filter(Boolean)
@@ -51,8 +82,10 @@ export function assembly(spec){
   assert(layers&&!Array.isArray(layers)&&typeof layers==='object'&&(world||!Object.keys(layers).length),'Terrain layers require a world')
   for(const [role,layer] of Object.entries(layers))validateLayer(role,layer)
   const include=new Set(world?['duff','moss','gravel','gneiss']:[])
+  const speciesSources=new Set()
   function add(name){
     for(const file of families[name].assets)include.add(file)
+    for(const src of families[name].sources??[])speciesSources.add(src)
   }
   if(canopy)add(canopy)
   if(world&&canopy==='fir'&&spec.materials?.needles!==false)include.add('needles')
@@ -75,8 +108,9 @@ export function assembly(spec){
   const selected=spec.variants??forms
   assert(selected.length+Object.keys(understory).length>0&&new Set(selected).size===selected.length&&selected.every(i=>forms.includes(i)),'Invalid form selection')
   for(const role of Object.keys(layers))assert(include.has(role),'Unused layer '+role)
-  const inputs=[...new Set([...include].map(key=>layers[key]?.source??key).filter(v=>typeof v==='string'))]
-  return {profile,selected,includes:[...include],inputs,understory,canopy,scope,layers}
+  const sources=[...speciesSources]
+  const inputs=[...new Set([...[...include].map(key=>layers[key]?.source??key).filter(v=>typeof v==='string'),...sources])]
+  return {profile,selected,includes:[...include],sources,inputs,understory,canopy,scope,layers}
 }
 export function familySpec({kind,variants,growth}){
   assert(Object.hasOwn(families,kind),'Unknown family '+kind)

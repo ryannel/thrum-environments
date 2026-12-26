@@ -8,24 +8,51 @@ import sharp from 'sharp'
 import {clamp} from './math.mjs'
 import {glaze} from './cuticle.mjs'
 import {dye} from './pigment.mjs'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 
 const size=256,block=4,side=size/block
 const cell=(u,v)=>clamp(Math.floor(u*side),0,side-1)+side*clamp(Math.floor(v*side),0,side-1)
 const project=(v)=>Math.round(255*clamp(v))
-const free=new Set(['cane','culm','sward','underleaf','maple','maplefall','willow','willowfall','fir','verge','vista','salal','salmonberry','sorrel','petal','blade','wax','lamella','pileus','pnwleaves','pnwforbs'])
+const free=new Set(['cane','culm','sward','underleaf','maple','maplefall','willow','willowfall','fir','verge','vista','salal','sorrel','petal','blade','wax','lamella','pileus','pnwleaves','pnwforbs'])
+function matchesCutoutGroup(groupId,group,name){
+  return !!group?.cutout&&(group.material===name||group.file.replace(/\.cutout\.png$/,'')===name||groupId===name)
+}
+function dynamicCutoutGroup(name){
+  for(const sp of Object.values(SPECIES)){
+    if(sp.foliageMat!==name&&sp.accentMat!==name)continue
+    for(const id of sp.atlas??[]){
+      const g=ATLAS_GROUPS[id]
+      if(matchesCutoutGroup(id,g,name))return g
+    }
+    const primary=ATLAS_GROUPS[sp.atlas?.[0]]
+    if(primary?.cutout)return primary
+  }
+  for(const [id,g] of Object.entries(ATLAS_GROUPS)){
+    if(matchesCutoutGroup(id,g,name))return g
+  }
+  return null
+}
 function intervals(name,uv){
-  if(name!=='salal'&&name!=='willow'&&name!=='salmonberry')return
-  const side=name==='salal'||name==='salmonberry'?2:1,range=[]
-  const key=i=>Math.floor(uv[2*i]*side)+side*Math.floor(uv[2*i+1]*side)
+  let side
+  if(name==='salal')side=2
+  else if(name==='willow')side=1
+  else if(!free.has(name)){
+    const group=dynamicCutoutGroup(name)
+    if(!group||group.windGrid===0||group.windGrid===false)return
+    side=group.windGrid??group.traceGrid
+    if(!side)return
+  }else return
+  const range=[]
+  const key=i=>clamp(Math.floor(uv[2*i]*side),0,side-1)+side*clamp(Math.floor(uv[2*i+1]*side),0,side-1)
   for(let i=0;i<uv.length/2;i++){
     const slot=key(i),v=uv[2*i+1]
     const b=range[slot]??={lo:v,hi:v}
     b.hi=Math.max(b.hi,v);b.lo=Math.min(b.lo,v)
   }
   return i=>{
-    const {lo,hi}=range[key(i)]
-    assert(hi>lo,'Leaf tile has no length')
-    return clamp((hi-uv[2*i+1])/(hi-lo))
+    const b=range[key(i)]
+    if(!b||b.hi<=b.lo)return 0
+    return clamp((b.hi-uv[2*i+1])/(b.hi-b.lo))
   }
 }
 function weight(name,type,a,i,station){
@@ -49,6 +76,7 @@ function weight(name,type,a,i,station){
   }
   if(name==='maplefall')return [.145*w[i*4]/255,0]
   if(station){
+    if(!free.has(name)&&!w[i*4]&&!w[i*4+1]&&!w[i*4+2])return [0,0]
     // Use the exposed axis of each leaf on its own tile. A photosource's
     // transparent margins and petiole length vary, even within an atlas.
     const along=station(i)
@@ -136,7 +164,7 @@ export async function motionMasks(source,entries,dir,mesh){
       const model=source.models[level.name],family=type.split('-')[0]
       for(const entry of entries[model.name]){
         const name=entry.material
-        if(!free.has(name)||family==='litter')continue
+        if((!free.has(name)&&!dynamicCutoutGroup(name))||family==='litter')continue
         const part=model.parts.find(q=>q.material===name)
         const a=part.attributes
         if(name==='blade'&&(family!=='tuft'||entry.color))continue

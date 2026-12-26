@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import sharp from 'sharp'
-import {SPECIES,ARCHETYPES,BIOMES,listSpecies,listBiomes,suitability,planPalette,registerSpecies} from './species-registry.mjs'
+import {SPECIES,ATLAS_GROUPS,ARCHETYPES,BIOMES,listSpecies,listBiomes,suitability,planPalette,registerSpecies} from './species-registry.mjs'
 import {compilePnwAtlases} from './botanical-atlas.mjs'
 import {growSpecies} from './archetypes.mjs'
 import {checkContinuity} from './macro-inspect.mjs'
@@ -38,7 +38,8 @@ test('species registry covers all PNW biome niches, 9 world biomes, and enforces
   const full=planPalette(Object.keys(SPECIES),{remainingMeshMiB:12,remainingMetalTextureMiB:12,remainingChromeTextureMiB:44,maxNewDraws:300})
   assert.equal(full.withinBudget,true)
   assert.equal(full.admitted.length,13)
-  assert.deepEqual(full.atlases.sort(),['pnw-bark','pnw-forbs','pnw-leaves','salmonberry-leaves'])
+  const expectedAtlases=[...new Set(Object.values(SPECIES).flatMap(s=>s.atlas))].sort()
+  assert.deepEqual(full.atlases.sort(),expectedAtlases)
 
   const tight=planPalette(['cedar','alder','salmonberry','ladyfern','trillium','polypore'],{
     remainingMeshMiB:2.5,remainingMetalTextureMiB:10,remainingChromeTextureMiB:36,maxNewDraws:80
@@ -51,12 +52,13 @@ test('species registry covers all PNW biome niches, 9 world biomes, and enforces
 test('PNW botanical PBR atlases compile cleanly with 2048x1024 bark, dogwood cyme, and valid normals',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'pnw-atlas-'))
   try{
-    const out=await compilePnwAtlases(dir,['pnw-leaves','pnw-forbs','pnw-bark','salmonberry-leaves'])
-    assert.deepEqual(Object.keys(out).sort(),['pnw-bark','pnw-forbs','pnw-leaves','salmonberry-leaves'])
-    assert.equal(out['pnw-bark'].width,1024)
-    assert.equal(out['pnw-bark'].height,1024)
-    assert.equal(out['salmonberry-leaves'].width,512)
-    assert.equal(out['salmonberry-leaves'].height,512)
+    const allAtlases=Object.keys(ATLAS_GROUPS).sort()
+    const out=await compilePnwAtlases(dir,allAtlases)
+    assert.deepEqual(Object.keys(out).sort(),allAtlases)
+    for(const [id,group] of Object.entries(ATLAS_GROUPS)){
+      assert.equal(out[id].width,group.width,`${id} width`)
+      assert.equal(out[id].height,group.height,`${id} height`)
+    }
 
     for(const file of ['pnw-leaves.cutout.png','pnw-forbs.cutout.png']){
       const {data,info:{width,height,channels}}=await sharp(join(dir,file)).raw().toBuffer({resolveWithObject:true})
@@ -87,13 +89,25 @@ test('PNW botanical PBR atlases compile cleanly with 2048x1024 bark, dogwood cym
 test('all 13 botanical species pass topology, bearing, collared junctions, continuity, inspect tags & gltf-validator',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'pnw-gltf-'))
   try{
-    await compilePnwAtlases(dir,['pnw-leaves','pnw-forbs','pnw-bark','salmonberry-leaves'])
+    await compilePnwAtlases(dir,Object.keys(ATLAS_GROUPS))
     const {traceLeafAtlas}=await import('./in-situ.mjs')
-    const salmonForms=await traceLeafAtlas(join(dir,'salmonberry.cutout.png'),2)
-    assert.equal(salmonForms.length,4)
+    const traced=new Map()
+    for(const sp of Object.values(SPECIES)){
+      const primary=ATLAS_GROUPS[sp.atlas?.[0]]
+      if(!primary||(!primary.traceGrid&&sp.compound!=='trifoliate'))continue
+      const grid=primary.traceGrid??2
+      const key=`${primary.file}:${grid}`
+      if(!traced.has(key)){
+        const forms=await traceLeafAtlas(join(dir,primary.file),grid)
+        assert.equal(forms.length,grid*grid,`${primary.file} traced forms`)
+        traced.set(key,forms)
+      }
+    }
     const doc=new Document()
     for(const [id,sp] of Object.entries(SPECIES)){
-      const env=id==='salmonberry'?{leafForms:salmonForms}:null
+      const primary=ATLAS_GROUPS[sp.atlas?.[0]]
+      const key=primary&&(primary.traceGrid||sp.compound==='trifoliate')?`${primary.file}:${primary.traceGrid??2}`:null
+      const env=key&&traced.has(key)?{leafForms:traced.get(key)}:null
       let prevTri=Infinity,prevBytes=Infinity
       for(const lod of [0,1,2]){
         const model=growSpecies(id,0,lod,env)
@@ -203,11 +217,12 @@ test('in-situ hero tree adapts boughs to nearby trunks and nurse flora conforms 
     lightAt:()=>({x:.35,z:-.25,sky:.78}),
     trunkRepel:(x,z,m)=>Math.hypot(x-3.4,z-0)<(1.1+m)?{x:-1,z:0,clearance:.2}:null
   }
-  const treeParts={pnwbark:new Surface('pnwbark'),pnwleaves:new Surface('pnwleaves')}
+  const cedarWood=SPECIES.cedar.woodMat,cedarLeaf=SPECIES.cedar.foliageMat
+  const treeParts={}
   const treeRes=growInSituHeroTree({x:0,z:0,scale:1,yaw:0,key:'1',speciesId:'cedar',variant:0},env,treeParts)
   assert(treeRes.verts>1000,'Hero cedar generated vertices')
   assert(treeRes.pruned>0,'Hero cedar pruned boughs near neighboring trunk')
-  assert(treeParts.pnwbark.i.length>0&&treeParts.pnwleaves.i.length>0)
+  assert(treeParts[cedarWood]?.i.length>0&&treeParts[cedarLeaf]?.i.length>0)
 
   const nurseParts={pnwforbs:new Surface('pnwforbs')}
   const poly=growInSituNurseFlora({x:2.2,z:3,kind:'polypore',key:'2'},env,nurseParts)

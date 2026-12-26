@@ -3,6 +3,7 @@
 // full atlas to itself. Thin branches and the floor also survive scrutiny.
 import assert from 'node:assert/strict'
 import {fitProfile,charge} from './surface-audit.mjs'
+import {ATLAS_GROUPS} from './species-registry.mjs'
 const priority={
   'alluvium':5.1,'alluvium-normal':4.2,'bark':4.46,'bark-normal':2.37,
   'scarp':3.94,'basalt':3.88,'stipe':4.25,'fork':3.97,'lamella':3.58,'pileus':3.89,'wax':3.1,
@@ -10,10 +11,19 @@ const priority={
   'willowfall':2.44,'maple':2.33,'verge':2.15,'willow':2.06,
   'blade-botanical':.474,'petal-botanical':1.87,'sorrel-botanical':1.32,
   'heartwood':1.14,'gneiss':1.3,'gneiss-normal':3.38,'basalt-normal':3.38,'cane':1.13,'culm':1.13,'salal':2.79,'sward':2.57,'underleaf':2.31,'drift':2.5,'windbreak':2.33,'moss':1.9,
-  'pnw-leaves':3.85,'pnw-forbs':3.45,'pnw-bark':3.65,'pnw-bark-normal':2.35,'salmonberry':3.55
+  'pnw-leaves':3.85,'pnw-forbs':3.45,'pnw-bark':3.65,'pnw-bark-normal':2.35
 }
 export function identify(name){
   return name.replace(/(\.cutout|\.linear)?\.(jpg|png)$/,'')
+}
+function dynamicPriority(id){
+  if(Object.hasOwn(priority,id))return priority[id]
+  for(const group of Object.values(ATLAS_GROUPS)){
+    if(group?.file&&identify(group.file)===id){
+      return group.priority??(group.cutout?3.55:3.65)
+    }
+  }
+  return undefined
 }
 export function boundProducts(files,draws){
   const textures=new Set(),meshes=new Set()
@@ -45,7 +55,7 @@ export function webFit(images,limit,quality=false){
     // A vertex reads one texel. The master has one constant colour per
     // 4 x 4 compression block, so the portable profile can store a single
     // texel per block. Prove the equivalence on the delivered bytes.
-    const p=priority[id]??(id.endsWith('-breeze')?.12:/motion/.test(id)?.94:id.startsWith('bed-')?1.49:
+    const p=dynamicPriority(id)??(id.endsWith('-breeze')?.12:/motion/.test(id)?.94:id.startsWith('bed-')?1.49:
       /botanical/.test(id)?1.67:/normal/.test(id)?1.41:1.55)
     return {...item,priority:p}
   })

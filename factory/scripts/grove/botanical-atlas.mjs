@@ -8,7 +8,6 @@ import sharp from 'sharp'
 import {sources} from './files.mjs'
 import {clamp,ramp,mix,noise,random,TAU} from './math.mjs'
 import {bleed,rawImage} from './materials.mjs'
-import {composePhotographicLeafSheet} from './organ-mesh.mjs'
 
 const byte=v=>clamp(Math.round(v),0,255)
 const fbm=(x,y,seed,oct=4)=>{
@@ -632,12 +631,6 @@ export async function compileBarkAtlas(dir){
   await rawRect(normal,W,H).resize(1024,512).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toFile(join(dir,'pnw-bark.normal.jpg'))
   await rawRect(orm,W,H).resize(512,256).jpeg({quality:88,chromaSubsampling:'4:4:4'}).toFile(join(dir,'pnw-bark.orm.jpg'))
   return {file:'pnw-bark.jpg',width:W,height:H}
-}
-
-export async function compileSalmonberryAtlas(dir){
-  return composePhotographicLeafSheet(join(dir,'salmonberry.cutout.png'),{
-    cellSize:256,toothFreq:15,toothDepth:.062,aspectX:.90,taperTip:.28,pleatDepth:.14
-  })
 }
 
 export async function compilePnwAtlases(dir,needed=['pnw-leaves','pnw-forbs','pnw-bark']){

@@ -2,12 +2,13 @@
 // A changed family can replace its render data without regrowing its
 // neighbours. The merged interchange stays self-contained for delivery.
 import {join} from 'node:path'
-import {copyFileSync,constants} from 'node:fs'
+import {copyFileSync,constants,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {json} from './files.mjs'
+import {json,tools} from './files.mjs'
 import {library} from './read.mjs'
 import {describe} from './gltf.mjs'
 import {vista} from './atlas.mjs'
+import {SPECIES} from './species-registry.mjs'
 
 const common=['catalog','components','recipe','layers','texture-period','files','foot','balance',
   'basis','geometry-finish','production','outline','normal-field','topology','crossings','read','gltf','mesh','math',
@@ -20,26 +21,20 @@ const recipes={
   maple:['maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer'],willow:['willow','shoot-junction','posture','blade-reduce','blade-transfer'],
   salal:['card-width','verge','shoot-junction','posture','leaf-space','willow','blade-reduce','blade-transfer'],sorrel:['sorrel','tier-choice'],
   flower:['flowers','curve','flower-disc','specimen-sheet','tier-choice'],
-  litter:['wood','cone','buttress','petiole','maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer'],
-  cedar:['species-registry','species/index','species/cedar','botanical-atlas','archetypes'],
-  alder:['species-registry','species/index','species/alder','botanical-atlas','archetypes'],
-  hemlock:['species-registry','species/index','species/hemlock','botanical-atlas','archetypes'],
-  salmonberry:['species-registry','species/index','species/salmonberry','botanical-atlas','organ-mesh','archetypes'],
-  huckleberry:['species-registry','species/index','species/huckleberry','botanical-atlas','archetypes'],
-  dogwood:['species-registry','species/index','species/dogwood','botanical-atlas','archetypes'],
-  ladyfern:['species-registry','species/index','species/ladyfern','botanical-atlas','archetypes'],
-  deerfern:['species-registry','species/index','species/deerfern','botanical-atlas','archetypes'],
-  bleedingheart:['species-registry','species/index','species/bleedingheart','botanical-atlas','archetypes'],
-  trillium:['species-registry','species/index','species/trillium','botanical-atlas','archetypes'],
-  foamflower:['species-registry','species/index','species/foamflower','botanical-atlas','archetypes'],
-  polypore:['species-registry','species/index','species/polypore','botanical-atlas','archetypes'],
-  cushionmoss:['species-registry','species/index','species/cushionmoss','botanical-atlas','archetypes']
+  litter:['wood','cone','buttress','petiole','maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer']
 }
+const speciesBase=['species-registry','species/index','botanical-atlas','archetypes']
 export function catalogFiles(kinds){
   const files=new Set(common)
   for(const kind of kinds){
-    assert(Object.hasOwn(recipes,kind),'Unregistered family '+kind)
-    for(const file of recipes[kind])files.add(file)
+    if(Object.hasOwn(recipes,kind)){
+      for(const file of recipes[kind])files.add(file)
+    }else if(Object.hasOwn(SPECIES,kind)){
+      for(const file of speciesBase)files.add(file)
+      if(existsSync(join(tools,'species',kind+'.mjs')))files.add('species/'+kind)
+    }else{
+      assert.fail('Unregistered family '+kind)
+    }
   }
   return [...files].sort().map(f=>f+'.mjs')
 }

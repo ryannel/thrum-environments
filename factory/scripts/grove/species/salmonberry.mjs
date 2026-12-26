@@ -9,6 +9,8 @@ export const atlasGroups={
   'salmonberry-leaves':{
     file:'salmonberry.cutout.png',width:512,height:512,
     rgba8Mips:1398101,blockMips:349525,cutout:true,
+    traceGrid:2,
+    sources:['salal','flush','patina','notch'],
     compile:dir=>composePhotographicLeafSheet(join(dir,'salmonberry.cutout.png'),{
       cellSize:256,toothFreq:15,toothDepth:.062,aspectX:.90,taperTip:.28,pleatDepth:.14
     })

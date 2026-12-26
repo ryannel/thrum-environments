@@ -1,7 +1,26 @@
 {
   "module": "CEDAR",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/CEDAR/design-review.md",
+    "commit": "58bdddde2d9c6ba12f1a7f2b728b3c71c6d0bd5e",
+    "hash": "8a1f51c77f59dea3106d510c5b50a5c0908767e89f91bfaf8605aade1d410096",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 4493459,
+      "output": 86056,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:09:56Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "9a14069e474c169a3a98dab550541d6e50d25712fdfc231bb549fb33a1374b41",

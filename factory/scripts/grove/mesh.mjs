@@ -23,7 +23,7 @@ export class Surface {
     const P=new Float32Array(this.p),N=new Float32Array(this.n),UV=new Float32Array(this.uv)
     const I=this.count>65535?Uint32Array.from(this.i):Uint16Array.from(this.i)
     const result={POSITION:P,NORMAL:N,TEXCOORD_0:UV,COLOR_0:new Uint8Array(this.c),_WIND:new Uint8Array(this.wind)}
-    if(['basalt','riverstone','drift','bark','stone','windbreak','loam','moss','gravel','stipe','fork','lamella','pileus','wax','heartwood'].includes(this.material)){
+    if(['basalt','riverstone','drift','bark','pnwbark','stone','windbreak','loam','moss','gravel','stipe','fork','lamella','pileus','wax','heartwood'].includes(this.material)){
       const geo=new BufferGeometry()
       geo.setIndex(new BufferAttribute(I,1))
       geo.setAttribute('position',new BufferAttribute(P,3))

@@ -69,6 +69,8 @@ struct Draw {
     band: Option<[f32; 4]>,
     shadow: Option<bool>,
     matrix: Option<[[f32; 4]; 4]>,
+    #[serde(default)]
+    transmission: Option<[f32; 4]>,
 }
 impl Draw {
     fn cook(self, plants: &[FoliageInstance]) -> Result<MeshPlacement> {
@@ -123,6 +125,9 @@ impl Draw {
             });
         }
         mesh.casts_shadows = self.shadow.unwrap_or(true);
+        if let Some([amount, r, g, b]) = self.transmission {
+            mesh = mesh.transmission(amount, [r, g, b]);
+        }
         Ok(mesh)
     }
 }
@@ -260,6 +265,9 @@ fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scen
                     position: s.position,
                     radius: s.radius,
                     candela: s.candela,
+                    cone: None,
+                    body: [[0.; 3]; 3],
+                    carried: None,
                 })
                 .collect(),
         )

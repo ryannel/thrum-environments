@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// Single-species deterministic geometry gate and macro inspection renderer.
+// Used identically by builders, DONE.json check items, and reviewers so every
+// species is verified against the same topology, bearing, junction, glTF,
+// continuity, and multi-angle close-up visual standards.
+//
+// Usage:
+//   node factory/scripts/grove/verify-species.mjs <species-id> [--out DIR] [--max-detached 0.04]
+import assert from 'node:assert/strict'
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {join,resolve} from 'node:path'
+import {tmpdir} from 'node:os'
+import {parseArgs} from 'node:util'
+import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
+import {compilePnwAtlases} from './botanical-atlas.mjs'
+import {growSpecies} from './archetypes.mjs'
+import {traceLeafAtlas} from './in-situ.mjs'
+import {Document} from './gltf.mjs'
+import {inspect} from './catalog.mjs'
+import {library} from './read.mjs'
+import {topology} from './topology.mjs'
+import {bearing,growthEvidence} from './production.mjs'
+import {inspectModelSheet} from './macro-inspect.mjs'
+
+export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512}={}){
+  const sp=SPECIES[id]
+  assert(sp,`Unknown species "${id}". Registered: ${Object.keys(SPECIES).join(', ')}`)
+  const workDir=mkdtempSync(join(tmpdir(),`verify-${id}-`))
+  try{
+    const atlases=await compilePnwAtlases(workDir,sp.atlas)
+    let env=null
+    const primaryAtlas=ATLAS_GROUPS[sp.atlas[0]]
+    if(sp.compound==='trifoliate'||primaryAtlas?.traceGrid){
+      const grid=primaryAtlas?.traceGrid??2
+      env={leafForms:await traceLeafAtlas(join(workDir,primaryAtlas.file),grid)}
+    }
+
+    const doc=new Document()
+    const statsByVariant={}
+    for(const v of sp.variants){
+      let prevTri=Infinity,prevBytes=Infinity
+      const levels=[]
+      for(const lod of [0,1,2]){
+        const model=growSpecies(id,v,lod,env)
+        assert(model.tags?.animation?.wind,`${model.name} missing animation.wind metadata`)
+        assert(Array.isArray(model.tags?.inspect)&&model.tags.inspect.length>0,`${model.name} missing tags.inspect cameras`)
+        if((sp.layer==='tree'||sp.layer==='shrub')&&lod<2){
+          assert(model.tags.junctions?.shoots>0&&model.tags.junctions.unverified===0,
+            `${model.name} has unverified wood collars: ${JSON.stringify(model.tags.junctions)}`)
+        }
+        const stats=doc.add(model)
+        doc.place(model.name)
+        assert(stats.triangles<prevTri,`${model.name} triangles (${stats.triangles}) must decrease from ${prevTri}`)
+        assert(stats.bytes<prevBytes,`${model.name} bytes (${stats.bytes}) must decrease from ${prevBytes}`)
+        prevTri=stats.triangles;prevBytes=stats.bytes
+        levels.push({lod,triangles:stats.triangles,bytes:stats.bytes,
+          junctions:model.tags.junctions??null,inspect:model.tags.inspect.map(c=>c.name)})
+      }
+      statsByVariant[v]=levels
+    }
+
+    doc.write(workDir,id)
+    const gltf=await inspect(join(workDir,`${id}.gltf`))
+    assert.equal(gltf.errors,0,`${id} glTF validation errors: ${JSON.stringify(gltf)}`)
+    assert.equal(gltf.warnings,0,`${id} glTF validation warnings: ${JSON.stringify(gltf)}`)
+
+    const lib=library(workDir,id)
+    for(const v of sp.variants){
+      for(const lod of [0,1,2]){
+        const name=`${id}-${v}-${lod}`
+        const m=lib[name]
+        assert(m,`Missing read-back mesh ${name}`)
+        const t=topology(m)
+        assert.equal(t.degenerate,0,`${name} degenerate triangles: ${t.degenerate}`)
+        assert.equal(t.uvZero,0,`${name} zero-area UV triangles: ${t.uvZero}`)
+        assert.equal(t.shading.opposing,0,`${name} opposing normals: ${t.shading.opposing}`)
+        assert.equal(t.shading.inverted,0,`${name} inverted normals: ${t.shading.inverted}`)
+        assert.equal(t.inconsistentWind,0,`${name} inconsistent wind: ${t.inconsistentWind}`)
+        bearing(`${id}-${v}`,m.parts)
+        growthEvidence(m)
+        for(const p of m.parts){
+          const {POSITION:pos,_WIND:w}=p.attributes
+          for(let i=0;i<pos.length/3;i++){
+            const rXZ=Math.hypot(pos[3*i],pos[3*i+2])
+            if(pos[3*i+1]<=0.0001&&(p.material==='pnwbark'||rXZ<.15)&&sp.layer!=='epiphyte'){
+              assert.equal(w[4*i]+w[4*i+1]+w[4*i+2],0,`${name} moved rooted vertex`)
+            }
+          }
+        }
+      }
+    }
+
+    const sheets=[]
+    const targetDir=outDir?resolve(outDir):null
+    if(targetDir)mkdirSync(targetDir,{recursive:true})
+
+    const renderVariants=sp.variants.slice(0,2)
+    let worstDetached=0,worstIslands=0
+    for(const v of renderVariants){
+      const model=growSpecies(id,v,0,env)
+      const sheetPath=targetDir?join(targetDir,`${id}-v${v}.png`):join(workDir,`${id}-v${v}.png`)
+      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize)
+      worstDetached=Math.max(worstDetached,res.worstDetached)
+      worstIslands=Math.max(worstIslands,res.worstIslands)
+      if(targetDir)sheets.push({variant:v,file:sheetPath,inspectNames:res.inspectNames,
+        worstDetached:res.worstDetached,worstIslands:res.worstIslands})
+    }
+    assert(worstDetached<=maxDetached,`${id} floating silhouette islands (${worstDetached} > ${maxDetached})`)
+
+    let atlasPreview=null
+    if(targetDir&&primaryAtlas&&existsSync(join(workDir,primaryAtlas.file))){
+      atlasPreview=join(targetDir,`${id}-atlas${primaryAtlas.file.endsWith('.jpg')?'.jpg':'.png'}`)
+      copyFileSync(join(workDir,primaryAtlas.file),atlasPreview)
+    }
+
+    const summary={
+      species:id,label:sp.label,scientific:sp.scientific,archetype:sp.archetype,
+      atlases:Object.fromEntries(Object.entries(atlases).map(([k,v])=>[k,{width:v.width,height:v.height}])),
+      gltf:{errors:gltf.errors,warnings:gltf.warnings},
+      continuity:{worstDetached,worstIslands,maxDetached},
+      variants:statsByVariant,
+      sheets,atlasPreview
+    }
+    if(targetDir)writeFileSync(join(targetDir,`${id}-report.json`),JSON.stringify(summary,null,2))
+    return summary
+  }finally{
+    rmSync(workDir,{recursive:true,force:true})
+  }
+}
+
+if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).pathname)){
+  const {values,positionals}=parseArgs({
+    allowPositionals:true,
+    options:{
+      out:{type:'string'},
+      'max-detached':{type:'string'},
+      size:{type:'string'}
+    }
+  })
+  const [id]=positionals
+  if(!id){
+    console.error('Usage: node factory/scripts/grove/verify-species.mjs <species-id> [--out DIR] [--max-detached 0.05]')
+    process.exit(2)
+  }
+  const summary=await verifySpecies(id,{
+    outDir:values.out??null,
+    maxDetached:values['max-detached']?Number(values['max-detached']):.05,
+    panelSize:values.size?Number(values.size):512
+  })
+  console.log(JSON.stringify(summary,null,2))
+}

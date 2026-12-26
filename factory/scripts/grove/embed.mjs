@@ -10,6 +10,7 @@ import {seatTrunk} from './grounding.mjs'
 import {clusterGap} from './emergence.mjs'
 import {seatFoot} from './foot.mjs'
 import {refined} from '../../viewers/grove/relief.js'
+import {SPECIES} from './species-registry.mjs'
 import {clamp,ramp,noise,random,mix,rounded,TAU} from './math.mjs'
 
 // Solve local relief *after* major landmarks compete for space. Keep the
@@ -35,15 +36,15 @@ export function embed(spec,world,kit,sites,coarse,core,context){
     channels:['litter and soil accumulation','worn ground','exposed material']}
   const ground=refined(coarse,meta,h),foundation=refined(coarse,meta,rockBed)
   const obs=sites.filter(p=>{
-    const f=kit.registry[p.asset]
+    const f=kit.registry[p.asset],t=p.asset.split('-')[0]
     return p.x>ax&&p.x<ax+width&&p.z>az&&p.z<az+length&&
-      (f?.canopy||p.asset.startsWith('maple')||p.asset.startsWith('column')||p.asset.startsWith('stump')||p.asset.startsWith('rock')&&p.scale[0]>.19)
+      (f?.canopy||t==='maple'||SPECIES[t]?.layer==='tree'||t==='column'||t==='stump'||t==='rock'&&p.scale[0]>.19)
   })
   // Trapped humus and a mound at each foot. A mineral obstruction has a
   // downstream shelter, a shallower upstream wedge and a scoured outer ring.
   let roots=0,stones=0
   for(const p of obs){
-    const type=p.asset.split('-')[0],alive=kit.registry[p.asset].canopy||type==='maple'||type==='stump'
+    const type=p.asset.split('-')[0],alive=kit.registry[p.asset].canopy||type==='maple'||SPECIES[type]?.layer==='tree'||type==='stump'
     const r=p.scale[0]*(kit.registry[p.asset].radius||(alive?.44:.89))
     const range=r*(alive?4.7:2.8)
     if(owns(p.x,p.z)){if(alive)roots++;else stones++}
@@ -138,7 +139,7 @@ export function embed(spec,world,kit,sites,coarse,core,context){
   const gravel=spec.understory.rock?.filter(i=>i<6)
   const evergreen=spec.understory.litter?.filter(i=>i<9)
   for(const p of obs){
-    const entry=kit.registry[p.asset],wood=entry.canopy||p.asset.startsWith('maple')||p.asset.startsWith('stump')
+    const entry=kit.registry[p.asset],t=p.asset.split('-')[0],wood=entry.canopy||t==='maple'||SPECIES[t]?.layer==='tree'||t==='stump'
     const r=p.scale[0]*(entry.radius||(wood?.41:.87))
     if(r<.127)continue
     const total=Math.ceil((wood?32:17)*Math.min(1.46,r**.46))
@@ -177,7 +178,8 @@ export function embed(spec,world,kit,sites,coarse,core,context){
     const type=p.asset.split('-')[0],g=floor(x,z)
     // A trunk follows the final, fitted ground. A transient difference between
     // raw and rounded candidate coordinates must not move a retained tree.
-    const offset=kit.registry[p.asset].canopy||type==='maple'?0:p.y-coarse(x,z)
+    const sp=SPECIES[type]
+    const offset=kit.registry[p.asset].canopy||type==='maple'||sp?.layer==='tree'?0:p.y-coarse(x,z)
     const at=(u,v)=>floor(x+u,z+v)
     const shed=type==='litter'&&Number(p.asset.slice(7))>=9
     const stride=shed?.072:clamp(s*.44,.0625,.78)
@@ -193,8 +195,9 @@ export function embed(spec,world,kit,sites,coarse,core,context){
     }else if(type==='column'||type==='stump'){
       const a=type==='column'?.33:.79
       p.tilt=[-dz*a,dx*a]
-    }else if(['tuft','glass','fern','salal','maple','willow'].includes(type)){
-      p.tilt=[-dz*.37,dx*.37]
+    }else if(['tuft','glass','fern','salal','maple','willow'].includes(type)||(sp&&sp.layer!=='epiphyte')){
+      const w=sp?.archetype==='bryophyte'?.85:.37
+      p.tilt=[-dz*w,dx*w]
     }
     const entry=kit.registry[p.asset]
     if(entry.twig){
@@ -208,7 +211,8 @@ export function embed(spec,world,kit,sites,coarse,core,context){
     }
     const root=entry.canopy
     const sink=type==='rock'?Math.min(s*.101,.029):type==='litter'?.002:
-      root?.031:({maple:.026,willow:.012,column:.095,stump:.062,glass:.019,fern:.017,salal:.023,tuft:.007,flower:.008,sorrel:.011}[type]||0)*s
+      root?.031:sp?(sp.layer==='tree'?.026:sp.layer==='shrub'?.018:sp.archetype==='fern'?.014:.008)*s:
+      ({maple:.026,willow:.012,column:.095,stump:.062,glass:.019,fern:.017,salal:.023,tuft:.007,flower:.008,sorrel:.011}[type]||0)*s
     p.y=rounded(shed?g-.00131*p.scale[1]:g+offset-sink,5)
     if(entry.baseEdges)p.y=rounded(seatTrunk(p,entry.baseEdges,meta,ground),5)
     const foot=entry.foot

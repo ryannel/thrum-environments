@@ -1,0 +1,42 @@
+{
+  "module": "PNW-INTEGRATION",
+  "work_packages": [
+    {
+      "id": "WP1",
+      "name": "Prove full 21-species River Bend and Cinder Reach on Thrum Metal",
+      "status": "not_started",
+      "depends_on": [
+        "HUCKLEBERRY:WP1",
+        "DOGWOOD:WP1",
+        "ALDER:WP1",
+        "CEDAR:WP1",
+        "HEMLOCK:WP1",
+        "BLEEDINGHEART:WP1",
+        "TRILLIUM:WP1",
+        "FOAMFLOWER:WP1"
+      ],
+      "quality_bar": "Rich multi-species Pacific Northwest understory and canopy on River Bend matching docs/references/ craft, strictly inside 64 MiB ASTC4x4 and 96 MiB mesh budgets, with zero regressions on Cinder Reach.",
+      "items": [
+        {
+          "id": "WP1.1",
+          "statement": "Full 21-species River Bend and Cinder Reach pass npm test, check, deliver within 64 MiB ASTC4x4 / 96 MiB mesh, and render 7/7 golden-hour Thrum Metal stills with 0 clipped pixels.",
+          "check": "npm test",
+          "lock": "gpu",
+          "target": "thrum-metal",
+          "builder_result": "open",
+          "evidence": ""
+        },
+        {
+          "id": "WP1.2",
+          "statement": "Foreground and mid-ground River Bend Metal stills show cohesive AAA foliage, blossoms, bark, and lighting with zero visual regressions in Cinder Reach.",
+          "inspect": "Open .orchestrate/evidence/pnw-integration/river-bend/00002.png, 00004.png, 00005.png, and cinder stills beside docs/references/. First say in one sentence whether the combined forest reads as a cohesive AAA Pacific Northwest valley, and if not, what stands out as artificial. Then answer yes or no: 1. new species blend naturally in color, roughness, and wind scale with salal, maple, fern, and fir; 2. zero missing textures, floating stems, or billboard cards appear in foreground banks or woodland views; 3. Cinder Reach shows zero regressions.",
+          "target": "thrum-metal",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        }
+      ]
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import {caneContact} from './cane-contact.mjs'
 import {settleLeaves} from './litter-support.mjs'
 import {bankTwigs} from './twig-batches.mjs'
 import {boulders,reductions,rigidShape} from './rigid.mjs'
+import {SPECIES} from './species-registry.mjs'
 
 const degrees=180/Math.PI
 export function prototypeRanges(type,ranges){
@@ -31,7 +32,8 @@ export function prototypeRanges(type,ranges){
 // their full orientation, so keep them as ordinary pitched mesh placements.
 function checks(name,entry,models){
   if(entry.foot)return entry.foot
-  if(!/^(tuft|fern|salal|maple|willow|flower|sorrel|glass)-/.test(name))return
+  const kind=name.split('-')[0]
+  if(!/^(tuft|fern|salal|maple|willow|flower|sorrel|glass)-/.test(name)&&!Object.hasOwn(SPECIES,kind))return
   const mesh=models[entry.levels[0].name]
   const bins=new Map()
   for(const {material,attributes:{POSITION:p,TEXCOORD_0:uv,_WIND:w}} of mesh.parts){
@@ -53,7 +55,8 @@ function checks(name,entry,models){
 }
 function fit(p,scale,points,ground,row,tilt=[0,0]){
   const rigid={...p,scale:[scale,scale,scale],tilt}
-  const hard=/^(rock|column|stump|maple|willow)-/.test(p.asset)
+  const kind=p.asset.split('-')[0]
+  const hard=/^(rock|column|stump|maple|willow)-/.test(p.asset)||SPECIES[kind]?.layer==='tree'
   const needed=hard?seatFoot(rigid,points,ground):Math.max(0,Math.max(...gaps(rigid,points,ground))+.002)
   const over=needed
   row.samples++
@@ -108,7 +111,8 @@ export function residentStand(source,entries,limits,dir,floorMesh,material,shade
     const e=source.registry[p.asset]
     if(!e||e.parent)continue
     const d=boxDistance(limits,p.x,p.z)
-    const radius=e.canopy?far:Math.min(/^(willow|maple)-/.test(p.asset)?126:32,e.ranges.at(-1)*p.range)
+    const kind=p.asset.split('-')[0]
+    const radius=e.canopy?far:Math.min(/^(willow|maple)-/.test(p.asset)||SPECIES[kind]?.layer==='tree'?126:32,e.ranges.at(-1)*p.range)
     if(d>radius)continue
     const s=p.scale
     const scale=e.canopy?Math.sqrt(s[1]*s[0]):Math.cbrt(s[0]*s[1]*s[2])
@@ -278,7 +282,7 @@ export function residentStand(source,entries,limits,dir,floorMesh,material,shade
         }
         // Keep authored roughness. The current foliage pipeline samples no
         // detail normals even when bound. Leave them in the source kit.
-        const rough=({wax:.49,pileus:.53,lamella:.67,fork:.77,stipe:.77,basalt:.861,riverstone:.768,stone:.768,bark:.897,fir:.816,fern:.813,maple:.818,willow:.823,salal:.823,
+        const rough=({wax:.49,pileus:.53,lamella:.67,fork:.77,stipe:.77,basalt:.861,riverstone:.768,stone:.768,bark:.897,pnwbark:.86,pnwleaves:.79,pnwforbs:.74,salmonberry:.79,fir:.816,fern:.813,maple:.818,willow:.823,salal:.823,
           vista:.858,willowfall:.858,maplefall:.858,sward:.827,petal:.796,sorrel:.811,verge:.832,culm:.827,cane:.886})[s]??.87
         const g={...material(key,color??'ivory',tint,rough),
           mask:windTexture??'still',cutout:cutoff!=null,wind:windTexture?[1.6,.65]:[0,0],

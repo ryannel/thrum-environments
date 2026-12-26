@@ -18,6 +18,7 @@ import {rootBed} from './land.mjs'
 import {outcrops,stonePlate} from './escarpment.mjs'
 import {apron} from './apron.mjs'
 import {publishOpenings} from './aperture.mjs'
+import {growInSitu} from './in-situ.mjs'
 import {splitBanks} from './light-banks.mjs'
 import {groundInputs} from './meadow.mjs'
 import {mineralFooting} from './mineral-footing.mjs'
@@ -209,7 +210,7 @@ export async function projection(products,delivery,dest,settings={}){
   const textureMiB=Math.min(profiles[device].textureMiB,settings.textureMiB??Infinity)
   assert(Number.isFinite(textureMiB)&&textureMiB>0)
   const key=stamp([delivery.descriptor,limits,selected,options,textureMiB,bindings.hashes,fileHash(resolve(process.env.THRUM_COOK)),
-    ...[...(settings.surround?['surround.mjs']:[]),...(settings.escarpment?['escarpment.mjs','jointing.mjs','bedrock.mjs','plate-plan.mjs','mesh-contact.mjs']:[]),'exhibit.mjs','projection-store.mjs','mineral.mjs','scatter.mjs','meadow.mjs','stone-hull.mjs','land.mjs','formation.mjs','mineral-footing.mjs','neighbours.mjs','zones.mjs','reach.mjs','math.mjs','../world/terrain.mjs','impostor.mjs','crown-tiles.mjs','woodline.mjs','cohorts.mjs','plates.mjs','walk.mjs','banks.mjs','balance.mjs','twig-batches.mjs','cane-contact.mjs','slope-batches.mjs','ecology.mjs','holdfast.mjs','mesh.mjs','substrate.mjs','inclination.mjs','lens.mjs','integration/root-clearance.mjs','rigid.mjs','surface-tier.mjs','scarp-tier.mjs','burial.mjs','hills.mjs','apron.mjs','drape.mjs','litter-support.mjs','clast.mjs','spatial-batches.mjs','shed.mjs','wind.mjs','throat.mjs','pigment.mjs','cuticle.mjs','current.mjs','wake.mjs','wood.mjs','buttress.mjs','materials.mjs','fracture.mjs','joint-face.mjs','portable.mjs','occlusion.mjs','contact-rim.mjs','aperture.mjs','aperture-mask.mjs','light-banks.mjs','grounding.mjs','emergence.mjs','foot.mjs','../../viewers/grove/ridges.js','read.mjs','thrum.mjs'].map(k=>fileHash(join(tools,k)))])
+    ...[...(settings.surround?['surround.mjs']:[]),...(settings.escarpment?['escarpment.mjs','jointing.mjs','bedrock.mjs','plate-plan.mjs','mesh-contact.mjs']:[]),...(settings.inSitu?['in-situ.mjs']:[]),'exhibit.mjs','projection-store.mjs','mineral.mjs','scatter.mjs','meadow.mjs','stone-hull.mjs','land.mjs','formation.mjs','mineral-footing.mjs','neighbours.mjs','zones.mjs','reach.mjs','math.mjs','../world/terrain.mjs','impostor.mjs','crown-tiles.mjs','woodline.mjs','cohorts.mjs','plates.mjs','walk.mjs','banks.mjs','balance.mjs','twig-batches.mjs','cane-contact.mjs','slope-batches.mjs','ecology.mjs','holdfast.mjs','mesh.mjs','substrate.mjs','inclination.mjs','lens.mjs','integration/root-clearance.mjs','rigid.mjs','surface-tier.mjs','scarp-tier.mjs','burial.mjs','hills.mjs','apron.mjs','drape.mjs','litter-support.mjs','clast.mjs','spatial-batches.mjs','shed.mjs','wind.mjs','throat.mjs','pigment.mjs','cuticle.mjs','current.mjs','wake.mjs','wood.mjs','buttress.mjs','materials.mjs','fracture.mjs','joint-face.mjs','portable.mjs','occlusion.mjs','contact-rim.mjs','aperture.mjs','aperture-mask.mjs','light-banks.mjs','grounding.mjs','emergence.mjs','foot.mjs','../../viewers/grove/ridges.js','read.mjs','thrum.mjs'].map(k=>fileHash(join(tools,k)))])
   const destination=join(dest,id+'-'+key)
   return publishProjection(destination,!!settings.final,fileHead,async dir=>{
     const source=read(products,id,bounds,{rootFilter:()=>false})
@@ -353,6 +354,28 @@ export async function projection(products,delivery,dest,settings={}){
         rock?{soil:rock,debris:'gneiss'}:{stone}):null
     const stones=Object.keys(stats.types).filter(k=>k.startsWith('rock-'))
     const gaps=settings.openings?await publishOpenings({...source,terrain:coarse},bounds,dir):null
+    if(settings.inSitu){
+      const raw=readFileSync(join(dir,'floor.f32'))
+      const grid=new Float32Array(raw.buffer,raw.byteOffset,raw.length/4)
+      const grade=(x,z)=>x<L||x>R||z<T||z>B?seat(x,z):floorAt(profile,grid,x,z)
+      stats.inSitu=await growInSitu({
+        source,dir,floor,draws,ground:grade,openings:gaps,
+        limits,saveMesh:mesh,material:base,options:settings.inSitu
+      })
+      stats.mats=draws.length
+    }
+    if(settings.transmission||settings.inSitu){
+      const foliageTransmission={
+        sword:[.32,.62,.86,.28],salal:[.24,.54,.78,.24],maple:[.36,.78,.82,.26],
+        willow:[.30,.64,.82,.32],verge:[.26,.58,.78,.26],fir:[.18,.42,.64,.22],
+        sward:[.34,.68,.84,.28],culm:[.34,.68,.84,.28],oxalis:[.42,.66,.92,.30],
+        florets:[.38,.78,.72,.84],wax:[.22,.56,.88,.76],lamella:[.28,.92,.66,.36],
+        'pnw-leaves':[.32,.64,.84,.28],'pnw-forbs':[.42,.84,.76,.68],salmonberry:[.34,.66,.86,.28]
+      }
+      for(const d of draws){
+        if(!d.transmission&&foliageTransmission[d.color])d.transmission=foliageTransmission[d.color]
+      }
+    }
     if(gaps){
       source.openings=gaps
       if(settings.openings!=='ground'){
@@ -406,7 +429,7 @@ export async function projection(products,delivery,dest,settings={}){
       await sharp({create:{width:8,height:8,channels:3,background:colour}}).png().toFile(join(now,name))
     }
     const water=world.river.enabled===false?null:bed(source,join(dir,'water.bin'),...chartFootprint(world,source.data.h,bounds,settings.waterBounds,settings.waterStep))
-    for(const g of new Set(floor.map(q=>q.mesh)))await inspect(join(now,g+'.glb'))
+    for(const g of new Set([...floor,...draws.filter(q=>q.mesh.startsWith('insitu-'))].map(q=>q.mesh)))await inspect(join(now,g+'.glb'))
     const meshCount=readdirSync(now).filter(f=>f.endsWith('.glb')).length
     const textureCount=readdirSync(now).length-meshCount
     const expected=meshCount+textureCount*3

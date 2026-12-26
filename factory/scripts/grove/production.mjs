@@ -95,7 +95,7 @@ function transition(row,at){
 export function growthEvidence({name,tags={},parts}){
   const {junctions,bladeFit}=tags
   if(!junctions&&!bladeFit)return {}
-  assert(parts.some(p=>p.material==='cane'),name+' inherited growth checks without the wood')
+  assert(parts.some(p=>p.material==='cane'||p.material==='pnwbark'),name+' inherited growth checks without the wood')
   if(junctions){
     const {shoots,unverified,collars,smallestInset}=junctions
     assert([shoots,unverified,collars].every(x=>Number.isSafeInteger(x)&&x>=0)&&

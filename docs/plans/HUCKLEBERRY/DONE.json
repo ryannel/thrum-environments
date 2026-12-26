@@ -1,0 +1,58 @@
+{
+  "module": "HUCKLEBERRY",
+  "work_packages": [
+    {
+      "id": "WP1",
+      "name": "Upgrade Red huckleberry (Vaccinium parvifolium) to AAA botanical craft",
+      "status": "not_started",
+      "quality_bar": "Match the photographic foliage, collared wood, and 3D sculpted organ craft of docs/references/gold-salmonberry.png (for 3D berry & shrub craft) and docs/references/gold-salal.png (for photographic leaf fidelity and grounded stool volume).",
+      "items": [
+        {
+          "id": "WP1.1",
+          "statement": "All variants and LODs of huckleberry pass glTF validation, topology, bearing, wood-collar junction, root-wind, monotonic LOD, and silhouette continuity gates, and emit 6-panel macro sheets.",
+          "check": "node factory/scripts/grove/verify-species.mjs huckleberry --out .orchestrate/evidence/huckleberry",
+          "reads": [
+            "factory/scripts/grove/species/huckleberry.mjs",
+            "factory/scripts/grove/organ-mesh.mjs",
+            "factory/scripts/grove/archetypes.mjs",
+            "factory/scripts/grove/botanical-atlas.mjs",
+            "factory/scripts/grove/verify-species.mjs"
+          ],
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": ""
+        },
+        {
+          "id": "WP1.2",
+          "statement": "Red huckleberry (Vaccinium parvifolium) reads as the real plant at play scale and close up when compared beside the gold references.",
+          "inspect": "Open .orchestrate/evidence/huckleberry/huckleberry-v0.png and huckleberry-v1.png beside docs/references/gold-salmonberry.png and gold-salal.png. First say in one sentence whether it reads as a real Pacific Northwest red huckleberry shrub at play distance and close up, and if not, what gives it away. Then answer yes or no: 1. the silhouette reads as an airy layered woodland shrub rather than a bundle of straight sticks; 2. foliage fills low-to-high canes naturally without an empty lower funnel; 3. bright ruby berries read as distinct small accents without overwhelming the airy twigs.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.3",
+          "statement": "Every close-up anatomical part of Red huckleberry (Vaccinium parvifolium) uses photographic foliage, collared wood joins, and real 3D sculpted organs with zero floating stalks or X-cards.",
+          "inspect": "From the close-up panels in huckleberry-v0.png, huckleberry-v1.png, and huckleberry-atlas.png: 1. every cane-to-twig fork shows a smooth collared join with continuous bark grain and zero stub overhang; 2. leaves show photographic cuticle/venation and attach via real 3D petioles; 3. berries are smooth 3D translucent ruby globes with calyxes on curved 3D pedicels (zero X-crossed cards or aggregate clusters); 4. the stool base roots cleanly with natural crooked splay.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.4",
+          "statement": "Changes stay MIT-compatible, isolated to huckleberry and reusable helpers, and within Metal ASTC4x4 and mesh budgets.",
+          "ask": "Reading the diff for huckleberry: 1. are all texture inputs derived strictly from MIT sources in the repo? 2. did the change avoid editing unrelated species modules? 3. does any new atlas group keep total 21-species River Bend ASTC4x4 texture memory under 64 MiB?",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        }
+      ]
+    }
+  ]
+}

@@ -5,10 +5,31 @@ description: Inspect exported game assets for visual quality before scaling a fa
 
 # Review a game asset
 
-What would break the illusion for a curious player?
+Find what breaks the illusion for a player standing next to the asset before you multiply it across a world.
 
-Inspect the delivered model as a whole, then fill the frame with each important section. Aim at the connections. Move above, below, alongside or between parts until you can see both sides of each join. A turntable can miss the underside where a stem grows into a canopy. Anything obscured remains unreviewed.
+Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
-Watch it in place at player height, in motion and through detail changes. Revisit failures from the same camera. Record the renderer, evidence and remaining doubts. Measurements guide the eye. You make the judgment.
+## Compare side-by-side against a gold-standard asset
+
+Always render the candidate in the same inspection camera beside the closest existing gold-standard asset (`salal` for shrubs, `maple` or `fir` for trees, `flower` for blossoms/forbs). If the candidate looks visibly flatter, sparser, more geometric or more synthetic than the reference at the same distance, fail it and name the exact gap.
+
+## Identify the parts of interest first
+
+Before capturing images, list the specific places on this asset where procedural or hand-authored geometry fails most often. For plants and trees, include every applicable seam:
+
+- **Ground contact**: trunk flare, buttress roots, sprawling stool base, rhizome or cushion skirt meeting sloped ground—flag saw-cut flat tube bottoms.
+- **Wood-to-wood collars**: trunk-to-bough and cane-to-shoot forks, inspected **with foliage stripped** so bark swell, normal blending, facet count and bark grain continuity across the join cannot hide behind leaves.
+- **Bark texture and grain flow**: whether ridges, peeling strips and lenticels look photographic and flow continuously from parent into branch without flat solid-colour plastic tubes, scale jumps or blocky pixels.
+- **Organ realism and attachments**: trace every leaf blade, compound leaflet, frond, blossom and berry cluster from tip back to soil through a real 3D petiole, rachis, pedicel or scape. Flag any X-crossed billboard flower card, synthetic vector-painted leaf teeth, floating organ or stem piercing through thick wood.
+- **Silhouette, crown volume and edge-on reads**: check side, three-quarter above and underside elevations for natural crooked branching and lush layered density rather than straight chopsticks in a vase or flat cards turning into thin lines.
+- **LOD transitions and motion**: check the asset in place in the target renderer, in wind motion and across detail boundaries.
+
+## Capture and judge each part separately
+
+1. Capture the whole asset from multiple azimuths and elevations, then fill the frame (0.2–1.2 m span) with each part of interest from `model.tags.inspect` or explicit close-up cameras.
+2. Inspect each close-up individually against one falsifiable question (for example: "Are the salmonberry blossoms sculpted 3D cupped petals with a sepal calyx, or flat intersecting quads?" or "Do the bark ridges swell and keep the same grain scale across the alder fork?").
+3. Report confirmed defects first with the image path, part name and offending file/line, separate from unverified angles or remaining doubts. If a joint is hidden behind leaves, mark it unreviewed rather than passing it.
+
+When handing a review to another agent, give it the candidate sheets, the gold-standard reference sheets, the parts list and the questions above—never your own conclusion that the asset looks good. Make reporting a failure as expected as reporting a pass.
 
 [Capture tools](references/tools.md)

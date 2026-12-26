@@ -181,6 +181,7 @@ pub fn install(
         kind: setup.kind,
         wind: setup.drift.unwrap_or([1.21, 0.43]),
         time_scale: 1.0,
+        tower: None,
     };
     let mut state = State::new(air, 4., 0)?;
     let mut nodes = Vec::new();

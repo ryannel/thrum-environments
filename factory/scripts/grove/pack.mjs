@@ -13,6 +13,7 @@ import {embed} from './embed.mjs'
 import {settleGravel,retention} from './sediment.mjs'
 import {regionInputs,restore} from './regions.mjs'
 import {clastBody,stemClearance} from './stone-hull.mjs'
+import {SPECIES} from './species-registry.mjs'
 
 export function occlusion(info){
   const {nx,nz,origin:[x0,z0],step}=info.meta
@@ -49,6 +50,13 @@ export function occlusion(info){
     else if(type==='sorrel')spot(x,z,.154*s,.26)
     else if(type==='tuft'||type==='glass')spot(x,z,(type==='glass'?.37:.183)*s,.42)
     else if(['fern','salal','flower'].includes(type))spot(x,z,.47*s,.48)
+    else if(Object.hasOwn(SPECIES,type)){
+      const sp=SPECIES[type]
+      if(sp.layer==='tree')spot(x,z,s*1.25,.72)
+      else if(sp.layer==='shrub')spot(x,z,.52*s,.48)
+      else if(sp.archetype==='fern')spot(x,z,.42*s,.42)
+      else if(sp.archetype==='forb'||sp.archetype==='bryophyte')spot(x,z,.20*s,.28)
+    }
   }
   return {ao,mark}
 }
@@ -171,7 +179,7 @@ export function distribute(dir,spec,world,registry,stand,coarse,{span=3,reverse=
         const body=clastBody(p,e.hull,info.ground,stepHeight)
         if(body)pages.get(index(p.x,p.z)).meta.solids.push(body)
       }
-      if(e.canopy||type==='willow'||type==='maple'||type==='column'||type==='fall'||p.id.startsWith('scree/')&&p.scale[0]>.46){
+      if(e.canopy||type==='willow'||type==='maple'||SPECIES[type]?.layer==='tree'||type==='column'||type==='fall'||p.id.startsWith('scree/')&&p.scale[0]>.46){
         row.horizon.push(p)
       }else pages.get(index(p.x,p.z)).list.push(p)
     }

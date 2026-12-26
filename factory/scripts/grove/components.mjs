@@ -11,7 +11,7 @@ import {vista} from './atlas.mjs'
 
 const common=['catalog','components','recipe','layers','texture-period','files','foot','balance',
   'basis','geometry-finish','production','outline','normal-field','topology','crossings','read','gltf','mesh','math',
-  'materials','atlas','mips','mask-quad','leaves','broadleaf']
+  'materials','atlas','mips','mask-quad','leaves','broadleaf','organ-mesh']
 const recipes={
   fir:['fir','shoot','shoot-fit','crown-prune','card-width'],parasol:['cinder','shell','graft','fibres'],glass:['rosette','shell','normal-fit','reduce'],
   column:['jointing','column','normal-fit','reduce'],rock:['normal-fit','stone-hull','stone','stone-tier','alluvium','reduce'],
@@ -20,7 +20,20 @@ const recipes={
   maple:['maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer'],willow:['willow','shoot-junction','posture','blade-reduce','blade-transfer'],
   salal:['card-width','verge','shoot-junction','posture','leaf-space','willow','blade-reduce','blade-transfer'],sorrel:['sorrel','tier-choice'],
   flower:['flowers','curve','flower-disc','specimen-sheet','tier-choice'],
-  litter:['wood','cone','buttress','petiole','maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer']
+  litter:['wood','cone','buttress','petiole','maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer'],
+  cedar:['species-registry','species/index','species/cedar','botanical-atlas','archetypes'],
+  alder:['species-registry','species/index','species/alder','botanical-atlas','archetypes'],
+  hemlock:['species-registry','species/index','species/hemlock','botanical-atlas','archetypes'],
+  salmonberry:['species-registry','species/index','species/salmonberry','botanical-atlas','organ-mesh','archetypes'],
+  huckleberry:['species-registry','species/index','species/huckleberry','botanical-atlas','archetypes'],
+  dogwood:['species-registry','species/index','species/dogwood','botanical-atlas','archetypes'],
+  ladyfern:['species-registry','species/index','species/ladyfern','botanical-atlas','archetypes'],
+  deerfern:['species-registry','species/index','species/deerfern','botanical-atlas','archetypes'],
+  bleedingheart:['species-registry','species/index','species/bleedingheart','botanical-atlas','archetypes'],
+  trillium:['species-registry','species/index','species/trillium','botanical-atlas','archetypes'],
+  foamflower:['species-registry','species/index','species/foamflower','botanical-atlas','archetypes'],
+  polypore:['species-registry','species/index','species/polypore','botanical-atlas','archetypes'],
+  cushionmoss:['species-registry','species/index','species/cushionmoss','botanical-atlas','archetypes']
 }
 export function catalogFiles(kinds){
   const files=new Set(common)

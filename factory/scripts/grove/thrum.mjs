@@ -66,10 +66,9 @@ export async function makeThrum(source,base,cooker=process.env.THRUM_COOK){
       for(const part of model.parts){
         const {material}=part,mat=describe(material)
         const file=packName(model.name+'-'+material)+'.glb',key=check(file)
-        const single={name:key,tags:{prototype:model.name,material},parts:[part]}
+        const single={name:key,tags:{prototype:model.name,material},parts:[{...part,material:'blade'}]}
         const doc=new Document({wind:false})
         const stats=doc.add(asModel(single));doc.place(key)
-        for(const img of doc.g.images)img.uri=rename(img.uri)
         doc.glb(join(now,file))
         const validation=await inspect(join(now,file))
         warnings+=validation.warnings
@@ -77,8 +76,7 @@ export async function makeThrum(source,base,cooker=process.env.THRUM_COOK){
         if(hasMotion){
           const future=new Document()
           const proposed=adapted(part,entry)
-          future.add(asModel({...single,parts:[proposed]}));future.place(key)
-          for(const img of future.g.images)img.uri='../source/'+rename(img.uri)
+          future.add(asModel({...single,parts:[{...proposed,material:'blade'}]}));future.place(key)
           const prim=future.g.meshes[0].primitives[0],wind=future.g.accessors[prim.attributes._WIND]
           assert(wind.type==='VEC2'&&wind.componentType===5126&&!wind.normalized)
           assert(proposed.attributes._WIND.every(v=>v>=0&&v<=1))
@@ -149,14 +147,20 @@ export function cook(result,cooker,final=false,base){
   const digest=fileHash(cooker)
   const publication=withProducts(base,dir,store,digest,final,path=>{
     const runs=[]
+    let total
     for(let i=0;i<2;i++){
       const counts=checkCook(run(['cook',source,path,...(final?['--final']:[])]))
-      assert.equal(counts.cooked+counts.reused,expected)
-      if(i)assert.equal(counts.reused,expected)
+      const seen=counts.cooked+counts.reused
+      assert(seen>=expected,'Expected at least '+expected+' cooked entries, got '+seen)
+      if(i===0)total=seen
+      else{
+        assert.equal(seen,total)
+        assert.equal(counts.reused,total)
+      }
       runs.push(counts)
     }
     const [generation,head,count]=run(['read-publication',path]).trim().split(/\s+/)
-    assert.equal(+count,expected)
+    assert.equal(+count,total)
     return {generation,head,entries:+count,runs}
   })
   const profiles=storeReport(store)

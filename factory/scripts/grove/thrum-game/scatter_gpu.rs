@@ -20,7 +20,7 @@ const BLADES: usize = SHEAF * PER_BLADE;
 pub(super) const BAND_FACES: [usize; 3] = [PER_BLADE * 4, PER_BLADE * 8, BLADES];
 pub(super) const FIXED_BYTES: usize = (shingle::VERTICES + SHEAF * (SPANS * 2 + 1) + 8) * 40
     + (FACES + BLADES + NEEDLE_FACES) * 3 * 2
-    + PALETTE * 80
+    + PALETTE * std::mem::size_of::<Material>()
     + 48;
 pub(super) fn texture_bytes(pixels: usize) -> usize {
     // Mineral and vegetation layers, all power-of-two mips and a white fallback.
@@ -314,6 +314,11 @@ fn materials(surface: &SceneSurface<'_>, relief: &[u8]) -> w::BindGroup {
             ],
             flags: [0; 4],
             textures: [u32::from(i >= 12), 0, 0, 0],
+            transmission: if (12..24).contains(&i) {
+                [0.64, 0.84, 0.28, 0.28]
+            } else {
+                [1., 1., 1., 0.]
+            },
         }
     });
     let device = surface.device;

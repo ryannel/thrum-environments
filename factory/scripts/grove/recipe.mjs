@@ -2,9 +2,16 @@ import {join} from 'node:path'
 import {family,json} from './files.mjs'
 import assert from 'node:assert/strict'
 import {validateLayer} from './layers.mjs'
+import {SPECIES} from './species-registry.mjs'
 
 const root=join(family,'recipes')
-export const families=json(join(root,'families.json'))
+export const families={
+  ...Object.fromEntries(Object.values(SPECIES).map(s=>[s.id,{
+    label:s.label,types:`${s.scientific} ${s.archetype} ${s.layer} ${s.biome}`,
+    assets:s.id==='salmonberry'?['bark','drift','moss','salal','flush','patina','notch']:['bark','drift','moss'],variants:s.variants
+  }])),
+  ...json(join(root,'families.json'))
+}
 const trees=kind=>json(join(root,kind+'.json'))
 export function search(terms=''){
   const tokens=terms.toLowerCase().split(/[\s,]+/).filter(Boolean)

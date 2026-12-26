@@ -12,10 +12,10 @@ import {dye} from './pigment.mjs'
 const size=256,block=4,side=size/block
 const cell=(u,v)=>clamp(Math.floor(u*side),0,side-1)+side*clamp(Math.floor(v*side),0,side-1)
 const project=(v)=>Math.round(255*clamp(v))
-const free=new Set(['cane','culm','sward','underleaf','maple','maplefall','willow','willowfall','fir','verge','vista','salal','sorrel','petal','blade','wax','lamella','pileus'])
+const free=new Set(['cane','culm','sward','underleaf','maple','maplefall','willow','willowfall','fir','verge','vista','salal','salmonberry','sorrel','petal','blade','wax','lamella','pileus','pnwleaves','pnwforbs'])
 function intervals(name,uv){
-  if(name!=='salal'&&name!=='willow')return
-  const side=name==='salal'?2:1,range=[]
+  if(name!=='salal'&&name!=='willow'&&name!=='salmonberry')return
+  const side=name==='salal'||name==='salmonberry'?2:1,range=[]
   const key=i=>Math.floor(uv[2*i]*side)+side*Math.floor(uv[2*i+1]*side)
   for(let i=0;i<uv.length/2;i++){
     const slot=key(i),v=uv[2*i+1]
@@ -58,6 +58,29 @@ function weight(name,type,a,i,station){
   if(name==='sward')return [.39*w[i*4]/255,0]
   if(name==='willowfall')return [.074*w[i*4]/255,0]
   if(name==='vista')return [.94*w[i*4]/255,0]
+  if(name==='pnwleaves'){
+    const vLocal=(a.TEXCOORD_0[2*i+1]*2)%1
+    const along=clamp((.94-vLocal)/.86)
+    return [.20*along*along,.46*along]
+  }
+  if(name==='pnwforbs'){
+    const u=clamp(a.TEXCOORD_0[2*i]),v=clamp(a.TEXCOORD_0[2*i+1])
+    const col=Math.min(3,Math.floor(u*4)),row=Math.min(1,Math.floor(v*2))
+    const slot=row*4+col
+    if(slot>=6)return [0,0]
+    const vLocal=(v*2)%1
+    if(slot===3){
+      const along=clamp((vLocal-.06)/.86)
+      return [.16*along*along,.48*along]
+    }
+    if(slot===4||slot===5){
+      const vHalf=(vLocal*2)%1
+      const along=clamp((.92-vHalf)/.82)
+      return [.13*along*along,.34*along]
+    }
+    const along=clamp((.94-vLocal)/.86)
+    return [.15*along*along,.40*along]
+  }
   if(name==='fir'){
     const t=clamp(tip/.42)
     return [.51*t*t,.83*t]

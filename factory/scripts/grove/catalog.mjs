@@ -45,6 +45,9 @@ import {supportVertices} from './stone-hull.mjs'
 import {assembly,familySpec} from './recipe.mjs'
 import {catalogFiles,combine,requests} from './components.mjs'
 import {dependencyHash} from './deps.mjs'
+import {SPECIES} from './species-registry.mjs'
+import {compilePnwAtlases} from './botanical-atlas.mjs'
+import {growSpecies} from './archetypes.mjs'
 
 export function fingerprint(names){
   return {...Object.fromEntries([...names,'../world/terrain.mjs'].map(f=>[f,fileHash(join(tools,f))])),dependencies:dependencyHash}
@@ -192,9 +195,31 @@ async function compile(out,spec,root,worldLayers){
         const choice=await distantStump(dir,meshes)
         add('stump-0',meshes,[9,21,44],{choice})
       }
+      const pnwKinds=Object.keys(understory).filter(k=>Object.hasOwn(SPECIES,k))
+      let salmonForms=null
+      if(pnwKinds.length){
+        const atlases=[...new Set(pnwKinds.flatMap(k=>SPECIES[k].atlas))]
+        await compilePnwAtlases(dir,atlases)
+        if(atlases.includes('salmonberry-leaves')){
+          const {traceLeafAtlas}=await import('./in-situ.mjs')
+          salmonForms=await traceLeafAtlas(join(dir,'salmonberry.cutout.png'),2)
+        }
+      }
       const creases=new Map()
       for(const [kind,ids] of Object.entries(understory)){
         if(kind==='stump')continue
+        if(Object.hasOwn(SPECIES,kind)){
+          const sp=SPECIES[kind]
+          const env=kind==='salmonberry'&&salmonForms?{leafForms:salmonForms}:null
+          for(const id of ids){
+            const models=[0,1,2].map(lod=>growSpecies(kind,id,lod,env))
+            const form=sp.forms[id]
+            const attrs=sp.layer==='tree'?{radius:form.radius??sp.stemRadius,reach:form.reach??sp.crownRadius,species:kind}:
+              {species:kind,archetype:sp.archetype}
+            add(`${kind}-${id}`,models,sp.ranges,attrs)
+          }
+          continue
+        }
         if(kind==='tuft'&&ids.some(id=>id>=3)){
           const profiles=await bladeAtlas(dir)
           const newer=ids.filter(id=>id>=3)

@@ -1,0 +1,58 @@
+{
+  "module": "ALDER",
+  "work_packages": [
+    {
+      "id": "WP1",
+      "name": "Upgrade Red alder (Alnus rubra) to AAA botanical craft",
+      "status": "not_started",
+      "quality_bar": "Match the photographic foliage, collared wood, and 3D sculpted organ craft of docs/references/gold-maple.png (for broadleaf tree branching, bark collars, and crown volume) and docs/references/gold-salal.png (for photographic leaf detail).",
+      "items": [
+        {
+          "id": "WP1.1",
+          "statement": "All variants and LODs of alder pass glTF validation, topology, bearing, wood-collar junction, root-wind, monotonic LOD, and silhouette continuity gates, and emit 6-panel macro sheets.",
+          "check": "node factory/scripts/grove/verify-species.mjs alder --out .orchestrate/evidence/alder",
+          "reads": [
+            "factory/scripts/grove/species/alder.mjs",
+            "factory/scripts/grove/organ-mesh.mjs",
+            "factory/scripts/grove/archetypes.mjs",
+            "factory/scripts/grove/botanical-atlas.mjs",
+            "factory/scripts/grove/verify-species.mjs"
+          ],
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": ""
+        },
+        {
+          "id": "WP1.2",
+          "statement": "Red alder (Alnus rubra) reads as the real plant at play scale and close up when compared beside the gold references.",
+          "inspect": "Open .orchestrate/evidence/alder/alder-v0.png and alder-v1.png beside docs/references/gold-maple.png. First say in one sentence whether it reads as a real Pacific Northwest red alder tree, and if not, what gives it away. Then answer yes or no: 1. the crown reads as layered, airy broadleaf foliage clusters rather than sparse sticks or repetitive puffs; 2. trunk taper, lean, and limb proportions feel natural across variants; 3. foliage covers outer twigs cleanly without floating clusters.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.3",
+          "statement": "Every close-up anatomical part of Red alder (Alnus rubra) uses photographic foliage, collared wood joins, and real 3D sculpted organs with zero floating stalks or X-cards.",
+          "inspect": "From the close-up panels in alder-v0.png, alder-v1.png, and alder-atlas.png: 1. trunk-to-limb collars blend smoothly with continuous pale lenticel bark grain; 2. leaves show photographic serrated venation and attach cleanly to twigs via 3D petioles; 3. woody alder cones/catkins (if present at LOD 0) are genuine 3D organs on stalks rather than flat cards; 4. zero branch tips terminate in bare unfoliated spikes.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.4",
+          "statement": "Changes stay MIT-compatible, isolated to alder and reusable helpers, and within Metal ASTC4x4 and mesh budgets.",
+          "ask": "Reading the diff for alder: 1. are all texture inputs derived strictly from MIT sources in the repo? 2. did the change avoid editing unrelated species modules? 3. does any new atlas group keep total 21-species River Bend ASTC4x4 texture memory under 64 MiB?",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        }
+      ]
+    }
+  ]
+}

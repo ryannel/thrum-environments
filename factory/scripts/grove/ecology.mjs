@@ -1,6 +1,7 @@
 import {trapping} from './formation.mjs'
 import {landSurvey} from './land.mjs'
 import {clamp,ramp,noise,mix} from './math.mjs'
+import {SPECIES} from './species-registry.mjs'
 import assert from 'node:assert/strict'
 
 // The sowing pass owns a disc for each competing crown. A subsequent
@@ -12,7 +13,9 @@ export function crownRadius(kind,variant){
     case 'salal':return .32
     case 'flower':return .129
     case 'glass':return variant>=3?.129:.253
-    default:throw Error('Missing crown radius for '+kind)
+    default:
+      if(Object.hasOwn(SPECIES,kind))return SPECIES[kind].crownRadius
+      throw Error('Missing crown radius for '+kind)
   }
 }
 
@@ -102,6 +105,11 @@ export function habitat(spec,world,data,rocks=[],plates){
       const size=s*[.84,1.56,1.73,2.13][Number(p.asset.split('-')[1])]
       deposit(shade,x,z,size,.84*cover)
       deposit(woody,x,z,size*1.14,.47)
+    }else if(SPECIES[p.asset.split('-')[0]]?.layer==='tree'){
+      const sp=SPECIES[p.asset.split('-')[0]]
+      const size=s*(entry.reach??sp.crownRadius)
+      deposit(shade,x,z,size*1.15,(sp.archetype==='conifer'?1.08:.82)*cover)
+      deposit(woody,x,z,size*1.35,.54)
     }else if(p.asset.startsWith('stump'))deposit(woody,x,z,1.95*s,1.1)
     else if(p.asset.startsWith('column')||p.asset.startsWith('rock')&&s>.61){
       deposit(shade,x-X*s,z-Z*s,2.58*s,p.asset.startsWith('column')?.97:.38)

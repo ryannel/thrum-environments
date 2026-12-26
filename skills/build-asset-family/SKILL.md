@@ -5,13 +5,20 @@ description: Turn a reference, biome brief or art direction into a reproducible 
 
 # Build an asset family
 
-A creator should be able to say “make this forest older” and get a believable change across the landscape. The same tools should help build an alien forest tomorrow.
+A creator should be able to say “make this forest older” or switch to an arid, alpine, tropical or alien biome and get a believable family from the same reusable generators.
 
 Choose the approach. Use judgment for art direction and scripts for repetition. [Tools and access](references/tools.md) describes the options available here.
 
 Thrum comes first. Keep sources portable. Show how the family looks and performs from the player's perspective.
 
-[Review the exported asset](../review-game-asset/SKILL.md) before multiplying it. Get in close and change elevation to see how its parts meet. If a joint is hidden, it is still unreviewed.
+## AAA botanical craft standards
+
+Match or beat the repository's gold-standard assets (`salal`, `maple`, `flower`, `fir`) before scaling any new family into a world:
+
+- **Use real photographic or Nano Banana organ studies, not code-painted leaves**: leaf atlases need genuine micro-venation, matte cuticle grain, and 3–4 natural age/damage variants (mature, young flush, aged patina, insect-notched) processed with clean background matting and edge bleed (`organ-mesh.mjs`). Do not ship `Math.sin()` vector-drawn leaves or flat tint-multiplied pipes for hero flora.
+- **Sculpt real 3D organs**: build flowers with cupped 3D petals, 3D calyx sepals and stamens (`organ-mesh.mjs` `sculptFlower`), aggregate berries with clustered 3D drupelets (`sculptAggregateBerry`), and curved multi-row traced leaf blades (`broadleaf.mjs` + `LeafSpace`) matching the species' real botany (such as trifoliate compound leaves on salmonberry). Do not use X-crossed billboard cards for hero blossoms or fruit.
+- **Grow organic, connected woody structure**: connect branches through `shoot-junction.mjs` collared joins (normal-blended and swollen, not raw pipes poked into cylinders), match bark grain scale across forks (`taperUV`) using gnarled high-contrast bark textures, and give canes crooked internode rhythm and sprawling volume rather than straight radiating bundles.
+- **Prove one species close up before multiplying**: record `model.tags.inspect` cameras and `model.tags.junctions`, then [review the exported asset](../review-game-asset/SKILL.md) side-by-side with the closest gold-standard asset before expanding across a biome.
 
 The test of reuse is whether another agent can rebuild and vary it offline. Leave the selected inputs, recipe, relevant seeds and versions, rebuild command and evidence with the asset.
 

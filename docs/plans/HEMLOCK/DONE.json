@@ -1,0 +1,58 @@
+{
+  "module": "HEMLOCK",
+  "work_packages": [
+    {
+      "id": "WP1",
+      "name": "Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft",
+      "status": "not_started",
+      "quality_bar": "Match the photographic foliage, collared wood, and 3D sculpted organ craft of docs/references/gold-maple.png (for collared branching & bark continuity) and docs/references/gold-salal.png (for photographic texture depth).",
+      "items": [
+        {
+          "id": "WP1.1",
+          "statement": "All variants and LODs of hemlock pass glTF validation, topology, bearing, wood-collar junction, root-wind, monotonic LOD, and silhouette continuity gates, and emit 6-panel macro sheets.",
+          "check": "node factory/scripts/grove/verify-species.mjs hemlock --out .orchestrate/evidence/hemlock",
+          "reads": [
+            "factory/scripts/grove/species/hemlock.mjs",
+            "factory/scripts/grove/organ-mesh.mjs",
+            "factory/scripts/grove/archetypes.mjs",
+            "factory/scripts/grove/botanical-atlas.mjs",
+            "factory/scripts/grove/verify-species.mjs"
+          ],
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": ""
+        },
+        {
+          "id": "WP1.2",
+          "statement": "Western hemlock (Tsuga heterophylla) reads as the real plant at play scale and close up when compared beside the gold references.",
+          "inspect": "Open .orchestrate/evidence/hemlock/hemlock-v0.png and hemlock-v1.png beside docs/references/gold-maple.png. First say in one sentence whether it reads as a real western hemlock, and if not, what gives it away. Then answer yes or no: 1. the nodding leader and feathery drooping bough rhythm clearly distinguish hemlock from cedar and fir; 2. the crown reads soft and layered from side, 3/4, and underside views; 3. no flat pancake whorl artifacts appear.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.3",
+          "statement": "Every close-up anatomical part of Western hemlock (Tsuga heterophylla) uses photographic foliage, collared wood joins, and real 3D sculpted organs with zero floating stalks or X-cards.",
+          "inspect": "From the close-up panels in hemlock-v0.png, hemlock-v1.png, and hemlock-atlas.png: 1. trunk-to-bough collars show seamless scaly bark grain continuity; 2. needle sprays show varied needle lengths and realistic depth rather than uniform vector combs; 3. pendant cones (if present) are 3D and stem-attached with zero floating islands.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.4",
+          "statement": "Changes stay MIT-compatible, isolated to hemlock and reusable helpers, and within Metal ASTC4x4 and mesh budgets.",
+          "ask": "Reading the diff for hemlock: 1. are all texture inputs derived strictly from MIT sources in the repo? 2. did the change avoid editing unrelated species modules? 3. does any new atlas group keep total 21-species River Bend ASTC4x4 texture memory under 64 MiB?",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        }
+      ]
+    }
+  ]
+}

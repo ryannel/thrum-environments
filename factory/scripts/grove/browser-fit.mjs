@@ -9,7 +9,8 @@ const priority={
   'fine-soil':4.3,'fir':4.41,'sword':3.9,'vista':4.45,'maplefall':2.48,
   'willowfall':2.44,'maple':2.33,'verge':2.15,'willow':2.06,
   'blade-botanical':.474,'petal-botanical':1.87,'sorrel-botanical':1.32,
-  'heartwood':1.14,'gneiss':1.3,'gneiss-normal':3.38,'basalt-normal':3.38,'cane':1.13,'culm':1.13,'salal':2.79,'sward':2.57,'underleaf':2.31,'drift':2.5,'windbreak':2.33,'moss':1.9
+  'heartwood':1.14,'gneiss':1.3,'gneiss-normal':3.38,'basalt-normal':3.38,'cane':1.13,'culm':1.13,'salal':2.79,'sward':2.57,'underleaf':2.31,'drift':2.5,'windbreak':2.33,'moss':1.9,
+  'pnw-leaves':3.85,'pnw-forbs':3.45,'pnw-bark':3.65,'pnw-bark-normal':2.35,'salmonberry':3.55
 }
 export function identify(name){
   return name.replace(/(\.cutout|\.linear)?\.(jpg|png)$/,'')

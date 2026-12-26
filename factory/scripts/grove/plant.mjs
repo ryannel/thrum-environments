@@ -8,6 +8,7 @@ import {armour,exposedSize} from './shoal.mjs'
 import {exposure} from './jointing.mjs'
 import {fitGrowth,rooting} from './rooting.mjs'
 import {habitat,crownRadius} from './ecology.mjs'
+import {SPECIES,suitability} from './species-registry.mjs'
 import {artDirection} from './zones.mjs'
 import {disturbance} from './disturbance.mjs'
 import {fernHabit,forestFloor} from './forest-floor.mjs'
@@ -136,14 +137,15 @@ export function grow(spec,world,data,kit,logs,works){
     output.push(q)
     // Give contact, competition and growth exactly the same scale a game can
     // pick and retain. Never re-round a held tree at a different precision.
-    if(info.canopy||asset.startsWith('maple-')){
+    const spTree=SPECIES[asset.split('-')[0]]?.layer==='tree'
+    if(info.canopy||asset.startsWith('maple-')||spTree){
       q.scale=[s,sy,sz].map(v=>Math.round(v*4096)/4096)
       s=q.scale[0]
       q.tone=Math.round(tone*128)/128
       q.range=Math.round(range*128)/128
     }
-    if(info.canopy||asset.startsWith('maple')||asset.startsWith('column')||asset.startsWith('stump')||asset.startsWith('rock')&&s>.61){
-      const radius=info.canopy||asset.startsWith('maple')?info.radius*s:asset.startsWith('rock')?s*.72:asset.startsWith('column')?s*.89:s*.4
+    if(info.canopy||asset.startsWith('maple')||spTree||asset.startsWith('column')||asset.startsWith('stump')||asset.startsWith('rock')&&s>.61){
+      const radius=info.canopy||asset.startsWith('maple')||spTree?info.radius*s:asset.startsWith('rock')?s*.72:asset.startsWith('column')?s*.89:s*.4
       const cylinder=rounded(info.canopy?radius*1.16:radius,4)
       obstacle({id,x:q.x,z:q.z,radius:cylinder,asset})
     }
@@ -176,7 +178,8 @@ export function grow(spec,world,data,kit,logs,works){
   anchors(true)
   const bed=spec.ground
   const jointing=bed?.jointing?exposure(spec.seed,bed.jointing):null
-  const pitches={maple:2.33,willow:.86,sorrel:.259,column:1.68,stump:5.4,rock:.154,salal:1.06,fern:.746,flower:.682,glass:.513,tuft:.263,litter:.413}
+  const pitches={maple:2.33,willow:.86,sorrel:.259,column:1.68,stump:5.4,rock:.154,salal:1.06,fern:.746,flower:.682,glass:.513,tuft:.263,litter:.413,
+    ...Object.fromEntries(Object.values(SPECIES).map(s=>[s.id,s.pitch]))}
   const conifer=understory.litter?.filter(v=>v<9)
   const residue=conifer?.length&&understory.maple?conifer:understory.litter
   // Each field below is a design handle, in addition to the local moisture,
@@ -184,6 +187,57 @@ export function grow(spec,world,data,kit,logs,works){
   function sow(kind,bounds){
     const pitch=pitches[kind],density=floor.density[kind],ids=kind==='litter'?residue:understory[kind]
     if(!density||!ids?.length)return
+    const sp=SPECIES[kind]
+    if(sp){
+      const isTree=sp.layer==='tree'
+      const radius=isTree?0:1.6
+      const [a,b,c,d]=bounds
+      const search=[Math.max(x0,a-radius-.002),Math.max(z0,b-radius-.002),Math.min(x0+width,c+radius+.002),Math.min(z0+length,d+radius+.002)]
+      const generation=isTree?treeSeed:floorSeed
+      const speciesSeed=seed(kind,generation)
+      candidates([search],pitch,generation,kind,({id,x,z,r,rank})=>{
+        const {y,clearance,dy,slope,dx,dz}=bank(x,z)
+        const p=clearance+(bed?.drift||0)*((noise(x*.51,z*.61,8231)-.5)*.81+(noise(x*.19,z*.23,349)-.5)*1.33+.14)
+        const dist=nearest(x,z)
+        if(dist<(isTree?1.65:sp.layer==='shrub'?.42:.12))return
+        if(hero(x,z,isTree?2.1:sp.layer==='shrub'?1.1:.65))return
+        const sun=context.at(x,z,1),shade=context.at(x,z,2),food=context.at(x,z,3)
+        const damp=clamp(.24*field(spec.seed+100,7.53,x,z)+.76*context.at(x,z,0))
+        const fitScore=suitability(sp,{dy,slope,moisture:damp,sun,shade,clearance:p})
+        if(fitScore<=.02)return
+        if(sp.archetype==='fungi'&&food<.42)return
+        const cluster=field(speciesSeed,sp.archetype==='forb'?2.4:5.2,x,z)
+        const probability=fitScore*(.25+1.45*ramp(.26,.72,cluster))*(sp.archetype==='fungi'?(.4+1.2*food):1)
+        const potential=density*pitch*pitch*probability*art.density(kind,x,z)
+        if(rank>=potential)return
+        if(!isTree&&sp.soilDepth>0){
+          if(rank>=potential*seedbed(context.land.at(rounded(x,4),rounded(z,4)),sp.soilDepth))return
+        }
+        const choice=ids[Math.floor(r()*ids.length)]
+        const size=isTree?r(.76,1.22):sp.layer==='shrub'?r(.72,1.24):r(.74,1.22)
+        if(isTree){
+          const site=support(x,z,slope)
+          if(site.survival===0)return
+          const h=kit.registry[`${kind}-${choice}`].levels[0].bounds[1][1]*size
+          const collar=sp.stemRadius*1.35*size
+          if(site.limit<h||site.rock&&site.rock.distance<collar+.06)return
+        }else if(sp.crownRadius>.08){
+          const rad=size*sp.crownRadius
+          if(dist<rad*.65)return
+          const blocked=occupied(x,z,rad)
+          const key=groundCell(x,z)
+          if(!crowns.has(key))crowns.set(key,[])
+          crowns.get(key).push({x,z,r:rad})
+          if(blocked)return
+        }
+        const tone=r(.84,1.16)*(.88+.18*sun+.06*damp)
+        const yaw=r(0,TAU)
+        const sy=isTree?size*r(.92,1.10):size*r(.86,1.12)
+        const tilt=sp.archetype==='bryophyte'||sp.archetype==='fungi'?[-dz*.75,dx*.75]:[0,0]
+        plant(id,`${kind}-${choice}`,x,z,size,yaw,{y,tone,sy,sz:size,range:clamp(Math.sqrt(size),.6,1.35),tilt})
+      })
+      return
+    }
     const radius=['willow','salal','fern','flower','glass'].includes(kind)?1.8:0
     const [a,b,c,d]=bounds
     const search=[Math.max(x0,a-radius-.002),Math.max(z0,b-radius-.002),Math.min(x0+width,c+radius+.002),Math.min(z0+length,d+radius+.002)]
@@ -687,11 +741,13 @@ export function grow(spec,world,data,kit,logs,works){
     }
   }
   for(const p of sites)context.nurse(p,kit.registry[p.asset])
-  if(savedMaples.length||understory.maple?.length&&floor.density.maple){
+  const extraTrees=Object.keys(SPECIES).filter(k=>SPECIES[k].layer==='tree'&&understory[k]?.length&&floor.density[k])
+  if(savedMaples.length||understory.maple?.length&&floor.density.maple||extraTrees.length){
     const first=sites.length
     context.resolve()
     sites.push(...savedMaples)
     sow('maple',map)
+    for(const kind of extraTrees)sow(kind,map)
     for(let i=first;i<sites.length;i++)context.nurse(sites[i],kit.registry[sites[i].asset])
   }
   context.close()
@@ -795,7 +851,8 @@ export function grow(spec,world,data,kit,logs,works){
       },bounds)
     }
     leafFall(bounds)
-    for(const kind of ['rock','willow','salal','fern','flower','glass','tuft','litter','sorrel'])sow(kind,bounds)
+    const extraFloor=Object.keys(SPECIES).filter(k=>SPECIES[k].layer!=='tree'&&understory[k]?.length&&floor.density[k])
+    for(const kind of ['rock','willow','salal','fern','flower','glass','tuft','litter','sorrel',...extraFloor])sow(kind,bounds)
     return output
   }
   return {sites,solids,detail,context,works}

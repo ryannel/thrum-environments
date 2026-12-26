@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {save} from './files.mjs'
 import {Vector3,Box3} from 'three'
 
-const surfaces={fork:'fork',basalt:'basalt',riverstone:'alluvium',drift:'drift',heartwood:'heartwood',wax:'wax',stipe:'stipe',lamella:'lamella',pileus:'pileus',bark:'bark',stone:'gneiss',windbreak:'windbreak',loam:'duff',moss:'moss',gravel:'gravel'}
-const cutouts={underleaf:'underleaf',sward:'sward',maple:'maple',maplefall:'maplefall',willow:'willow',willowfall:'willowfall',salal:'salal',fir:'fir',fern:'sword',verge:'verge',vista:'vista'}
+const surfaces={fork:'fork',basalt:'basalt',riverstone:'alluvium',drift:'drift',heartwood:'heartwood',wax:'wax',stipe:'stipe',lamella:'lamella',pileus:'pileus',bark:'bark',pnwbark:'pnw-bark',stone:'gneiss',windbreak:'windbreak',loam:'duff',moss:'moss',gravel:'gravel'}
+const cutouts={underleaf:'underleaf',sward:'sward',maple:'maple',maplefall:'maplefall',willow:'willow',willowfall:'willowfall',salal:'salal',salmonberry:'salmonberry',fir:'fir',fern:'sword',verge:'verge',vista:'vista',pnwleaves:'pnw-leaves',pnwforbs:'pnw-forbs'}
 export function describe(material){
   const id=surfaces[material]
   if(id)return {base:id+'.jpg',normal:id+'.normal.jpg',orm:id+'.orm.jpg',sides:material==='bark',rough:1}

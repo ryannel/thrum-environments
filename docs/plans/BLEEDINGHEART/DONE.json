@@ -1,0 +1,58 @@
+{
+  "module": "BLEEDINGHEART",
+  "work_packages": [
+    {
+      "id": "WP1",
+      "name": "Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft",
+      "status": "not_started",
+      "quality_bar": "Match the photographic foliage, collared wood, and 3D sculpted organ craft of docs/references/gold-flower.png (for real 3D sculpted flowers and raceme posture) and docs/references/gold-salal.png (for photographic foliage craft).",
+      "items": [
+        {
+          "id": "WP1.1",
+          "statement": "All variants and LODs of bleedingheart pass glTF validation, topology, bearing, wood-collar junction, root-wind, monotonic LOD, and silhouette continuity gates, and emit 6-panel macro sheets.",
+          "check": "node factory/scripts/grove/verify-species.mjs bleedingheart --out .orchestrate/evidence/bleedingheart",
+          "reads": [
+            "factory/scripts/grove/species/bleedingheart.mjs",
+            "factory/scripts/grove/organ-mesh.mjs",
+            "factory/scripts/grove/archetypes.mjs",
+            "factory/scripts/grove/botanical-atlas.mjs",
+            "factory/scripts/grove/verify-species.mjs"
+          ],
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": ""
+        },
+        {
+          "id": "WP1.2",
+          "statement": "Pacific bleeding heart (Dicentra formosa) reads as the real plant at play scale and close up when compared beside the gold references.",
+          "inspect": "Open .orchestrate/evidence/bleedingheart/bleedingheart-v0.png and bleedingheart-v1.png beside docs/references/gold-flower.png and gold-salal.png. First say in one sentence whether it reads as a real Pacific bleeding heart clump, and if not, what gives it away. Then answer yes or no: 1. arching racemes hold pendant heart blossoms gracefully above a lush ferny blue-green basal mound; 2. the clump looks organic and asymmetric from all 3 full angles; 3. flowers read clearly at play scale without looking oversized or cartoon-flat.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.3",
+          "statement": "Every close-up anatomical part of Pacific bleeding heart (Dicentra formosa) uses photographic foliage, collared wood joins, and real 3D sculpted organs with zero floating stalks or X-cards.",
+          "inspect": "From the close-up panels in bleedingheart-v0.png, bleedingheart-v1.png, and bleedingheart-atlas.png: 1. blossoms are true 3D sculpted heart corollas with paired outer lobes and protruding pale inner tips (zero flat X-cards); 2. every blossom hangs from a continuous curved 3D pedicel rooted into the arching scape; 3. every scape and leaf petiole roots cleanly into the basal crown with zero floating gaps.",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        },
+        {
+          "id": "WP1.4",
+          "statement": "Changes stay MIT-compatible, isolated to bleedingheart and reusable helpers, and within Metal ASTC4x4 and mesh budgets.",
+          "ask": "Reading the diff for bleedingheart: 1. are all texture inputs derived strictly from MIT sources in the repo? 2. did the change avoid editing unrelated species modules? 3. does any new atlas group keep total 21-species River Bend ASTC4x4 texture memory under 64 MiB?",
+          "target": "species-macro",
+          "builder_result": "open",
+          "evidence": "",
+          "verdict": "",
+          "review": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,26 @@
 {
   "module": "TRILLIUM",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/TRILLIUM/design-review.md",
+    "commit": "7daf041e85635f8d00c1958250107671363f024b",
+    "hash": "0b0ac9ea20f699125f6be7bb877dbc2eb9f5bb5290fbff6a1311e951334ae0d6",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 3573540,
+      "output": 84734,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:21:57Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "1859508a2f5006de1398ea5e4db8ac9d87d64bfaf9bc46b15e293bac1c22f509",

@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-0 of 10 modules done · 1 in progress · 9 to come
+1 of 10 modules done · 0 in progress · 9 to come
 
 ### Needs you now
 
@@ -18,24 +18,31 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 ### Now and next
 
-- Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): Ready for Review · [plan](SPECIES-PIPELINE/PLAN.md)
+- Upgrade Red huckleberry (Vaccinium parvifolium) to AAA botanical craft (HUCKLEBERRY WP1): Not Started · [plan](HUCKLEBERRY/PLAN.md)
+- Upgrade Red-osier dogwood (Cornus sericea) to AAA botanical craft (DOGWOOD WP1): Not Started · [plan](DOGWOOD/PLAN.md)
+- Upgrade Red alder (Alnus rubra) to AAA botanical craft (ALDER WP1): Not Started · [plan](ALDER/PLAN.md)
+- Upgrade Western redcedar (Thuja plicata) to AAA botanical craft (CEDAR WP1): Not Started · [plan](CEDAR/PLAN.md)
+- Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft (HEMLOCK WP1): Not Started · [plan](HEMLOCK/PLAN.md)
+- Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft (BLEEDINGHEART WP1): Not Started · [plan](BLEEDINGHEART/PLAN.md)
+- Upgrade Western trillium (Trillium ovatum) to AAA botanical craft (TRILLIUM WP1): Not Started · [plan](TRILLIUM/PLAN.md)
+- Upgrade Three-leaf foamflower (Tiarella trifoliata) to AAA botanical craft (FOAMFLOWER WP1): Not Started · [plan](FOAMFLOWER/PLAN.md)
 - PNW-INTEGRATION's design: Design Changes Requested · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
 
-- Nothing became Done in the last 7 days.
+- Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1), 26 Dec · [review](../../.orchestrate/evidence/SPECIES-PIPELINE/WP1-review.md)
 
 ## All modules
 
 | # | Module | What it's for | Needs | Status |
 |---|---|---|---|---|
-| 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | WP1 of 1 · Ready for Review |
-| 2 | HUCKLEBERRY | Red huckleberry shrub reads as airy green zig-zag canes with delicate photographic foliage and glossy 3D ruby berries | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
+| 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | Done 26 Dec |
+| 2 | HUCKLEBERRY | Red huckleberry shrub reads as airy green zig-zag canes with delicate photographic foliage and glossy 3D ruby berries | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Design Changes Requested |

@@ -18,7 +18,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 ### Now and next
 
-- SPECIES-PIPELINE's design: Design Changes Requested · [design](SPECIES-PIPELINE/DESIGN.md) · [plan](SPECIES-PIPELINE/PLAN.md)
+- Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): Not Started · [plan](SPECIES-PIPELINE/PLAN.md)
 - ALDER's design: Design Changes Requested · [design](ALDER/DESIGN.md) · [plan](ALDER/PLAN.md)
 - HEMLOCK's design: Design Changes Requested · [design](HEMLOCK/DESIGN.md) · [plan](HEMLOCK/PLAN.md)
 - BLEEDINGHEART's design: Design Ready for Review · [design](BLEEDINGHEART/DESIGN.md) · [plan](BLEEDINGHEART/PLAN.md)
@@ -34,7 +34,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 | # | Module | What it's for | Needs | Status |
 |---|---|---|---|---|
-| 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | Design Changes Requested |
+| 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | WP1 of 1 · Not Started |
 | 2 | HUCKLEBERRY | Red huckleberry shrub reads as airy green zig-zag canes with delicate photographic foliage and glossy 3D ruby berries | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Design Changes Requested |

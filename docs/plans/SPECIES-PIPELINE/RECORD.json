@@ -23,7 +23,32 @@
   "work_packages": {
     "WP1": {
       "definitions": "ff7340c0fd613fc1ea16bf02609d77d50df0f20c591ac03f7f972bb1ae39bc2c",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "dad2afe3bc665f0fb191b755584d7d98dd517df4",
+          "review": ".orchestrate/evidence/SPECIES-PIPELINE/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass"
+          },
+          "summary": "WP1 passes: all `salmonberry` special cases are gone from the shared grove runtime and test suite, and every shared pipeline subsystem (`gltf.mjs`, `catalog.mjs`, `wind.mjs`, `banks.mjs`, `exhibit.mjs`, `in-situ.mjs`, `browser-fit.mjs`, `recipe.mjs`, and `components.mjs`) now resolves per-species photographic cutout **atlas groups**, materials, `traceGrid`/`windGrid` rules, roughness, transmission, browser-fit priorities, and MIT `sources` dynamically from `SPECIES` and `ATLAS_GROUPS`. Independent adversarial probes across single-sheet multi-material species, conifer `windGrid`-only species, standalone-to-world `kit-<stamp>` cache reuse, progressive browser texture fitting, and 9-atlas 13-species `planPalette()` budgets all passed, while fresh **species gate** renders of `salmonberry` match the `docs/references/gold-salmonberry.png` **gold reference** pixel-for-pixel. All eight downstream target **species modules** and `../thrum-engine` remain untouched.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 6450302,
+            "output": 80232,
+            "turns": 1
+          },
+          "at": "2026-12-26T21:47:31Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The design review of SPECIES-PIPELINE at .orchestrate/evidence/SPECIES-PIPELINE/design-review.md asked for changes, with",
@@ -55,6 +80,13 @@
           "output": 119033,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "dad2afe3bc665f0fb191b755584d7d98dd517df4",
+        "review": ".orchestrate/evidence/SPECIES-PIPELINE/WP1-review.md",
+        "checked": "afaf03f1ab74a0d029f39c8b677f2e894e07b019",
+        "at": "2026-12-26T21:47:31Z"
       }
     }
   },

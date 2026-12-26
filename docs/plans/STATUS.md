@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-1 of 10 modules done · 0 in progress · 9 to come
+1 of 10 modules done · 1 in progress · 8 to come
 
 ### Needs you now
 
@@ -25,7 +25,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 - Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft (HEMLOCK WP1): Not Started · [plan](HEMLOCK/PLAN.md)
 - Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft (BLEEDINGHEART WP1): Not Started · [plan](BLEEDINGHEART/PLAN.md)
 - Upgrade Western trillium (Trillium ovatum) to AAA botanical craft (TRILLIUM WP1): Not Started · [plan](TRILLIUM/PLAN.md)
-- Upgrade Three-leaf foamflower (Tiarella trifoliata) to AAA botanical craft (FOAMFLOWER WP1): Not Started · [plan](FOAMFLOWER/PLAN.md)
+- Upgrade Three-leaf foamflower (Tiarella trifoliata) to AAA botanical craft (FOAMFLOWER WP1): Ready for Review · [plan](FOAMFLOWER/PLAN.md)
 
 ### Recently done
 
@@ -43,5 +43,5 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | WP1 of 1 · Not Started |
-| 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | WP1 of 1 · Ready for Review |
 | 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Waiting: On Dependency, HUCKLEBERRY:WP1, DOGWOOD:WP1, ALDER:WP1, CEDAR:WP1, HEMLOCK:WP1, BLEEDINGHEART:WP1, TRILLIUM:WP1, FOAMFLOWER:WP1 |

@@ -1,7 +1,26 @@
 {
   "module": "ALDER",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "changes",
+    "review": ".orchestrate/evidence/ALDER/design-review.md",
+    "commit": "58bdddde2d9c6ba12f1a7f2b728b3c71c6d0bd5e",
+    "hash": "be120420402fac0533ebb6aef11b3b83dbbbe3bf4fb0e3814cd702c2880c2e0a",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 5342855,
+      "output": 102902,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:12:45Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "b09bc33e6555514fafdde19e12557bc5e3452df93cec34903b2f41b6446680f3",

@@ -20,7 +20,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 - Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): Not Started · [plan](SPECIES-PIPELINE/PLAN.md)
 - BLEEDINGHEART's design: Design Changes Requested · [design](BLEEDINGHEART/DESIGN.md) · [plan](BLEEDINGHEART/PLAN.md)
-- PNW-INTEGRATION's design: Design Ready for Review · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
+- PNW-INTEGRATION's design: Design Changes Requested · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
 
@@ -39,4 +39,4 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Design Changes Requested |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Design Ready for Review |
+| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Design Changes Requested |

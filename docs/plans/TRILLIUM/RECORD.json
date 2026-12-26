@@ -4,7 +4,7 @@
   "design": {
     "verdict": "ok",
     "review": ".orchestrate/evidence/TRILLIUM/design-review.md",
-    "commit": "7daf041e85635f8d00c1958250107671363f024b",
+    "commit": "bb48b460d50e1a1b74adb08f10bbfa71b436b735",
     "hash": "0b0ac9ea20f699125f6be7bb877dbc2eb9f5bb5290fbff6a1311e951334ae0d6",
     "by": "review",
     "host": "antigravity",
@@ -15,11 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 3573540,
-      "output": 84734,
+      "cached": 537327,
+      "output": 23945,
       "turns": 1
     },
-    "at": "2026-12-26T21:21:57Z"
+    "at": "2026-12-26T21:32:28Z"
   },
   "work_packages": {
     "WP1": {
@@ -42,5 +42,27 @@
   "planner": {
     "host": "antigravity",
     "at": "2026-12-26T20:50:36Z"
-  }
+  },
+  "design_history": [
+    {
+      "verdict": "ok",
+      "review": ".orchestrate/evidence/TRILLIUM/design-review-1.md",
+      "commit": "7daf041e85635f8d00c1958250107671363f024b",
+      "hash": "0b0ac9ea20f699125f6be7bb877dbc2eb9f5bb5290fbff6a1311e951334ae0d6",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 3573540,
+        "output": 84734,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:21:57Z"
+    }
+  ]
 }

@@ -23,7 +23,7 @@
           ],
           "target": "species-macro",
           "builder_result": "pass",
-          "evidence": "commit 62e47ac: .orchestrate/evidence/alder/alder-report.json, .orchestrate/evidence/ALDER/WP1/alder-report.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (glTF 0 errors/0 warnings, 0 topology/normal/wind issues, 50/64/55/64 collared shoots with 0 unverified and 0 oldOverhangs, worstDetached 0 on v0 and 0.03769 on v1, monotonic LODs 13607->1797->229 / 20016->2775->426 / 17091->1797->281 / 20016->2775->426, npm test 473/473 pass)",
+          "evidence": "commit dff8b2c: .orchestrate/evidence/alder/alder-report.json, .orchestrate/evidence/ALDER/WP1/alder-report.json, .orchestrate/evidence/ALDER/WP1/diagnostics.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (glTF 0 errors/0 warnings, 0 topology/normal/wind issues, 48/66/54/66 collared shoots with 0 unverified and 0 oldOverhangs, worstDetached 0 on v0 and v1 / 0.00483 on v2 / 0.01383 on v3, monotonic LODs 13923->2538->642 / 19439->3876->952 / 17324->2538->642 / 19547->3876->952, npm test 473/473 pass)",
           "verdict": "pass",
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         },
@@ -32,8 +32,8 @@
           "statement": "Red alder (Alnus rubra) reads as the real plant at play scale and close up when compared beside the gold references.",
           "inspect": "Open .orchestrate/evidence/alder/alder-v0.png and alder-v1.png beside docs/references/gold-maple.png. First say in one sentence whether it reads as a real Pacific Northwest red alder tree, and if not, what gives it away. Then answer yes or no: 1. the crown reads as layered, airy broadleaf foliage clusters rather than sparse sticks or repetitive puffs; 2. trunk taper, lean, and limb proportions feel natural across variants; 3. foliage covers outer twigs cleanly without floating clusters.",
           "target": "species-macro",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": "commit dff8b2c: .orchestrate/evidence/alder/alder-v0.png, .orchestrate/evidence/alder/alder-v1.png, .orchestrate/evidence/ALDER/WP1/alder-v2.png, .orchestrate/evidence/ALDER/WP1/alder-v3.png, .orchestrate/evidence/ALDER/WP1/alder-roots-audit.png, .orchestrate/evidence/ALDER/WP1/diagnostics.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (divided broadleaf crown boughs, natural 19.1/23.5/28.6/25.3 cm median leaf sizes across 449-559 leaves, collared twin-stem basal stool with zero root-wall poke-through, worstDetached 0 on v0/v1)",
           "verdict": "fail",
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         },
@@ -42,8 +42,8 @@
           "statement": "Close-up anatomy of Red alder (Alnus rubra) uses photographic serrated foliage on 3D petioles, collared forks with pale lenticel bark, and real 3D woody strobiles on 3D stalks framed in macro close-up, with zero floating stalks or X-crossed billboards.",
           "inspect": "Open the close-up panels of .orchestrate/evidence/alder/alder-v0.png, alder-v1.png, and alder-atlas.png beside docs/references/gold-maple.png and docs/references/gold-salal.png. First say in one sentence whether the close-up wood, foliage, and fruiting organs read at the botanical craft level of the gold references, and if not, what gives them away. Then answer yes or no: 1. bare-wood close-up panels show collared forks blending smoothly with continuous pale silver-grey lenticel bark grain; 2. leaf close-up panels and alder-atlas.png show photographic doubly-serrated pleated venation attached cleanly to twigs via 3D petioles; 3. at least alder-v1.png includes an unobstructed close-up panel (within model.tags.inspect.slice(0, 3)) framing clusters of dark woody 3D alder strobiles (and any catkins) on 3D stalks at LOD 0, built as genuine 3D organs rather than flat cards or X-crossed billboards; 4. zero branch tips terminate in bare unfoliated spikes or floating stalks.",
           "target": "species-macro",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": "commit dff8b2c: .orchestrate/evidence/alder/alder-v0.png, .orchestrate/evidence/alder/alder-v1.png, .orchestrate/evidence/alder/alder-atlas.png, .orchestrate/evidence/ALDER/WP1/alder-v2.png, .orchestrate/evidence/ALDER/WP1/alder-v3.png, .orchestrate/evidence/ALDER/WP1/diagnostics.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (LeafSpace wood registration cuts crossings.pierce to 6.5/4.3/3.6/2.5% across v0-v3, exterior telephoto macro cameras achieve 0 near-plane clipped leaf triangles across all 12 inspect cameras on v0-v3, clean petiole-to-twig joins and unobstructed 3D strobiles+catkins with zero bare spikes)",
           "verdict": "fail",
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         },
@@ -53,7 +53,7 @@
           "ask": "Reading the diff for ALDER: 1. are all texture inputs derived strictly from MIT-licensed sources in factory/environments/grove/sources/? 2. are all code edits confined to factory/scripts/grove/species/alder.mjs (and only genuinely cross-species primitives in factory/scripts/grove/organ-mesh.mjs, if any), with zero edits to sibling species/*.mjs files, shared pipeline files, or ../thrum-engine? 3. does ALDER add at most one 512x512 POT cutout atlasGroups entry (blockMips <= 349525, rgba8Mips <= 1398101) and keep single-tree LOD-0 mesh size (< 983 KiB) and planPalette() within the 64 MiB ASTC4x4 and 96 MiB mesh budgets?",
           "target": "species-macro",
           "builder_result": "pass",
-          "evidence": "commit 62e47ac: .orchestrate/evidence/ALDER/WP1/verification-summary.md (MIT sources salal/flush/patina/notch + shared MIT pnw-bark; isolated strictly to factory/scripts/grove/species/alder.mjs; single 512x512 POT cutout alder-leaves blockMips=349525/rgba8Mips=1398101; LOD-0 mesh sizes 646.5/956.8/820.7/956.8 KiB < 983 KiB and in-situ hero 550.1-798.4 KiB; planPalette 13 PNW species = 6.50 MiB Metal / 7.46 MiB mesh, withinBudget: true)",
+          "evidence": "commit dff8b2c: .orchestrate/evidence/ALDER/WP1/diagnostics.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (MIT sources salal/flush/patina/notch + shared MIT pnw-bark; isolated strictly to factory/scripts/grove/species/alder.mjs; single 512x512 POT cutout alder-leaves blockMips=349525/rgba8Mips=1398101; LOD-0 mesh sizes 652.1/918.4/820.6/923.4 KiB < 983 KiB and in-situ hero 573.3-790.4 KiB; planPalette 13 PNW species = 6.83 MiB Metal / 7.63 MiB mesh, withinBudget: true)",
           "verdict": "pass",
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         }

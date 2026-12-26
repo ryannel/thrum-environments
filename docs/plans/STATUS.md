@@ -19,7 +19,6 @@ A planner or the lead chose each of these where your words left it open. Each st
 ### Now and next
 
 - Make the shared grove pipeline discover per-species photographic atlases and materials dynamically (SPECIES-PIPELINE WP1): Not Started · [plan](SPECIES-PIPELINE/PLAN.md)
-- HEMLOCK's design: Design Changes Requested · [design](HEMLOCK/DESIGN.md) · [plan](HEMLOCK/PLAN.md)
 - BLEEDINGHEART's design: Design Changes Requested · [design](BLEEDINGHEART/DESIGN.md) · [plan](BLEEDINGHEART/PLAN.md)
 - FOAMFLOWER's design: Design Ready for Review · [design](FOAMFLOWER/DESIGN.md) · [plan](FOAMFLOWER/PLAN.md)
 - PNW-INTEGRATION's design: Design Ready for Review · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
@@ -37,7 +36,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
-| 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | Design Changes Requested |
+| 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Design Changes Requested |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Waiting: On Dependency, SPECIES-PIPELINE:WP1 |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Design Ready for Review |

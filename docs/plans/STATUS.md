@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-3 of 10 modules done · 0 in progress · 7 to come
+3 of 10 modules done · 1 in progress · 6 to come
 
 ### Needs you now
 
@@ -19,7 +19,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 ### Now and next
 
 - Upgrade Red huckleberry (Vaccinium parvifolium) to AAA botanical craft (HUCKLEBERRY WP1): Not Started · [plan](HUCKLEBERRY/PLAN.md)
-- Upgrade Red-osier dogwood (Cornus sericea) to AAA botanical craft (DOGWOOD WP1): Not Started · [plan](DOGWOOD/PLAN.md)
+- Upgrade Red-osier dogwood (Cornus sericea) to AAA botanical craft (DOGWOOD WP1): Ready for Review · [plan](DOGWOOD/PLAN.md)
 - Upgrade Red alder (Alnus rubra) to AAA botanical craft (ALDER WP1): Not Started · [plan](ALDER/PLAN.md)
 - Upgrade Western redcedar (Thuja plicata) to AAA botanical craft (CEDAR WP1): Not Started · [plan](CEDAR/PLAN.md)
 - Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft (HEMLOCK WP1): Not Started · [plan](HEMLOCK/PLAN.md)
@@ -37,7 +37,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 |---|---|---|---|---|
 | 1 | SPECIES-PIPELINE | Shared grove pipeline discovers per-species photographic leaf atlases, cutout materials, wind, PBR traits, and MIT sources automatically from each species module |  | Done 26 Dec |
 | 2 | HUCKLEBERRY | Red huckleberry shrub reads as airy green zig-zag canes with delicate photographic foliage and glossy 3D ruby berries | SPECIES-PIPELINE | WP1 of 1 · Not Started |
-| 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | WP1 of 1 · Not Started |
+| 3 | DOGWOOD | Red-osier dogwood reads as glossy crimson riparian canes with opposite photographic leaves and 3D creamy-white flower cymes | SPECIES-PIPELINE | WP1 of 1 · Ready for Review |
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | WP1 of 1 · Not Started |

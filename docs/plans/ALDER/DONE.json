@@ -12,7 +12,7 @@
       "items": [
         {
           "id": "WP1.1",
-          "statement": "All variants and LODs of alder pass glTF validation, topology, bearing, wood-collar junction, root-wind, monotonic LOD, and silhouette continuity gates, and emit 6-panel macro sheets.",
+          "statement": "All four alder variants across LODs 0, 1, and 2 pass the species gate (glTF validation, topology, solid bearing, collared fork verification, root-wind pinning, monotonic LOD reduction, and silhouette continuity) and emit 6-panel macro sheets.",
           "check": "node factory/scripts/grove/verify-species.mjs alder --out .orchestrate/evidence/alder",
           "reads": [
             "factory/scripts/grove/species/alder.mjs",
@@ -39,8 +39,8 @@
         },
         {
           "id": "WP1.3",
-          "statement": "Every close-up anatomical part of Red alder (Alnus rubra) uses photographic foliage, collared wood joins, and real 3D sculpted organs with zero floating stalks or X-cards.",
-          "inspect": "From the close-up panels in alder-v0.png, alder-v1.png, and alder-atlas.png: 1. trunk-to-limb collars blend smoothly with continuous pale lenticel bark grain; 2. leaves show photographic serrated venation and attach cleanly to twigs via 3D petioles; 3. woody alder cones/catkins (if present at LOD 0) are genuine 3D organs on stalks rather than flat cards; 4. zero branch tips terminate in bare unfoliated spikes.",
+          "statement": "Close-up anatomy of Red alder (Alnus rubra) uses photographic serrated foliage on 3D petioles, collared forks with pale lenticel bark, and real 3D woody strobiles on 3D stalks framed in macro close-up, with zero floating stalks or X-crossed billboards.",
+          "inspect": "Open the close-up panels of .orchestrate/evidence/alder/alder-v0.png, alder-v1.png, and alder-atlas.png beside docs/references/gold-maple.png and docs/references/gold-salal.png. First say in one sentence whether the close-up wood, foliage, and fruiting organs read at the botanical craft level of the gold references, and if not, what gives them away. Then answer yes or no: 1. bare-wood close-up panels show collared forks blending smoothly with continuous pale silver-grey lenticel bark grain; 2. leaf close-up panels and alder-atlas.png show photographic doubly-serrated pleated venation attached cleanly to twigs via 3D petioles; 3. at least alder-v1.png includes an unobstructed close-up panel (within model.tags.inspect.slice(0, 3)) framing clusters of dark woody 3D alder strobiles (and any catkins) on 3D stalks at LOD 0, built as genuine 3D organs rather than flat cards or X-crossed billboards; 4. zero branch tips terminate in bare unfoliated spikes or floating stalks.",
           "target": "species-macro",
           "builder_result": "open",
           "evidence": "",
@@ -49,8 +49,8 @@
         },
         {
           "id": "WP1.4",
-          "statement": "Changes stay MIT-compatible, isolated to alder and reusable helpers, and within Metal ASTC4x4 and mesh budgets.",
-          "ask": "Reading the diff for alder: 1. are all texture inputs derived strictly from MIT sources in the repo? 2. did the change avoid editing unrelated species modules? 3. does any new atlas group keep total 21-species River Bend ASTC4x4 texture memory under 64 MiB?",
+          "statement": "ALDER stays MIT-compatible, isolated to factory/scripts/grove/species/alder.mjs (plus any genuinely cross-species primitive in factory/scripts/grove/organ-mesh.mjs), and within its 512x512 ASTC4x4 atlas and mesh budget shares.",
+          "ask": "Reading the diff for ALDER: 1. are all texture inputs derived strictly from MIT-licensed sources in factory/environments/grove/sources/? 2. are all code edits confined to factory/scripts/grove/species/alder.mjs (and only genuinely cross-species primitives in factory/scripts/grove/organ-mesh.mjs, if any), with zero edits to sibling species/*.mjs files, shared pipeline files, or ../thrum-engine? 3. does ALDER add at most one 512x512 POT cutout atlasGroups entry (blockMips <= 349525, rgba8Mips <= 1398101) and keep single-tree LOD-0 mesh size (< 983 KiB) and planPalette() within the 64 MiB ASTC4x4 and 96 MiB mesh budgets?",
           "target": "species-macro",
           "builder_result": "open",
           "evidence": "",

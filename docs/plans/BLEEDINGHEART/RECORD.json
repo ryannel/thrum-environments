@@ -4,7 +4,7 @@
   "design": {
     "verdict": "ok",
     "review": ".orchestrate/evidence/BLEEDINGHEART/design-review.md",
-    "commit": "b148066198eb7385bb78cb932f5c5b3bec4010fa",
+    "commit": "df48acea8742d7f2b6891b1476ee0bfe8ddce2fc",
     "hash": "582ef76be9f0e6c8a9e4450207b93e494e3a08d1e9f120cc351af35afde3603f",
     "by": "review",
     "host": "antigravity",
@@ -15,11 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 915194,
-      "output": 40323,
+      "cached": 1254422,
+      "output": 27369,
       "turns": 1
     },
-    "at": "2026-12-26T21:34:02Z"
+    "at": "2026-12-26T21:44:21Z"
   },
   "work_packages": {
     "WP1": {
@@ -67,6 +67,26 @@
         "turns": 1
       },
       "at": "2026-12-26T21:23:08Z"
+    },
+    {
+      "verdict": "ok",
+      "review": ".orchestrate/evidence/BLEEDINGHEART/design-review-2.md",
+      "commit": "b148066198eb7385bb78cb932f5c5b3bec4010fa",
+      "hash": "582ef76be9f0e6c8a9e4450207b93e494e3a08d1e9f120cc351af35afde3603f",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 915194,
+        "output": 40323,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:34:02Z"
     }
   ]
 }

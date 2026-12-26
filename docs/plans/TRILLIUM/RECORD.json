@@ -1,0 +1,27 @@
+{
+  "module": "TRILLIUM",
+  "adopted": true,
+  "design": null,
+  "work_packages": {
+    "WP1": {
+      "definitions": "1859508a2f5006de1398ea5e4db8ac9d87d64bfaf9bc46b15e293bac1c22f509",
+      "reviews": [],
+      "authorised": {
+        "by": "plan",
+        "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
+        "at": "2026-12-26T20:50:36Z"
+      },
+      "ends_stretch": true
+    }
+  },
+  "tasks": [
+    {
+      "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pacific Northwest species modules (HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER) can be built in parallel in isolated species/<id>.mjs files without shared-file merge conflicts or salmonberry-specific hardcoding.\n\nVerified gap in the current repository:\n- factory/scripts/grove/species/salmonberry.mjs declares atlasGroups['salmonberry-leaves'] and foliageMat: 'salmonberry'. compilePnwAtlases() in botanical-atlas.mjs already compiles species-declared atlasGroups dynamically, and verify-species.mjs plus thrum-assets.mjs already trace primaryAtlas?.traceGrid.\n- However, 8 shared files still hardcode 'salmonberry' / 'salmonberry-leaves':\n  1. factory/scripts/grove/gltf.mjs (cutouts map throws Missing material for any new species cutout foliageMat)\n  2. factory/scripts/grove/catalog.mjs (only traces salmonberry.cutout.png into env.leafForms for kind === 'salmonberry')\n  3. factory/scripts/grove/wind.mjs (free set and intervals() hardcode 'salmonberry')\n  4. factory/scripts/grove/banks.mjs (rough lookup hardcodes salmonberry instead of reading SPECIES roughness)\n  5. factory/scripts/grove/exhibit.mjs (foliageTransmission hardcodes salmonberry instead of reading SPECIES transmission)\n  6. factory/scripts/grove/browser-fit.mjs (priority lookup hardcodes salmonberry)\n  7. factory/scripts/grove/recipe.mjs (assets hardcodes s.id === 'salmonberry' instead of reading species-declared MIT source inputs)\n  8. factory/scripts/grove/botanical-archetypes.test.mjs (hardcodes full.atlases.sort() === ['pnw-bark','pnw-forbs','pnw-leaves','salmonberry-leaves'] and env = id==='salmonberry' ? {leafForms:salmonForms} : null).\n\nBudget note: each 512x512 POT leaf cutout atlas adds 349,525 bytes (~0.33 MiB) ASTC4x4 on Mac Metal, so all 8 species can each declare a dedicated 512x512 photographic leaf atlas derived from MIT sources in factory/environments/grove/sources/ (~2.67 MiB total) while staying well inside the 64 MiB ASTC4x4 ceiling (proven in PNW-INTEGRATION).\n\nRequested plan change:\n- Add a focused prerequisite module SPECIES-PIPELINE (single work package WP1) in docs/plans/ARCHITECTURE.md and docs/plans/SPECIES-PIPELINE/ (DESIGN.md, PLAN.md, DONE.json, LOG.md) to make those shared files dynamically discover species-declared atlasGroups, cutout materials, traceGrid leafForms, roughness, transmission, wind behavior, priority, MIT source inputs, and tests from SPECIES / ATLAS_GROUPS so adding a new species atlas group requires zero edits outside species/<id>.mjs.\n- Update the 8 species modules (HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER) so they depend on SPECIES-PIPELINE:WP1 (both in ARCHITECTURE.md Needs and each module's DONE.json depends_on) and clarify in ARCHITECTURE.md that species-specific 3D organ helpers may live inside species/<id>.mjs (only placing genuinely shared cross-species primitives in organ-mesh.mjs) to minimize parallel merge conflicts.\n- Keep PNW-INTEGRATION depending on the 8 species modules, preserve all existing botanical quality bars and verification gates in the 8 species plans, keep all assets MIT-compatible, and do not touch ../thrum-engine or raise the 64 MiB ASTC4x4 / 96 MiB mesh budgets.",
+      "at": "2026-12-26T20:50:36Z"
+    }
+  ],
+  "planner": {
+    "host": "antigravity",
+    "at": "2026-12-26T20:50:36Z"
+  }
+}

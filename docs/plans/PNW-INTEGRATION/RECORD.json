@@ -1,0 +1,14 @@
+{
+  "module": "PNW-INTEGRATION",
+  "adopted": true,
+  "design": null,
+  "work_packages": {
+    "WP1": {
+      "definitions": "d74e1e829801f8bd6c199076d417b4bfc07a07e588cb05fc10d06ba1a5e5579f",
+      "authorised": {
+        "by": "adopted"
+      },
+      "reviews": []
+    }
+  }
+}

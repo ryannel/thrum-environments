@@ -440,20 +440,20 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
 
       const wetSpec=Math.pow(ndh,34)*.62+Math.pow(ndh,9)*.12+Math.pow(ndg,20)*.18
       // Backlit jewel-ruby internal transmission: light enters the upper shoulder and
-      // glows warmly out through the lower translucent belly + bright rim scattering!
-      const sssBelly=ramp(.24,.90,uRing)*(.65+.35*clamp(n.dot(transAxis)+.55))
-      const coreDepth=Math.pow(clamp(nds*.5+.5),1.4)
-      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),1.7)*.34
+      // glows warmly out through the lower/shadow translucent belly so the berry
+      // stays luminous translucent ruby even across the shadow terminator!
+      const sssBelly=ramp(.22,.92,uRing)*(.62+.38*clamp(n.dot(transAxis)+.55))
+      const shadowTerm=clamp(1-clamp(nds*1.35+.15))
+      const coreDepth=Math.pow(clamp(nds*.5+.5),1.3)
+      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),1.6)*.36
 
-      // Translucent jewel-ruby gradient: deep crimson-garnet crown -> glowing luminous
-      // cherry-ruby lower belly (so it reads translucent, never opaque red enamel!)
-      const baseR=clamp(.58+.18*coreDepth+.42*sssBelly+rimGlow*.26+flesh*.05,.54,1)
-      const baseG=clamp(.04+.04*coreDepth+.32*sssBelly+rimGlow*.14+flesh*.03,.04,.38)
-      const baseB=clamp(.08+.04*coreDepth+.20*sssBelly+rimGlow*.14+flesh*.03,.07,.30)
+      const baseR=clamp(.64+.16*coreDepth+.40*sssBelly+.38*shadowTerm+rimGlow*.24+flesh*.04,.62,1)
+      const baseG=clamp(.05+.05*coreDepth+.32*sssBelly+.18*shadowTerm+rimGlow*.14+flesh*.03,.05,.42)
+      const baseB=clamp(.09+.05*coreDepth+.20*sssBelly+.14*shadowTerm+rimGlow*.14+flesh*.03,.08,.32)
 
       const colR=clamp(mix(baseR,1.0,clamp(wetSpec)),0,1)
-      const colG=clamp(mix(baseG,.84,clamp(wetSpec)),0,1)
-      const colB=clamp(mix(baseB,.88,clamp(wetSpec)),0,1)
+      const colG=clamp(mix(baseG,.86,clamp(wetSpec)),0,1)
+      const colB=clamp(mix(baseB,.90,clamp(wetSpec)),0,1)
 
       const texV=mix(bv0,bv1,uRing*.94)
       surf.vertex(q,n,mix(bu0,bu1,i/segs),texV,[colR,colG,colB],wind)
@@ -635,18 +635,20 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const cPhase=r(.05,.95)
     const uTable=isLow?lowU:caneU
 
-    // Asymmetric organic crooked woody stool emergence: all canes originate from a
-    // cohesive woody rootstock crown below soil, flare organically at the soil collar,
-    // and splay crookedly outward and upward with staggered brown-to-green transitions.
-    const rootOff=isInner?r(.018,.042):isLowInterior?r(.024,.052):isLow?r(.034,.068):r(.026,.060)
-    const rootJitter=r(-.020,.020)
-    const bx=dx*rootOff+sideX*rootJitter,bz=dz*rootOff+sideZ*rootJitter
+    // Non-overlapping crooked woody stool emergence: place each cane cleanly around
+    // its radial sector (zero cane-to-cane clipping/interpenetration!), bury all root
+    // feet uniformly below soil (y = -0.125), flare organically at soil level, and
+    // splay crookedly outward & upward with staggered brown-to-green bark transitions.
+    const rootOff=isInner?(.026+.010*(c%2)):isLowInterior?(.050+.010*(c%2)):isLow?(.084+.012*(c%3)):(.064+.014*(c%3))
+    const bx=dx*rootOff,bz=dz*rootOff
     const crookScale=lod===0?1:.38
-    const crookSign=(c%2?1:-1)*r(.085,.142)*crookScale
-    const lowBowSign=((c+1)%3===0?-1:1)*r(.042,.072)*crookScale
-    const basalOutKick=(isLow?r(.080,.128):isInner?r(.048,.085):r(.055,.104))*crookScale
-    const rootDepth=r(-.108,-.088)
-    const woodyEnd=.24+((c*37+variant*19)%17)*.011
+    // Keep all canes curving gently in a consistent radial-swirl + outward crooked splay
+    // so adjacent canes NEVER cross or interpenetrate each other near the stool base!
+    const crookSign=(c%2?1:-1)*r(.055,.092)*crookScale
+    const lowBowSign=(c%2?1:-1)*r(.028,.052)*crookScale
+    const basalOutKick=(isLow?r(.082,.124):isInner?r(.032,.054):r(.058,.098))*crookScale
+    const rootDepth=lod===0?-.118:-.095
+    const woodyEnd=.26+((c*37+variant*19)%17)*.011
     const caneR0=isLow?(.0058+.0015*H):(.0084+.0032*cH)
     const archFactor=isLow?.74:isInner?.49:(.54+arch*.24)
     const archPeak=Math.max(.45,Math.sin(Math.min(Math.PI*.5,Math.PI*archFactor)))
@@ -654,13 +656,14 @@ export function grow(species,variant,lod=0,env=null,helpers){
     let drift=r(-.022,.022)
     for(let s=0;s<uTable.length;s++){
       const u=uTable[s]
-      // Smooth low-peaking organic crooked elbow right above the woody rootstock crown!
-      const lowKnee=Math.sin(u*Math.PI*2.2)*Math.exp(-u*3.8)
-      const smoothBump=Math.sin(u*Math.PI)*Math.exp(-u*2.1)
-      const out=cR*Math.pow(u,isLow?.82:.86)+basalOutKick*smoothBump
+      // Smooth low-peaking organic crooked elbow above soil level (zero crossing below y=0!)
+      const aboveSoil=lod===0?ramp(.03,.14,u):1
+      const lowKnee=Math.sin(u*Math.PI*2.3)*Math.exp(-u*3.6)*aboveSoil
+      const smoothBump=Math.sin(u*Math.PI)*Math.exp(-u*2.0)*aboveSoil
+      const out=cR*Math.pow(u,isLow?.80:.84)+basalOutKick*smoothBump
       const archArc=Math.sin(u*Math.PI*archFactor)/archPeak
       const rise=rootDepth*Math.pow(1-u,4)+cH*archArc
-      const basalCrook=crookSign*(lod===0?lowKnee:smoothBump)+lowBowSign*Math.sin(u*TAU*1.25+c*.7)*Math.exp(-u*2.2)
+      const basalCrook=crookSign*(lod===0?lowKnee:smoothBump)+lowBowSign*Math.sin(u*TAU*1.2+c*.7)*Math.exp(-u*2.2)*aboveSoil
       drift+=r(-.010,.010)*(1-u*.35)
       const waveEnv=Math.sin(u*Math.PI)
       const gentleWave=u<.28||lod===2?0:(.016*cR*Math.sin(u*TAU*1.6+c*2.1)+drift*cR)*waveEnv
@@ -670,9 +673,9 @@ export function grow(species,variant,lod=0,env=null,helpers){
         rise+yWave,
         bz+dz*out+sideZ*(basalCrook+gentleWave)
       ))
-      // Gentle root collar flare around soil line (u ~ 0.07) with smooth buried taper
-      const collarPeak=Math.exp(-Math.pow((u-.07)/.10,2))
-      const buryTaper=mix(.88,1,ramp(0,.07,u))
+      // Gentle root collar flare right at soil line (u ~ 0.08) tapering smoothly below
+      const collarPeak=Math.exp(-Math.pow((u-.08)/.10,2))
+      const buryTaper=lod===0?mix(.88,1,ramp(0,.07,u)):1
       const flare=(1+.32*collarPeak)*buryTaper
       // Taper cane tips cleanly down to ~0.00105m at LOD 0 so zero sheared thick tube tips appear!
       cRad.push(Math.max(lod===0?.00105:.0016,caneR0*Math.pow(1-u*(lod===0?.86:.78),.82)*flare))
@@ -976,13 +979,14 @@ export function grow(species,variant,lod=0,env=null,helpers){
       if(a1-a0>bestGap){bestGap=a1-a0;stoolAz=(a0+a1)*.5}
     }
   }
-  // Unobstructed bareWood stool-base close-up framing the FULL rooted woody crown
-  // (from buried root tips around y = -0.10m through the crooked woody splay up to y = +0.26m!).
+  // Unobstructed bareWood stool-base close-up framing the woody rootstock crown
+  // cleanly from soil level (buried root tips anchor cleanly below the bottom frame
+  // edge with zero floating flat-cut cylinder ends!) through the crooked woody splay.
   const stoolCam={
     name:'stool-base',
-    point:[0,.052,0],
-    eye:[Math.cos(stoolAz)*.56,.078,Math.sin(stoolAz)*.56],
-    width:.42,fov:32,bareWood:true
+    point:[0,.105,0],
+    eye:[Math.cos(stoolAz)*.52,.110,Math.sin(stoolAz)*.52],
+    width:.36,fov:32,bareWood:true
   }
   const inspect=variant===0
     ?[

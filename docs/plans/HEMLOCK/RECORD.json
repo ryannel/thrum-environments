@@ -4,7 +4,7 @@
   "design": {
     "verdict": "ok",
     "review": ".orchestrate/evidence/HEMLOCK/design-review.md",
-    "commit": "f2e1ec1c2daab11a3e41a046eede3a360a933dc4",
+    "commit": "afaf03f1ab74a0d029f39c8b677f2e894e07b019",
     "hash": "c5b88e08d3b0ff35aef185defd6cd7e68c468ad1a98997c7ac972664da4e5e95",
     "by": "review",
     "host": "antigravity",
@@ -15,11 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 2792994,
-      "output": 44382,
+      "cached": 2170415,
+      "output": 30094,
       "turns": 1
     },
-    "at": "2026-12-26T21:26:18Z"
+    "at": "2026-12-26T21:41:17Z"
   },
   "work_packages": {
     "WP1": {
@@ -67,6 +67,26 @@
         "turns": 1
       },
       "at": "2026-12-26T21:12:49Z"
+    },
+    {
+      "verdict": "ok",
+      "review": ".orchestrate/evidence/HEMLOCK/design-review-2.md",
+      "commit": "f2e1ec1c2daab11a3e41a046eede3a360a933dc4",
+      "hash": "c5b88e08d3b0ff35aef185defd6cd7e68c468ad1a98997c7ac972664da4e5e95",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 2792994,
+        "output": 44382,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:26:18Z"
     }
   ]
 }

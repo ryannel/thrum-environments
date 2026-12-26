@@ -1,7 +1,26 @@
 {
   "module": "BLEEDINGHEART",
   "adopted": true,
-  "design": null,
+  "design": {
+    "verdict": "changes",
+    "review": ".orchestrate/evidence/BLEEDINGHEART/design-review.md",
+    "commit": "e5a21c30cdb3221de28bcb56ec68f2f9702d2a75",
+    "hash": "23dd32fa2562185ce1f6bd27dd56310e5ae248c6b8223c7e6c7a49499faf32da",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 5387651,
+      "output": 102783,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:23:08Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "c154935fb1f83a4a3b232445fe74e493bb2bd68b16a259882e0dea8200468b61",

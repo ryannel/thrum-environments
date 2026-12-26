@@ -438,20 +438,20 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
       const ndg=clamp(n.dot(glintDir))
       const flesh=noise(ct*2.5+phase,st*2.5+uRing*3.2,811)-.5
 
-      const wetSpec=Math.pow(ndh,28)*.90+Math.pow(ndh,7)*.15+Math.pow(ndg,18)*.26
+      const wetSpec=Math.pow(ndh,22)*.78+Math.pow(ndh,6)*.16+Math.pow(ndg,16)*.22
       // Warm glowing pure-ruby subsurface transmission through lower translucent hemisphere
-      const sssBelly=ramp(.28,.88,uRing)*(.68+.32*clamp(n.dot(transAxis)+.48))
-      const shadowLift=clamp(1-Math.max(0,nds))*.32
-      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),2.0)*.26
+      const sssBelly=ramp(.26,.88,uRing)*(.72+.28*clamp(n.dot(transAxis)+.48))
+      const shadowLift=clamp(1-Math.max(0,nds))*.38
+      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),1.9)*.28
 
-      // Pure ruby-crimson palette: high R (0.62..1.0), tightly controlled low G (0.03..0.24) & B (0.07..0.19)
-      const baseR=clamp(.62+.18*clamp(nds)+.38*sssBelly+shadowLift*.24+rimGlow*.24+flesh*.05,.56,1)
-      const baseG=clamp(.035+.04*clamp(nds)+.18*sssBelly+shadowLift*.07+rimGlow*.06+flesh*.03,.025,.26)
-      const baseB=clamp(.075+.04*clamp(nds)+.10*sssBelly+shadowLift*.05+rimGlow*.07+flesh*.03,.06,.22)
+      // Pure translucent ruby-crimson palette: luminous R (0.68..1.0), rich low G/B
+      const baseR=clamp(.68+.16*clamp(nds)+.36*sssBelly+shadowLift*.26+rimGlow*.24+flesh*.05,.64,1)
+      const baseG=clamp(.05+.05*clamp(nds)+.20*sssBelly+shadowLift*.10+rimGlow*.08+flesh*.03,.04,.28)
+      const baseB=clamp(.09+.05*clamp(nds)+.12*sssBelly+shadowLift*.07+rimGlow*.09+flesh*.03,.07,.24)
 
       const colR=clamp(mix(baseR,1.0,clamp(wetSpec)),0,1)
-      const colG=clamp(mix(baseG,.92,clamp(wetSpec)),0,1)
-      const colB=clamp(mix(baseB,.94,clamp(wetSpec)),0,1)
+      const colG=clamp(mix(baseG,.88,clamp(wetSpec)),0,1)
+      const colB=clamp(mix(baseB,.90,clamp(wetSpec)),0,1)
 
       const texV=mix(bv0,bv1,uRing*.94)
       surf.vertex(q,n,mix(bu0,bu1,i/segs),texV,[colR,colG,colB],wind)
@@ -534,12 +534,13 @@ function emitArchedBerryPedicel(barkTubeFn,wood,p0,outDir,pedLen,strip,wind){
   return pts.at(-1)
 }
 
-function caneBarkColor(u,ageShift=1){
+function caneBarkColor(u,ageShift=1,woodyEnd=.28){
   const woody=[.64*ageShift,.48*ageShift,.34*ageShift]
   const olive=[.52*ageShift,.82*ageShift,.28*ageShift]
   const fresh=[.64*ageShift,.95*ageShift,.33*ageShift]
-  if(u<.28)return blend(woody,olive,ramp(.10,.28,u))
-  return blend(olive,fresh,ramp(.28,.95,u))
+  const start=woodyEnd*.36
+  if(u<woodyEnd)return blend(woody,olive,ramp(start,woodyEnd,u))
+  return blend(olive,fresh,ramp(woodyEnd,.95,u))
 }
 
 function twigBarkColorFrom(parentCol,u,ageShift=1){
@@ -632,27 +633,32 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const cPhase=r(.05,.95)
     const uTable=isLow?lowU:caneU
 
-    // Clean, non-crossing organic crooked multi-stem stool emergence (smoothly curved
-    // woody rootstock splines — ZERO sharp < elbows, ZERO crowded tangles, ZERO pinched vase!).
-    const rootOff=isInner?r(.028,.055):isLowInterior?r(.042,.075):isLow?r(.072,.122):r(.052,.104)
-    const rootJitter=r(-.018,.018)
+    // Asymmetric organic crooked woody stool emergence (varied lean, smooth low-base
+    // S-bends peaking right inside y = 0.02..0.18m, and staggered brown-to-green height
+    // per cane so the stool base NEVER reads as ramrod-straight symmetrically fanned rods!).
+    const rootOff=isInner?r(.024,.058):isLowInterior?r(.036,.078):isLow?r(.068,.128):r(.044,.112)
+    const rootJitter=r(-.028,.028)
     const bx=dx*rootOff+sideX*rootJitter,bz=dz*rootOff+sideZ*rootJitter
-    const crookSign=(c%2?1:-1)*r(.042,.078)
-    const sBendSign=(c%3===0?-1:1)*r(.024,.048)
-    const basalOutKick=isLow?r(.048,.082):r(.026,.056)
+    const crookScale=lod===0?1:.42
+    const crookSign=(c%2?1:-1)*r(.052,.092)*crookScale
+    const lowBowSign=((c+1)%3===0?-1:1)*r(.032,.058)*crookScale
+    const basalOutKick=(isLow?r(.062,.104):r(.034,.074))*crookScale
     const rootDepth=r(-.105,-.082)
-    const caneR0=isLow?(.0058+.0016*H):(.0082+.0032*cH)
+    const woodyEnd=.21+((c*37+variant*19)%17)*.01
+    const caneR0=isLow?(.0056+.0015*H):(.0082+.0032*cH)
     const archFactor=isLow?.74:isInner?.49:(.54+arch*.24)
     const archPeak=Math.max(.45,Math.sin(Math.min(Math.PI*.5,Math.PI*archFactor)))
     const cPath=[],cRad=[]
-    let drift=r(-.025,.025)
+    let drift=r(-.022,.022)
     for(let s=0;s<uTable.length;s++){
       const u=uTable[s]
-      const smoothBump=Math.sin(u*Math.PI)*Math.exp(-u*2.4)
+      // Smooth low-peaking organic S-curve right inside the woody stool zone (u = 0.03..0.28)!
+      const lowKnee=Math.sin(u*Math.PI*2.2)*Math.exp(-u*4.2)
+      const smoothBump=Math.sin(u*Math.PI)*Math.exp(-u*2.2)
       const out=cR*Math.pow(u,isLow?.76:.82)+basalOutKick*smoothBump
       const archArc=Math.sin(u*Math.PI*archFactor)/archPeak
       const rise=rootDepth*Math.pow(1-u,4)+cH*archArc
-      const basalCrook=crookSign*smoothBump+sBendSign*Math.sin(u*TAU)*Math.exp(-u*2.0)
+      const basalCrook=crookSign*(lod===0?lowKnee:smoothBump)+lowBowSign*Math.sin(u*TAU*1.2)*Math.exp(-u*2.4)
       drift+=r(-.010,.010)*(1-u*.35)
       const waveEnv=Math.sin(u*Math.PI)
       const gentleWave=u<.28||lod===2?0:(.016*cR*Math.sin(u*TAU*1.6+c*2.1)+drift*cR)*waveEnv
@@ -663,7 +669,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
         bz+dz*out+sideZ*(basalCrook+gentleWave)
       ))
       const flare=1+.38*Math.pow(1-ramp(0,.22,u),2)
-      cRad.push(Math.max(.0016,caneR0*Math.pow(1-u*.78,.82)*flare))
+      // Taper cane tips cleanly down to ~0.00105m at LOD 0 so zero sheared thick tube tips appear!
+      cRad.push(Math.max(lod===0?.00105:.0016,caneR0*Math.pow(1-u*(lod===0?.86:.78),.82)*flare))
     }
     for(let s=1;s<cPath.length;s++)space.path([cPath[s-1],cPath[s]],cRad[s-1]*1.5)
 
@@ -676,16 +683,16 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const greenAngles=.08*ramp(.26,.48,t)*Math.cos(a*4+c*1.7)
         return 1+baseGnarl+greenAngles
       },
-      color:u=>caneBarkColor(u,ageShift),
+      color:u=>caneBarkColor(u,ageShift,woodyEnd),
       wind:(u,p)=>u<=.22||p.y<=.045?still:helpers.windTuple(wProf,u,u*.72,0,cPhase)
     },{support:lod<2,report:joints})
 
-    // Order-1 collared lateral twigs (smoothly curved — zero sharp polygonal elbows, pointed tips!)
+    // Order-1 collared lateral twigs (smoothly curved — zero sharp polygonal elbows!)
     const forks=isLow?(lod===0?4:lod===1?2:1):(lod===0?6:lod===1?3:2)
     for(let fk=0;fk<forks;fk++){
-      const fu=mix(isLow?.34:.22,.86,fk/Math.max(1,forks-1))
+      const fu=mix(isLow?.40:.22,.86,fk/Math.max(1,forks-1))
       const {p:origin,rad:parentR,tang:parentTang}=samplePath(cPath,cRad,fu)
-      const parentCol=caneBarkColor(fu,ageShift)
+      const parentCol=caneBarkColor(fu,ageShift,woodyEnd)
       const sideSign=(fk+c)%2?1:-1
       const fAz=az+sideSign*(isLow?r(.32,.72):r(.46,1.05))
       const fLen=cR*(isLow?r(.36,.54):r(.42,.68))*(1-.20*fu)
@@ -695,8 +702,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const horizDir=point(fdx,.14,fdz).normalize()
       const emergeDir=upParent.clone().multiplyScalar(.74).addScaledVector(horizDir,.67).normalize()
       const fR0=Math.max(.0016,parentR*(lod===0?.44:.28))
-      // 8 smooth segments so zig-zagging green twigs bend gracefully with zero sharp polygonal kinks!
-      const fSegs=lod===0?8:lod===1?3:2
+      // 9 smooth segments with gentle sinusoidal zig-zag wave (zero harsh angular bends!)
+      const fSegs=lod===0?9:lod===1?3:2
       const fPath=[],fRad=[]
       for(let s=0;s<=fSegs;s++){
         const u=s/fSegs
@@ -705,15 +712,14 @@ export function grow(species,variant,lod=0,env=null,helpers){
           fRad.push(fR0)
           continue
         }
-        // Smooth sinusoidal Vaccinium zig-zag wave (organic alternating rhythm, zero harsh kinks!)
-        const zig=u<.18||lod===2?0:(.026*fLen*Math.sin(u*Math.PI*3.4+fk*1.7)*Math.sin(u*Math.PI*.90+.1))
+        const zig=u<.18||lod===2?0:(.018*fLen*Math.sin(u*Math.PI*3.0+fk*1.7)*Math.sin(u*Math.PI))
         const shelfBlend=Math.pow(u,1.25)
         const shelfDir=point(fdx,Math.max(-.02,.10-.14*u),fdz).normalize()
         const stepVec=emergeDir.clone().lerp(shelfDir,shelfBlend).normalize()
         const q=plus(origin,stepVec,fLen*u).addScaledVector(point(fsx,0,fsz),zig)
         q.y=Math.max(.035,q.y)
         fPath.push(q)
-        fRad.push(Math.max(.00105,fR0*Math.pow(1-u*.78,.82)))
+        fRad.push(Math.max(.00095,fR0*Math.pow(1-u*.80,.82)))
       }
       for(let s=1;s<fPath.length;s++)space.path([fPath[s-1],fPath[s]],fRad[s-1]*1.5)
 
@@ -740,7 +746,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         }
       }
 
-      // Fine collared Order-2 zig-zag twiglets (smoothly curved, pointed tips!)
+      // Fine collared Order-2 zig-zag twiglets (6 smooth segments, zero sharp kinks!)
       if(lod===0&&latSocket&&fLen>.26&&fk<=3){
         const su=fk%2?.44:.62
         const {p:sOrig,rad:sParentR,tang:sPTang}=samplePath(fPath,fRad,su)
@@ -748,18 +754,18 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const sAz=fAz+(fk%2?1:-1)*r(.52,.90)
         const sLen=fLen*r(.40,.56)
         const sdx=Math.cos(sAz),sdz=Math.sin(sAz),ssx=-sdz,ssz=sdx
-        const sEmerge=sPTang.clone().multiplyScalar(.55).addScaledVector(point(sdx,.16,sdz).normalize(),.80).normalize()
+        const sEmerge=sPTang.clone().multiplyScalar(.58).addScaledVector(point(sdx,.16,sdz).normalize(),.78).normalize()
         const sPath=[],sRad=[]
-        const sR0=Math.min(sParentR*.46,Math.max(.0015,sParentR*.44))
-        for(let ss=0;ss<=5;ss++){
-          const su2=ss/5
+        const sR0=Math.min(sParentR*.46,Math.max(.0014,sParentR*.44))
+        for(let ss=0;ss<=6;ss++){
+          const su2=ss/6
           if(ss===0){sPath.push(sOrig.clone());sRad.push(sR0);continue}
-          const szig=.018*sLen*Math.sin(su2*Math.PI*2.4+fk)
+          const szig=.012*sLen*Math.sin(su2*Math.PI*2.2+fk)*Math.sin(su2*Math.PI)
           const sDir=sEmerge.clone().lerp(point(sdx,.08,sdz).normalize(),su2).normalize()
           const sq=plus(sOrig,sDir,sLen*su2).addScaledVector(point(ssx,0,ssz),szig)
           sq.y=Math.max(.08,sq.y)
           sPath.push(sq)
-          sRad.push(Math.max(.0010,sR0*Math.pow(1-su2*.56,.80)))
+          sRad.push(Math.max(.00090,sR0*Math.pow(1-su2*.64,.82)))
         }
         for(let s=1;s<sPath.length;s++)space.path([sPath[s-1],sPath[s]],sRad[s-1]*1.4)
         growCollaredBranch(helpers.barkTube,wood,sPath,sRad,5,strip,{
@@ -779,11 +785,11 @@ export function grow(species,variant,lod=0,env=null,helpers){
       })
     }
 
-    // Keep lower woody stool base (u < 0.36 on low canes, u < 0.68 on tall canes) 100% clean
-    // of bare petiole pegs in bareWood stool-base views while keeping rich upper/outer fill!
+    // Keep entire lower woody stool zone (u < 0.44 on low canes, u < 0.68 on tall canes)
+    // 100% free of bare petiole stubs in bareWood stool-base views!
     pendingShoots.push({
       path:cPath,radii:cRad,phase:cPhase,hBase:0,nodes:lod===0?(isLow?9:7):lod===1?4:3,
-      cfg:{isLateral:false,isLow,allowBerries:!isLow,leafScale:isLow?1.06:.98,uStartOverride:isLow?.36:.68}
+      cfg:{isLateral:false,isLow,allowBerries:!isLow,leafScale:isLow?1.06:.98,uStartOverride:isLow?.44:.68}
     })
   }
 
@@ -797,6 +803,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
   let sampleLeafPetiole=null
   let bestLeafScore=-1
   let sampleBerryCalyx=null
+  let bestBerryCalyxDist=0
   let berryCount=0
   const maxBerries=lod===0?(variant===0?32:variant===1?44:48):(variant===0?12:14)
 
@@ -914,17 +921,18 @@ export function grow(species,variant,lod=0,env=null,helpers){
             width:.102,fov:34
           }
         }
-        if(lod===0&&isLateral&&!sampleBerryCalyx&&n>=2&&u>.54&&distFromAxis>reach*.55){
+        if(lod===0&&isLateral&&!isLow&&n>=2&&u>.50&&distFromAxis>bestBerryCalyxDist){
+          bestBerryCalyxDist=distFromAxis
           const bCenter=plus(bTop,hangDir,bRad*.90)
           const pedPerp=point().crossVectors(UP,outDir).normalize()
           if(pedPerp.dot(radialOut)<0)pedPerp.negate()
           const sunOut=point(.50,-.24,.66).normalize()
-          const viewDir=pedPerp.clone().multiplyScalar(.64).addScaledVector(sunOut,.66).normalize()
+          const viewDir=pedPerp.clone().multiplyScalar(.55).addScaledVector(radialOut,.45).addScaledVector(sunOut,.50).normalize()
           sampleBerryCalyx={
             name:'berry-calyx',
             point:bCenter.toArray(),
-            eye:plus(bCenter,viewDir,.076).toArray(),
-            width:.072,fov:32
+            eye:plus(bCenter,viewDir,.086).toArray(),
+            width:.080,fov:32
           }
         }
       }

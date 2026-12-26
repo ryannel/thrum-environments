@@ -4,7 +4,7 @@
   "design": {
     "verdict": "ok",
     "review": ".orchestrate/evidence/FOAMFLOWER/design-review.md",
-    "commit": "12c7063c419e67e7c4e47065b2fa81a270f07ae7",
+    "commit": "f869e7711d8165cbf508bb2f4543dbd49d96ac01",
     "hash": "c9d7b3e96b41e77c964760dd6ef1486a1c32146c56b073b806afb44f1390c87c",
     "by": "review",
     "host": "antigravity",
@@ -15,11 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 2502495,
-      "output": 72413,
+      "cached": 980437,
+      "output": 27153,
       "turns": 1
     },
-    "at": "2026-12-26T21:28:18Z"
+    "at": "2026-12-26T21:35:45Z"
   },
   "work_packages": {
     "WP1": {
@@ -42,5 +42,27 @@
   "planner": {
     "host": "antigravity",
     "at": "2026-12-26T20:50:36Z"
-  }
+  },
+  "design_history": [
+    {
+      "verdict": "ok",
+      "review": ".orchestrate/evidence/FOAMFLOWER/design-review-1.md",
+      "commit": "12c7063c419e67e7c4e47065b2fa81a270f07ae7",
+      "hash": "c9d7b3e96b41e77c964760dd6ef1486a1c32146c56b073b806afb44f1390c87c",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 2502495,
+        "output": 72413,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:28:18Z"
+    }
+  ]
 }

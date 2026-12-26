@@ -15,7 +15,7 @@
         "TRILLIUM:WP1",
         "FOAMFLOWER:WP1"
       ],
-      "quality_bar": "Match docs/images/bank-metal.png and docs/images/host-after-metal.png for in-engine River Bend Thrum Metal valley lighting, ground contact, and atmospheric integration; match the gold references in docs/references/ (gold-salal.png, gold-maple.png, gold-flower.png, and gold-salmonberry.png) for photographic foliage, collared fork wood joins, and 3D organ craft across all 21 integrated Pacific Northwest species; and match docs/images/cinder-metal.png for Cinder Reach volcanic-biome lighting, parasol collectors, glass rosettes, and column basalt scarps with zero regressions — strictly within Mac Metal's 64.00 MiB ASTC4x4 texture ceiling and 96.00 MiB mesh ceiling.",
+      "quality_bar": "Match docs/images/bank-metal.png and docs/images/host-after-metal.png for in-engine River Bend Thrum Metal valley lighting, ground contact, and atmospheric integration; match the gold references in docs/references/ (gold-salal.png, gold-maple.png, gold-flower.png, and gold-salmonberry.png) for photographic foliage, collared fork wood joins, and 3D organ craft across all 21 integrated Pacific Northwest species; and match docs/images/cinder-metal.png for Cinder Reach volcanic-biome lighting, parasol collectors, glass rosettes, and column basalt scarps with zero regressions \u2014 strictly within Mac Metal's 64.00 MiB ASTC4x4 texture ceiling and 96.00 MiB mesh ceiling.",
       "items": [
         {
           "id": "WP1.1",
@@ -29,7 +29,9 @@
           ],
           "target": "thrum-metal",
           "builder_result": "open",
-          "evidence": ""
+          "evidence": "",
+          "verdict": "",
+          "review": ""
         },
         {
           "id": "WP1.2",
@@ -51,7 +53,9 @@
           "verdict": "",
           "review": ""
         }
-      ]
+      ],
+      "failed_reviews": 0,
+      "failed_reviews_with_repeat": 0
     }
   ]
 }

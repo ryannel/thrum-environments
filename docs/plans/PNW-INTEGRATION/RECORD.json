@@ -23,11 +23,24 @@
   },
   "work_packages": {
     "WP1": {
-      "definitions": "d74e1e829801f8bd6c199076d417b4bfc07a07e588cb05fc10d06ba1a5e5579f",
+      "definitions": "584134fe98a9d5a52b6a84e73a87bbc01a162c03dca11d641014d4a67d2ed6a4",
+      "reviews": [],
       "authorised": {
-        "by": "adopted"
+        "by": "plan",
+        "task": "The design review of PNW-INTEGRATION at .orchestrate/evidence/PNW-INTEGRATION/design-review.md asked for changes, with i",
+        "at": "2026-12-26T21:43:50Z"
       },
-      "reviews": []
+      "ends_stretch": true
     }
+  },
+  "tasks": [
+    {
+      "task": "The design review of PNW-INTEGRATION at .orchestrate/evidence/PNW-INTEGRATION/design-review.md asked for changes, with its 3 Must Fix findings.",
+      "at": "2026-12-26T21:43:50Z"
+    }
+  ],
+  "planner": {
+    "host": "antigravity",
+    "at": "2026-12-26T21:43:50Z"
   }
 }

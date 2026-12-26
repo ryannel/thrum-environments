@@ -438,20 +438,22 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
       const ndg=clamp(n.dot(glintDir))
       const flesh=noise(ct*2.5+phase,st*2.5+uRing*3.2,811)-.5
 
-      const wetSpec=Math.pow(ndh,22)*.78+Math.pow(ndh,6)*.16+Math.pow(ndg,16)*.22
-      // Warm glowing pure-ruby subsurface transmission through lower translucent hemisphere
-      const sssBelly=ramp(.26,.88,uRing)*(.72+.28*clamp(n.dot(transAxis)+.48))
-      const shadowLift=clamp(1-Math.max(0,nds))*.38
-      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),1.9)*.28
+      const wetSpec=Math.pow(ndh,34)*.62+Math.pow(ndh,9)*.12+Math.pow(ndg,20)*.18
+      // Backlit jewel-ruby internal transmission: light enters the upper shoulder and
+      // glows warmly out through the lower translucent belly + bright rim scattering!
+      const sssBelly=ramp(.24,.90,uRing)*(.65+.35*clamp(n.dot(transAxis)+.55))
+      const coreDepth=Math.pow(clamp(nds*.5+.5),1.4)
+      const rimGlow=Math.pow(clamp(1-Math.abs(n.y)),1.7)*.34
 
-      // Pure translucent ruby-crimson palette: luminous R (0.68..1.0), rich low G/B
-      const baseR=clamp(.68+.16*clamp(nds)+.36*sssBelly+shadowLift*.26+rimGlow*.24+flesh*.05,.64,1)
-      const baseG=clamp(.05+.05*clamp(nds)+.20*sssBelly+shadowLift*.10+rimGlow*.08+flesh*.03,.04,.28)
-      const baseB=clamp(.09+.05*clamp(nds)+.12*sssBelly+shadowLift*.07+rimGlow*.09+flesh*.03,.07,.24)
+      // Translucent jewel-ruby gradient: deep crimson-garnet crown -> glowing luminous
+      // cherry-ruby lower belly (so it reads translucent, never opaque red enamel!)
+      const baseR=clamp(.58+.18*coreDepth+.42*sssBelly+rimGlow*.26+flesh*.05,.54,1)
+      const baseG=clamp(.04+.04*coreDepth+.32*sssBelly+rimGlow*.14+flesh*.03,.04,.38)
+      const baseB=clamp(.08+.04*coreDepth+.20*sssBelly+rimGlow*.14+flesh*.03,.07,.30)
 
       const colR=clamp(mix(baseR,1.0,clamp(wetSpec)),0,1)
-      const colG=clamp(mix(baseG,.88,clamp(wetSpec)),0,1)
-      const colB=clamp(mix(baseB,.90,clamp(wetSpec)),0,1)
+      const colG=clamp(mix(baseG,.84,clamp(wetSpec)),0,1)
+      const colB=clamp(mix(baseB,.88,clamp(wetSpec)),0,1)
 
       const texV=mix(bv0,bv1,uRing*.94)
       surf.vertex(q,n,mix(bu0,bu1,i/segs),texV,[colR,colG,colB],wind)
@@ -470,9 +472,9 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
     surf.i.push(p-1,p,botIdx)
   }
 
-  // 3. Delicate tucked persistent 5-point 3D calyx crown nested neatly in the distal dimple!
-  const crownCenter=plus(center,down,rLong*.86)
-  emitOvoid(surf,crownCenter,down,rSide*.19,rLong*.05,lod===0?6:5,2,SEPAL_UV,[.54,.44,.36],wind)
+  // 3. Delicate persistent 5-point 3D calyx crown nested neatly in the distal dimple!
+  const crownCenter=plus(center,down,rLong*.84)
+  emitOvoid(surf,crownCenter,down,rSide*.22,rLong*.06,lod===0?6:5,2,SEPAL_UV,[.52,.42,.34],wind)
 
   if(lod===0){
     const [su0,sv0,su1,sv1]=SEPAL_UV
@@ -480,13 +482,13 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
       const az=phase+k*(TAU/5)
       const radDir=right.clone().multiplyScalar(Math.cos(az)).addScaledVector(fwd,Math.sin(az)).normalize()
       const side=point().crossVectors(down,radDir).normalize()
-      const tLen=rSide*.21
-      const tWid=rSide*.16
-      const basePt=plus(crownCenter,radDir,rSide*.15).addScaledVector(down,-rLong*.02)
+      const tLen=rSide*.27
+      const tWid=rSide*.19
+      const basePt=plus(crownCenter,radDir,rSide*.16).addScaledVector(down,-rLong*.02)
       const toothPt=(t,sx)=>{
-        const hw=tWid*.5*Math.max(.08,1-t*.90)
-        const outD=tLen*(.14*t-.20*t*t)
-        const dropD=tLen*(.78*t+.10*t*t)
+        const hw=tWid*.5*Math.max(.08,1-t*.88)
+        const outD=tLen*(.28*t-.18*t*t)
+        const dropD=tLen*(.76*t+.12*t*t)
         return plus(basePt,radDir,outD).addScaledVector(down,dropD).addScaledVector(side,sx*hw)
       }
       for(let j=0;j<=2;j++){
@@ -591,12 +593,12 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const primaryCount=lod===0?canes:lod===1?Math.max(4,Math.round(canes*.56)):Math.max(3,Math.round(canes*.40))
   const lowCaneCount=lod===0?(variant===0?6:7):lod===1?3:1
   const caneU=lod===0
-    ?[0,.03,.07,.12,.18,.25,.33,.42,.52,.63,.74,.86,1]
+    ?[0,.035,.075,.125,.185,.26,.35,.45,.56,.68,.80,.91,1]
     :lod===1
       ?[0,.08,.18,.34,.52,.70,.86,1]
       :[0,.16,.40,.66,.84,1]
   const lowU=lod===0
-    ?[0,.04,.09,.16,.24,.34,.46,.59,.73,.87,1]
+    ?[0,.04,.085,.14,.21,.30,.41,.53,.66,.80,.91,1]
     :lod===1
       ?[0,.10,.26,.48,.74,1]
       :[0,.32,.68,1]
@@ -633,32 +635,32 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const cPhase=r(.05,.95)
     const uTable=isLow?lowU:caneU
 
-    // Asymmetric organic crooked woody stool emergence (varied lean, smooth low-base
-    // S-bends peaking right inside y = 0.02..0.18m, and staggered brown-to-green height
-    // per cane so the stool base NEVER reads as ramrod-straight symmetrically fanned rods!).
-    const rootOff=isInner?r(.024,.058):isLowInterior?r(.036,.078):isLow?r(.068,.128):r(.044,.112)
-    const rootJitter=r(-.028,.028)
+    // Asymmetric organic crooked woody stool emergence: all canes originate from a
+    // cohesive woody rootstock crown below soil, flare organically at the soil collar,
+    // and splay crookedly outward and upward with staggered brown-to-green transitions.
+    const rootOff=isInner?r(.018,.042):isLowInterior?r(.024,.052):isLow?r(.034,.068):r(.026,.060)
+    const rootJitter=r(-.020,.020)
     const bx=dx*rootOff+sideX*rootJitter,bz=dz*rootOff+sideZ*rootJitter
-    const crookScale=lod===0?1:.42
-    const crookSign=(c%2?1:-1)*r(.052,.092)*crookScale
-    const lowBowSign=((c+1)%3===0?-1:1)*r(.032,.058)*crookScale
-    const basalOutKick=(isLow?r(.062,.104):r(.034,.074))*crookScale
-    const rootDepth=r(-.105,-.082)
-    const woodyEnd=.21+((c*37+variant*19)%17)*.01
-    const caneR0=isLow?(.0056+.0015*H):(.0082+.0032*cH)
+    const crookScale=lod===0?1:.38
+    const crookSign=(c%2?1:-1)*r(.085,.142)*crookScale
+    const lowBowSign=((c+1)%3===0?-1:1)*r(.042,.072)*crookScale
+    const basalOutKick=(isLow?r(.080,.128):isInner?r(.048,.085):r(.055,.104))*crookScale
+    const rootDepth=r(-.108,-.088)
+    const woodyEnd=.24+((c*37+variant*19)%17)*.011
+    const caneR0=isLow?(.0058+.0015*H):(.0084+.0032*cH)
     const archFactor=isLow?.74:isInner?.49:(.54+arch*.24)
     const archPeak=Math.max(.45,Math.sin(Math.min(Math.PI*.5,Math.PI*archFactor)))
     const cPath=[],cRad=[]
     let drift=r(-.022,.022)
     for(let s=0;s<uTable.length;s++){
       const u=uTable[s]
-      // Smooth low-peaking organic S-curve right inside the woody stool zone (u = 0.03..0.28)!
-      const lowKnee=Math.sin(u*Math.PI*2.2)*Math.exp(-u*4.2)
-      const smoothBump=Math.sin(u*Math.PI)*Math.exp(-u*2.2)
-      const out=cR*Math.pow(u,isLow?.76:.82)+basalOutKick*smoothBump
+      // Smooth low-peaking organic crooked elbow right above the woody rootstock crown!
+      const lowKnee=Math.sin(u*Math.PI*2.2)*Math.exp(-u*3.8)
+      const smoothBump=Math.sin(u*Math.PI)*Math.exp(-u*2.1)
+      const out=cR*Math.pow(u,isLow?.82:.86)+basalOutKick*smoothBump
       const archArc=Math.sin(u*Math.PI*archFactor)/archPeak
       const rise=rootDepth*Math.pow(1-u,4)+cH*archArc
-      const basalCrook=crookSign*(lod===0?lowKnee:smoothBump)+lowBowSign*Math.sin(u*TAU*1.2)*Math.exp(-u*2.4)
+      const basalCrook=crookSign*(lod===0?lowKnee:smoothBump)+lowBowSign*Math.sin(u*TAU*1.25+c*.7)*Math.exp(-u*2.2)
       drift+=r(-.010,.010)*(1-u*.35)
       const waveEnv=Math.sin(u*Math.PI)
       const gentleWave=u<.28||lod===2?0:(.016*cR*Math.sin(u*TAU*1.6+c*2.1)+drift*cR)*waveEnv
@@ -668,7 +670,10 @@ export function grow(species,variant,lod=0,env=null,helpers){
         rise+yWave,
         bz+dz*out+sideZ*(basalCrook+gentleWave)
       ))
-      const flare=1+.38*Math.pow(1-ramp(0,.22,u),2)
+      // Gentle root collar flare around soil line (u ~ 0.07) with smooth buried taper
+      const collarPeak=Math.exp(-Math.pow((u-.07)/.10,2))
+      const buryTaper=mix(.88,1,ramp(0,.07,u))
+      const flare=(1+.32*collarPeak)*buryTaper
       // Taper cane tips cleanly down to ~0.00105m at LOD 0 so zero sheared thick tube tips appear!
       cRad.push(Math.max(lod===0?.00105:.0016,caneR0*Math.pow(1-u*(lod===0?.86:.78),.82)*flare))
     }
@@ -923,16 +928,19 @@ export function grow(species,variant,lod=0,env=null,helpers){
         }
         if(lod===0&&isLateral&&!isLow&&n>=2&&u>.50&&distFromAxis>bestBerryCalyxDist){
           bestBerryCalyxDist=distFromAxis
-          const bCenter=plus(bTop,hangDir,bRad*.90)
+          const bCenter=plus(bTop,hangDir,bRad*.96)
           const pedPerp=point().crossVectors(UP,outDir).normalize()
           if(pedPerp.dot(radialOut)<0)pedPerp.negate()
-          const sunOut=point(.50,-.24,.66).normalize()
-          const viewDir=pedPerp.clone().multiplyScalar(.55).addScaledVector(radialOut,.45).addScaledVector(sunOut,.50).normalize()
+          // Pitch slightly UPWARD from below the ruby globe so BOTH the 5-point distal
+          // calyx crown on the glowing underside AND the curved 3D pedicel above read clearly!
+          const lowView=pedPerp.clone().multiplyScalar(.45)
+            .addScaledVector(radialOut,.62)
+            .addScaledVector(UP,-.62).normalize()
           sampleBerryCalyx={
             name:'berry-calyx',
             point:bCenter.toArray(),
-            eye:plus(bCenter,viewDir,.086).toArray(),
-            width:.080,fov:32
+            eye:plus(bCenter,lowView,.082).toArray(),
+            width:.076,fov:32
           }
         }
       }
@@ -968,13 +976,13 @@ export function grow(species,variant,lod=0,env=null,helpers){
       if(a1-a0>bestGap){bestGap=a1-a0;stoolAz=(a0+a1)*.5}
     }
   }
-  // Unobstructed bareWood stool-base close-up framing the crooked woody multi-stem rootstock
-  // emerging cleanly above soil level (buried root tips extend cleanly below frame edge!).
+  // Unobstructed bareWood stool-base close-up framing the FULL rooted woody crown
+  // (from buried root tips around y = -0.10m through the crooked woody splay up to y = +0.26m!).
   const stoolCam={
     name:'stool-base',
-    point:[0,.105,0],
-    eye:[Math.cos(stoolAz)*.44,.120,Math.sin(stoolAz)*.44],
-    width:.36,fov:32,bareWood:true
+    point:[0,.052,0],
+    eye:[Math.cos(stoolAz)*.56,.078,Math.sin(stoolAz)*.56],
+    width:.42,fov:32,bareWood:true
   }
   const inspect=variant===0
     ?[

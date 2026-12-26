@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Make the shared grove pipeline discover per-species photographic atlases and materials dynamically",
-      "status": "in_progress",
+      "status": "ready_for_review",
       "quality_bar": "Zero salmonberry-specific hardcoding remains in gltf.mjs, catalog.mjs, wind.mjs, banks.mjs, exhibit.mjs, browser-fit.mjs, or recipe.mjs: any species/<id>.mjs (or runtime registerSpecies() caller) can declare a MIT-backed 512x512 POT cutout atlas group, cutout foliage/accent materials, traceGrid leafForms, windGrid clamping/pinning/opt-out behavior, roughness, transmission, priority, and MIT source inputs without unused texture bakes or shared-map collisions, while salmonberry continues to pass the species gate at docs/references/gold-salmonberry.png quality.",
       "items": [
         {

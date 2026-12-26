@@ -29,7 +29,33 @@
         "task": "The design review of SPECIES-PIPELINE at .orchestrate/evidence/SPECIES-PIPELINE/design-review.md asked for changes, with",
         "at": "2026-12-26T21:15:39Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "afaf03f1ab74a0d029f39c8b677f2e894e07b019",
+        "checked": "afaf03f1ab74a0d029f39c8b677f2e894e07b019",
+        "at": "2026-12-26T21:37:29Z",
+        "reused": [
+          "WP1.1",
+          "WP1.2"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 9364948,
+          "output": 119033,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 9364948,
+          "output": 119033,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

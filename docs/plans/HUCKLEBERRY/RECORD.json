@@ -24,7 +24,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "7db0fb249d6a08ad120b14e6f50a776899b72b0c90d4e0b4501172aa95fabb8f",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "ca369f128721ab27c12f6a071fb647fa1d093cc4",
+          "review": ".orchestrate/evidence/HUCKLEBERRY/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: [huckleberry.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/huckleberry.mjs) upgrades Red huckleberry (*Vaccinium parvifolium*) into a self-contained **species module** with a `512\u00d7512` MIT-backed photographic 2\u00d72 leaf cutout **atlas group** (`0.333 MiB` ASTC4x4), a crooked non-overlapping woody stool base shifting into arching bright-green multi-order canes with normal-blended **collared forks**, two-pass `LeafSpace`-spaced alternate oval leaves on 3D petioles, and single smooth translucent 3D ruby berries with distal 5-point calyx crowns on arched 3D pedicels. Fresh **species gate** execution, independent multi-azimuth/walk-up/LOD/non-hero close-up renders, and MIT/pipeline/budget audits from commit `ca369f128721` confirm zero glTF, topology, normal, collar, or root-wind defects across all three variants and three LODs, strict file isolation, and clean Mac Metal ASTC4x4 (`< 64 MiB`) and mesh (`< 96 MiB`) headroom. Side-by-side inspection against [gold-salmonberry.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salmonberry.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) passes every whole-look and close-up anatomical criterion with zero Must Fix defects and three Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 6776511,
+            "output": 85996,
+            "turns": 1
+          },
+          "at": "2026-12-26T23:38:56Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
@@ -55,6 +81,13 @@
           "output": 354298,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "ca369f128721ab27c12f6a071fb647fa1d093cc4",
+        "review": ".orchestrate/evidence/HUCKLEBERRY/WP1-review.md",
+        "checked": "54fb963ee9440c1a116e96fa66e5c1faa2b91368",
+        "at": "2026-12-26T23:38:56Z"
       }
     }
   },

@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Red huckleberry (Vaccinium parvifolium) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -24,8 +24,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 2450daa: .orchestrate/evidence/huckleberry/huckleberry-report.json, .orchestrate/evidence/HUCKLEBERRY/WP1/huckleberry-report.json, .orchestrate/evidence/HUCKLEBERRY/WP1/verification-summary.md (glTF 0 errors/0 warnings, 0 topology/normal/wind issues, 86/100/110 shoots with 82/98/109 collars, 0 unverified, 0 oldOverhangs, worstDetached 0.01953 on v0 and 0.01454 on v1 with 1 island, monotonic LODs 53091->3552->541 / 64767->4092->541 / 70560->5148->692, npm test 473/473 pass)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/HUCKLEBERRY/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -34,8 +34,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 2450daa: .orchestrate/evidence/huckleberry/huckleberry-v0.png, .orchestrate/evidence/huckleberry/huckleberry-v1.png, .orchestrate/evidence/HUCKLEBERRY/WP1/huckleberry-v0.png, .orchestrate/evidence/HUCKLEBERRY/WP1/huckleberry-v1.png, .orchestrate/evidence/HUCKLEBERRY/WP1/verification-summary.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/HUCKLEBERRY/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -44,8 +44,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 2450daa: .orchestrate/evidence/huckleberry/huckleberry-v0.png, .orchestrate/evidence/huckleberry/huckleberry-v1.png, .orchestrate/evidence/huckleberry/huckleberry-atlas.png, .orchestrate/evidence/HUCKLEBERRY/WP1/huckleberry-atlas.png, .orchestrate/evidence/HUCKLEBERRY/WP1/verification-summary.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/HUCKLEBERRY/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -54,8 +54,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit 2450daa: .orchestrate/evidence/HUCKLEBERRY/WP1/verification-summary.md (MIT sources salal/flush/patina/notch in factory/environments/grove/sources/ + shared MIT pnw-bark/pnw-forbs; isolated strictly to factory/scripts/grove/species/huckleberry.mjs; huckleberry-leaves 512x512 POT cutout = 349525 bytes / 0.333 MiB ASTC4x4; registered PNW atlas groups = 6.17 MiB total, full 21-species upper bound ~11.83 MiB << 64 MiB)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/HUCKLEBERRY/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

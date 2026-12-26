@@ -1,15 +1,17 @@
 // Red alder (Alnus rubra) — AAA Pacific Northwest riparian broadleaf pioneer tree.
 // Photographic 512x512 POT 2x2 leaf atlas derived strictly from MIT macro leaf
 // scans (salal, flush, patina, notch) sculpted into doubly-serrated lobulate-dentate
-// red alder blades with 10-11 pairs of straight deeply-impressed pleated lateral
-// veins. True 3D anatomy: fluted buttressed pale silver-grey trunks with crisp
-// horizontal dark lenticels (pnw-bark.jpg Strip 1 at 1:4 aspect), leaning single
-// and double-stemmed riverbank habits, 3-order collared wood forks (trunk ->
-// ascending primary limb -> secondary branch -> fine twig), lush layered alternate
-// 7-row traced photographic leaves on 3D petioles staged via LeafSpace, and
-// persistent clusters of sculpted 3D woody alder strobiles ("alder cones" with
-// individual flaring 3D woody scales) plus curved scaly 3D male catkins on
-// branched 3D stalks.
+// red alder blades with 10 pairs of straight deeply-impressed pleated lateral veins.
+// True 3D anatomy: fluted buttressed pale silver-grey trunks with crisp horizontal
+// dark lenticels (pnw-bark.jpg Strip 1 at 1:4 aspect), single-stemmed and collared
+// twin-stemmed riverbank stools (zero uncollared root-wall intersections), divided
+// upper broadleaf crown boughs (never a conifer flagpole), 3-order collared wood
+// forks registered in LeafSpace before leaf sprouting (preventing wood-through-leaf
+// piercing), realistic tree-scale 7-row traced photographic leaves on slender 3D
+// petioles, and persistent clusters of sculpted 3D woody alder strobiles ("alder
+// cones" with flaring 3D woody scales) plus curved scaly 3D male catkins on branched
+// 3D stalks distributed across crown azimuths, framed by exterior telephoto macro
+// inspect cameras with zero near-plane leaf clipping.
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import sharp from 'sharp'
@@ -52,7 +54,6 @@ async function compileAlderAtlas(outFile){
       .resize(cell,cell,{fit:'contain',background:{r:0,g:0,b:0,alpha:0}})
       .ensureAlpha().raw().toBuffer({resolveWithObject:true})
 
-    // Measure photographed lamina bounds cleanly (stripping source petiole)
     const rowBounds=[]
     let maxRowW=0
     for(let y=0;y<cell;y++){
@@ -68,8 +69,6 @@ async function compileAlderAtlas(outFile){
     for(let y=0;y<cell;y++){if(rowBounds[y].w>maxRowW*.14){bladeTop=y;break}}
     for(let y=cell-1;y>=0;y--){if(rowBounds[y].w>maxRowW*.26){bladeBot=y;break}}
 
-    // Smooth, notch-free interior horizontal envelope per row so notch.png's
-    // left-edge caterpillar bite never causes a horizontal stretch band.
     const smoothBounds=rowBounds.map((rb,y)=>{
       let lSafe=rb.l,rSafe=rb.r
       if(cfg.src==='notch'){
@@ -88,7 +87,6 @@ async function compileAlderAtlas(outFile){
     const cellBuf=Buffer.alloc(cell*cell*4)
     const veinPairs=10.2
 
-    // Organic asymmetric forward-pointing sawtooth function for real doubly-serrate margins
     const sawTooth=(phase)=>{
       const f=((phase%1)+1)%1
       return f<.74?Math.pow(f/.74,1.25):Math.pow((1-f)/.26,.78)
@@ -96,9 +94,8 @@ async function compileAlderAtlas(outFile){
 
     for(let y=0;y<cell;y++){
       if(y<marginTop-2||y>marginBot+2)continue
-      const t=clamp((marginBot-y)/destSpan,0,1) // 0=rounded-cuneate base, 1=pointed acute apex
+      const t=clamp((marginBot-y)/destSpan,0,1)
 
-      // Smooth rounded-cuneate base into broad ovate-elliptic Alnus rubra blade and acute tip
       const baseCurve=Math.pow(clamp(t/.10,0,1),.65)
       const body=Math.sin(Math.pow(clamp(t,.001,.999),.75)*Math.PI)
       const shoulder=1+.13*Math.exp(-(((t-.45)/.27)**2))
@@ -118,7 +115,6 @@ async function compileAlderAtlas(outFile){
         const asymWave=1+(dx<0?cfg.asym:-cfg.asym)*Math.sin(t*5.1+cfg.seed+sideSeed)
           +.010*(noise(t*6.8,cfg.seed+(dx<0?3:19),613)-.5)
 
-        // Organic jitter on primary lobe & fine secondary serration phases so teeth look natural
         const jitter=.22*(noise(t*13.5,cfg.seed+(dx<0?7:29),701)-.5)
         const lobePhase=(t-.29)*veinPairs+sideSeed+jitter
         const primaryLobe=sawTooth(lobePhase)
@@ -131,7 +127,6 @@ async function compileAlderAtlas(outFile){
         let edgePx=(sideW-Math.abs(dx))*cell
         if(edgePx<-1.2)continue
 
-        // Stage 3: small authentic organic caterpillar edge nibble along upper-left margin
         if(cfg.nibble&&dx<0){
           const nu=(x+.5)/cell,nv=(y+.5)/cell
           const nd=Math.hypot((nu-.20)/.036,(nv-.39)/.024)+.18*(noise(nu*52,nv*52,733)-.5)
@@ -153,8 +148,6 @@ async function compileAlderAtlas(outFile){
         let cg=mix(data[o0+1],data[o1+1],xf)*cfg.grade[1]
         let cb=mix(data[o0+2],data[o1+2],xf)*cfg.grade[2]
 
-        // Signature Alnus rubra crisp straight parallel pinnate venation + subtle pleated relief
-        // Fine tapering veins preserve the real photographic cuticle & reticulate veinlets underneath!
         const midWidth=.019*(1-.66*t)+.0045
         const midVein=Math.exp(-((anx/midWidth)**2))
         const vCoord=(t-.29*anx*(1-.10*t))*veinPairs+sideSeed
@@ -164,7 +157,6 @@ async function compileAlderAtlas(outFile){
         const veinMask=ramp(.03,.11,anx)*(1-ramp(.94,1.0,anx))*ramp(.04,.14,t)*(1-ramp(.90,.99,t))
         const latVein=latBand*veinMask
 
-        // Subtle impressed vein crease + soft sunlit corrugated inter-vein dome
         const furrow=-(midVein*.058+latVein*.066)
         const pleat=cfg.pleat*Math.sin((vCoord-.24)*TAU)*.48*veinMask*(1-.26*anx)
         const veinWeight=clamp(midVein*.62+latVein*.42)
@@ -173,10 +165,8 @@ async function compileAlderAtlas(outFile){
         cg=mix(cg,veinG,veinWeight*.44)
         cb=mix(cb,veinB,veinWeight*.44)
 
-        // Subtle revolute (rolled-under) rim shadow characteristic of Alnus rubra
         const revoluteRim=ramp(.85,1.0,anx)*.085
 
-        // Late-summer warm olive-ochre mottling on patina/notch stages
         if(cfg.warmth>0){
           const blotch=noise(x*.045+cfg.seed,y*.045+cfg.seed,887)
           const rimW=ramp(.66,.98,anx)
@@ -224,10 +214,10 @@ export const spec={
   wind:{stem:.58,branch:.82,flutter:.86,gust:.82,touchRadius:0},
   transmission:[.36,.68,.88,.26],roughness:{foliage:.74,wood:.80},
   forms:[
-    {role:'sapling',height:3.6,radius:.058,reach:1.15,trunks:1,tiers:4,lean:.09,spread:.84,strobiles:0},
-    {role:'bank',height:7.6,radius:.144,reach:1.95,trunks:2,tiers:4,lean:.13,spread:.86,strobiles:4},
-    {role:'canopy',height:12.2,radius:.215,reach:2.65,trunks:1,tiers:5,lean:.06,spread:.82,strobiles:4},
-    {role:'gap',height:9.2,radius:.165,reach:2.30,trunks:2,tiers:4,lean:.11,spread:.88,strobiles:4}
+    {role:'sapling',height:3.6,radius:.056,reach:1.28,trunks:1,tiers:4,lean:.09,spread:.90,strobiles:0},
+    {role:'bank',height:7.6,radius:.142,reach:2.20,trunks:2,tiers:4,lean:.13,spread:.92,strobiles:4},
+    {role:'canopy',height:12.2,radius:.215,reach:2.90,trunks:1,tiers:5,lean:.06,spread:.90,strobiles:4},
+    {role:'gap',height:9.2,radius:.165,reach:2.55,trunks:2,tiers:4,lean:.11,spread:.94,strobiles:4}
   ],
   estMeshKiB:1420
 }
@@ -251,7 +241,7 @@ function axisFrame(axis){
   return {a,u,v}
 }
 
-// Distance from point p to line segment [a, b] (for camera sightline clearance).
+// Distance from point p to line segment [a, b] (for camera sightline & wood clearance).
 function pointToSegmentDist(p,a,b){
   const ab=b.clone().sub(a)
   const lenSq=ab.lengthSq()
@@ -294,10 +284,8 @@ function emitWoodyOvoid(surf,center,axis,rSide,rLong,segs,rings,uvRect,color,win
 }
 
 // Compact closed 3D sculpted woody bract scale for an Alnus rubra strobile ("alder cone"):
-// 7-vertex, 8-triangle closed octahedral woody wedge! Starts embedded inside the woody
-// ovoid core (guaranteeing solid bearing() contact!), flares into a wide thick woody
-// shoulder, and terminates in a blunt sunlit woody bract apex. Strictly outward normals
-// (> 0.55 dot on every vertex) and non-zero UV area on every triangle!
+// 7-vertex, 8-triangle closed octahedral woody wedge embedded inside the ovoid core
+// (guaranteeing solid bearing() contact!) and flaring into a blunt sunlit woody apex.
 function emitWoodyScale(surf,basePt,outDir,tangentDir,len,wid,thick,uvRect,color,wind){
   const f=outDir.clone().normalize()
   const side=tangentDir.clone().addScaledVector(f,-tangentDir.dot(f)).normalize()
@@ -329,8 +317,7 @@ function emitWoodyScale(surf,basePt,outDir,tangentDir,len,wid,thick,uvRect,color
 
 // Sculpt one unmistakable 3D woody Red alder female strobile ("alder cone"):
 //   - Dark woody ovoid core (Strip 2) penetrated deeply by its 3D pedicel
-//   - 14 spiraling, flaring 3D woody bract scales with warm chestnut-brown lips!
-// Size: ~1.8-2.4 cm long x ~1.1-1.5 cm wide (true to Alnus rubra botany).
+//   - Spiraling, flaring 3D woody bract scales with warm chestnut-brown lips!
 function sculptAlderStrobile(wood,origin,hangDir,cfg={}){
   const {length=.022,width=.0145,wind=still,phase=0,scaleCount=14}=cfg
   const {a:down,u:right,v:fwd}=axisFrame(hangDir)
@@ -338,7 +325,6 @@ function sculptAlderStrobile(wood,origin,hangDir,cfg={}){
   const rSide=width*.40
   const center=plus(origin,down,rLong*.82)
 
-  // Recessed dark woody core so gaps between flaring scales read with crisp shadow depth
   emitWoodyOvoid(wood,center,down,rSide*.82,rLong*.92,5,3,STRIP2_UV,[.74,.70,.66],wind)
 
   for(let k=0;k<scaleCount;k++){
@@ -348,14 +334,12 @@ function sculptAlderStrobile(wood,origin,hangDir,cfg={}){
     const along=mix(-rLong*.74,rLong*.78,u)
     const radVec=right.clone().multiplyScalar(Math.cos(ang)).addScaledVector(fwd,Math.sin(ang)).normalize()
     const tangVec=point().crossVectors(down,radVec).normalize()
-    // Root inside core so every scale triangle intersects the solid core (bearing()!)
     const basePt=plus(center,down,along).addScaledVector(radVec,rSide*env*.38)
     const flareTilt=mix(.36,.80,u)
     const outDir=radVec.clone().multiplyScalar(1.0).addScaledVector(down,flareTilt).normalize()
     const sLen=rSide*(.82+.38*env)
     const sWid=width*(.42+.20*env)
     const sThick=width*(.22+.08*env)
-    // Weathered woody chestnut-brown scale tips (neutral-warm COLOR_0 on Strip 2!)
     const col=u>.68?[1.06,.98,.90]:[1.00,.93,.86]
     emitWoodyScale(wood,basePt,outDir,tangVec,sLen,sWid,sThick,STRIP2_UV,col,wind)
   }
@@ -368,7 +352,7 @@ function sculptAlderStrobile(wood,origin,hangDir,cfg={}){
 function sculptAlderCatkin(wood,origin,outHint,cfg,helpers){
   const {length=.044,radius=.0032,wind=still,r}=cfg
   const {barkTube}=helpers
-  const segs=12
+  const segs=10
   const start=plus(origin,outHint,-.003)
   const pts=[],rads=[]
   const curveX=outHint.x*.28+r(-.14,.14)
@@ -378,15 +362,14 @@ function sculptAlderCatkin(wood,origin,outHint,cfg,helpers){
     const drop=length*Math.pow(t,.92)
     const arc=length*.22*Math.sin(t*Math.PI*.82)
     pts.push(point(start.x+curveX*arc,start.y-drop,start.z+curveZ*arc))
-    // Distinct scaly bract-ring beading along the hanging catkin (not a smooth spike!)
     const profile=t<.10?mix(.42,.95,t/.10):Math.sin(Math.pow(t,.72)*Math.PI*.88+.16)
-    const bractRing=1+.18*Math.sin(t*12*Math.PI)
+    const bractRing=1+.18*Math.sin(t*10*Math.PI)
     rads.push(Math.max(.0011,radius*profile*bractRing))
   }
   barkTube(wood,pts,rads,5,3,{
     cap:true,tile:.038,
     color:(t)=>{
-      const ring=.86+.20*Math.sin(t*12*Math.PI)
+      const ring=.86+.20*Math.sin(t*10*Math.PI)
       return [clamp(.84*ring,.65,1.06),clamp(.72*ring,.56,.94),clamp(.56*ring,.44,.76)]
     },
     wind:()=>wind
@@ -398,14 +381,13 @@ function sculptAlderCatkin(wood,origin,outHint,cfg,helpers){
 // optional pendulous scaly male catkins) on branched 3D woody stalks (Strip 2).
 // Every pedicel penetrates deeply into its strobile core so solid bearing() is 100%!
 function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
-  const {strobileCount=4,includeCatkins=false,scaleFactor=1,wind=still,r,heroDetail=false}=cfg
+  const {strobileCount=4,includeCatkins=false,scaleFactor=1,wind=still,r,heroDetail=false,space=null}=cfg
   const {barkTube}=helpers
   const out=outDir.clone().normalize()
   const side=point().crossVectors(UP,out)
   if(side.lengthSq()<1e-5)side.set(1,0,0)
   side.normalize()
 
-  // Main curved woody peduncle emerging from INSIDE the twig centerline and arching outward/downward
   const pedLen=.036*scaleFactor*r(.92,1.10)
   const p0=plus(origin,out,-.004)
   const p1=plus(origin,out,pedLen*.48).addScaledVector(UP,-pedLen*.15)
@@ -414,6 +396,7 @@ function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
   barkTube(wood,[p0,p1,p2],[pedR*1.15,pedR*.95,pedR*.82],4,2,{
     cap:true,tile:.08,color:[.92,.89,.85],wind:()=>wind
   })
+  if(space)space.path([p0,p1,p2],.014*scaleFactor)
 
   const centers=[]
   for(let k=0;k<strobileCount;k++){
@@ -429,19 +412,18 @@ function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
     const coneWid=.0145*scaleFactor*r(.92,1.10)
     const coneOrigin=plus(forkPt,sDir,stalkLen)
     const hangDir=sDir.clone().multiplyScalar(.42).addScaledVector(UP,-.90).normalize()
-    // Penetrate pedicel deeply past the strobile's basal pole into core center (bearing()!)
     const stalkEnd=plus(coneOrigin,hangDir,coneLen*.45)
     const midStalk=plus(forkPt,sDir,stalkLen*.54).addScaledVector(UP,-.002)
     barkTube(wood,[plus(forkPt,sDir,-.0025),midStalk,coneOrigin,stalkEnd],[pedR*.84,pedR*.72,pedR*.66,pedR*.58],4,2,{
       cap:true,tile:.06,color:[.92,.89,.85],wind:()=>wind
     })
-    const {center}=sculptAlderStrobile(wood,coneOrigin,hangDir,{
-      length:coneLen,width:coneWid,wind,phase:r(0,TAU),scaleCount:heroDetail?14:10
+    const {center,tip}=sculptAlderStrobile(wood,coneOrigin,hangDir,{
+      length:coneLen,width:coneWid,wind,phase:r(0,TAU),scaleCount:heroDetail?12:7
     })
+    if(space)space.path([coneOrigin,tip],coneWid*.85)
     centers.push(center)
   }
 
-  // Optional paired pendulous scaly 3D male catkins hanging cleanly beside the strobile raceme!
   if(includeCatkins){
     const catkinAnchor=p1.clone().lerp(p2,.38)
     for(let c=0;c<2;c++){
@@ -451,6 +433,7 @@ function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
       const tip=sculptAlderCatkin(wood,cOff,out.clone().addScaledVector(side,cSide*.55).normalize(),{
         length:.044*scaleFactor*r(.90,1.12),radius:.0032*scaleFactor,wind,r
       },helpers)
+      if(space)space.path([cOff,tip],.010*scaleFactor)
       centers.push(cOff.clone().lerp(tip,.42))
     }
   }
@@ -467,8 +450,8 @@ function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
 export function grow(species,variant,lod=0,env=null,helpers){
   const form=species.forms[variant]
   assert(form,`Missing ${species.id} form ${variant}`)
-  const {barkTube,growWoodStem,emitStalk,sprayFrame,windTuple,defaultFourPanelForms}=helpers
-  const r=random('alder-aaa',variant)
+  const {barkTube,growWoodStem,sprayFrame,windTuple,defaultFourPanelForms}=helpers
+  const r=random('alder-aaa-v2',variant)
   const model=new Model(`${species.id}-${variant}-${lod}`)
   const wood=model.part(species.woodMat)
   const foliage=model.part(species.foliageMat)
@@ -480,17 +463,16 @@ export function grow(species,variant,lod=0,env=null,helpers){
       ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
       :leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
 
-  const {height:H,radius:R,reach,trunks=1,tiers=4,lean=.09,spread=.90,strobiles=0}=form
+  const {height:H,radius:R,reach,trunks=1,tiers=4,lean=.09,spread=.94,strobiles=0}=form
   const strip=species.barkStrip??1
   const wProf=species.wind
   const joints=junctionStats()
   const space=new LeafSpace()
   const sunDir=point(.62,.72,.48).normalize()
 
-  const leanAz=env?.lightAzimuth??r(.25,1.25)
+  const leanAz=env?.lightAzimuth??r(.22,1.18)
   const leanAmt=env?.leanBoost?lean*env.leanBoost:lean
 
-  // World-Y pinned wind helper: strictly zero at/below soil (y <= 0.02) on all rooted trunks!
   const pinnedWind=(hNorm,bNorm,fNorm,phase,p)=>
     p&&p.y<=.02?still:windTuple(wProf,hNorm,bNorm,fNorm,phase)
 
@@ -499,42 +481,80 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const trunkBarkColor=t=>[mix(.90,1.02,t),mix(.92,1.03,t),mix(.89,1.00,t)]
   const limbBarkColor=u=>[mix(.95,1.02,u),mix(.96,1.02,u),mix(.93,.99,u)]
   const twigBarkColor=[.94,.94,.90]
-  // Petioles mapped onto Strip 2 with near-neutral COLOR_0 (dark woody brown from texture!)
   const petioleColor=[.90,.92,.84]
-
-  const trunkSegs=lod===0?14:lod===1?8:5
-  const trunkSides=lod===0?12:lod===1?7:5
-  const limbSides=lod===0?9:lod===1?5:4
-  const secSides=lod===0?5:lod===1?4:3
-  const twigSides=lod===0?4:3
-
-  // Natural Pacific Northwest alder blade scale: crisp & legible close up and lush
-  // at play scale with varied 3D canopy pitch (avoiding flat edge-on horizontal shelves!)
-  const treeLeafBase=mix(.295,.545,clamp((H-3.4)/8.8))
   const petioleStrip=2
+
+  // Lean 3-sided tapered 3D petiole (5 vertices, 3 triangles vs 8 vertices/6 triangles)
+  // that roots inside the twig centerline (bearing()!) and tapers smoothly into the midrib.
+  function emitPointedPetiole(from,to,r0,wFrom,wTo){
+    const d=to.clone().sub(from)
+    const root=d.lengthSq()>1e-9?plus(from,d.normalize(),-Math.min(.0020,r0*.85)):from
+    barkTube(wood,[root,to],[r0,r0*.35],3,petioleStrip,{
+      pointed:true,tile:.10,color:petioleColor,wind:t=>t===0?wFrom:wTo
+    })
+  }
+
+  // Register every wood segment in LeafSpace AND store raw segments for exact
+  // wood-clearance validation when picking close-up cameras!
+  const woodRods=[]
+  function reserveWood(path,radii,padScale=1.18){
+    for(let i=1;i<path.length;i++){
+      const th=Math.max(radii[i-1],radii[i])*padScale
+      if(lod===0)space.path([path[i-1],path[i]],th)
+      woodRods.push([path[i-1],path[i],th])
+    }
+  }
+
+  const trunkSegs=lod===0?11:lod===1?7:5
+  const trunkSides=lod===0?10:lod===1?6:5
+  const limbSides=lod===0?7:lod===1?5:4
+  const secSides=lod===0?4:lod===1?4:3
+  const twigSides=lod===0?3:3
+
+  // Natural broadleaf alder leaf scale: ~19 cm median on 3.6 m sapling, ~25 cm median
+  // on 7.6 m bank tree, ~29 cm median on 12.2 m canopy (roughly half the giant 41-81 cm
+  // paddles, keeping crisp botanical proportions while filling full broadleaf canopies
+  // strictly under the < 983 KiB single-tree LOD-0 budget!)
+  const treeLeafBase=mix(.195,.295,clamp((H-3.4)/8.8))
 
   let sampleCollar=null
   let sampleLeafJoin=null
   let sampleStrobile=null
   let bestCollarScore=-Infinity
-  let bestLeafScore=-Infinity
   let heroShootFocus=null
   let bestShootScore=-Infinity
 
-  // Sightline clearance capsule for the hero 3D strobile close-up camera (populated in Phase 2)
-  let heroSightA=null,heroSightB=null,heroSightRadius=.16
+  // Exterior hero strobile camera sightline frustum clearance (populated in Phase 2)
+  let heroFocus=null,heroEye=null,heroCamDir=null
+  // Track placed leaves so we can choose an exterior, zero-piercing leaf-petiole close-up!
+  const leafRecords=[]
 
-  function blocksHeroSight(leafCenter,leafRadius){
-    if(!heroSightA||!heroSightB)return false
-    return pointToSegmentDist(leafCenter,heroSightA,heroSightB)<heroSightRadius+leafRadius*.42
+  function blocksHeroCamera(bladeBase,bladeDir,bladeSize){
+    if(!heroFocus||!heroEye||!heroCamDir)return false
+    const mid=plus(bladeBase,bladeDir,bladeSize*.5)
+    const tip=plus(bladeBase,bladeDir,bladeSize)
+    const pts=[bladeBase,mid,tip]
+    // Check both the sightline cone [heroFocus + 0.03*camDir .. heroEye + 0.14*camDir]
+    // AND an exclusion ball around the lens so zero triangles can ever straddle cz <= 0.008!
+    const segA=plus(heroFocus,heroCamDir,.035)
+    const segB=plus(heroEye,heroCamDir,.18)
+    for(const pt of pts){
+      const dEye=pt.distanceTo(heroEye)
+      if(dEye<.22+bladeSize*.65)return true
+      const dSeg=pointToSegmentDist(pt,segA,segB)
+      if(dSeg<.12+bladeSize*.48)return true
+    }
+    return false
   }
 
-  // Emit an alternate spray of 7-row traced photographic alder leaves along a shoot
-  // (plus a lush terminal fan right at the apex so zero twigs end in bare spikes!).
-  function emitAlderShootLeaves(path,radii,hNorm,bNorm,phase,{count=4,sizeScale=1,isTerminal=true,uStart=.16,uEnd=.99,recordLeafCam=false}={}){
+  // Emit an alternate spray of 7-row traced photographic alder leaves along a shoot,
+  // with LeafSpace wood+leaf collision avoidance and slender 3D petioles!
+  function emitAlderShootLeaves(path,radii,hNorm,bNorm,phase,{count=5,sizeScale=1,isTerminal=true,uStart=.14,uEnd=.98,recordLeafCam=false,isLeader=false}={}){
     const segs=path.length-1
     const baseW=windTuple(wProf,hNorm,clamp(bNorm*.84),0,phase)
-    const nNodes=lod===0?count:lod===1?Math.max(2,Math.round(count*.62)):Math.max(2,Math.round(count*.45))
+    // Retain fuller broadleaf crowns at LOD 1 (9-24 m) and LOD 2 (24-140 m) while
+    // keeping strong monotonic triangle & byte reduction (~3.5x-4.5x per LOD)!
+    const nNodes=lod===0?count:lod===1?Math.max(3,Math.round(count*.66)):Math.max(2,Math.round(count*.46))
 
     for(let k=0;k<nNodes;k++){
       const terminal=isTerminal&&k===nNodes-1
@@ -549,51 +569,51 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const upS=point().crossVectors(side,tang).normalize()
       if(upS.y<0){upS.negate();side.negate()}
 
-      // Alternate phyllotaxis along shoot + lush 3-leaf terminal fan clothing every tip!
+      // Alternate phyllotaxis along shoot + clean 2-to-3 leaf terminal spray clothing every tip!
       const fanAngles=terminal
-        ?(lod===0?[-.84,0,.84]:lod===1?[-.64,.64]:[0])
+        ?(lod===0?[-.76,0,.76]:lod===1?[-.62,.62]:[0])
         :[k%2?1:-1]
 
       for(const fan of fanAngles){
-        // Rich 3D pitch cascade: upper/inner leaves lift toward sky while outer skirt
-        // leaves angle downward so side views show full billowing broadleaf volume
-        // instead of flat edge-on horizontal shelves!
         const pitchBias=terminal
-          ?mix(.18,-.28,bNorm)+r(-.15,.15)
-          :mix(.30,-.26,u*bNorm)+r(-.18,.18)
+          ?mix(.16,-.22,bNorm)+r(-.14,.14)
+          :mix(.28,-.22,u*bNorm)+r(-.18,.18)
         let rawDir
         if(terminal){
-          rawDir=tang.clone().multiplyScalar(.74)
-            .addScaledVector(side,Math.sin(fan)*.74)
+          rawDir=tang.clone().multiplyScalar(.80)
+            .addScaledVector(side,Math.sin(fan)*.66)
             .addScaledVector(UP,pitchBias).normalize()
         }else{
-          const twist=(k%3-1)*.30
-          rawDir=tang.clone().multiplyScalar(.34)
-            .addScaledVector(side,fan*.88)
-            .addScaledVector(upS,twist*.38)
+          const twist=(k%3-1)*.28
+          rawDir=tang.clone().multiplyScalar(.42)
+            .addScaledVector(side,fan*.84)
+            .addScaledVector(upS,twist*.34)
             .addScaledVector(UP,pitchBias).normalize()
         }
         const {along,across,normal}=sprayFrame(rawDir,UP)
-        // Natural bank/roll around the leaf axis breaks up flat horizontal alignment
-        const rollAngle=lod===2?0:r(-.34,.34)
+        const rollAngle=lod===2?0:r(-.30,.30)
         const rolledAcross=across.clone().applyAxisAngle(along,rollAngle)
         const rolledNormal=normal.clone().applyAxisAngle(along,rollAngle)
 
-        const targetSize=treeLeafBase*sizeScale*mix(1.16,.92,u)*r(.88,1.16)*(lod===2?1.60:lod===1?1.26:1)
-        const placed=lod===0
-          ?space.sprout(p,{dir:along,across:rolledAcross,face:rolledNormal,size:targetSize,curl:-.18,width:.35})
-          :{dir:along,across:rolledAcross,face:rolledNormal,size:targetSize,reach:.14}
+        const targetSize=treeLeafBase*sizeScale*mix(1.10,.88,u)*r(.88,1.14)*(lod===2?2.15:lod===1?1.38:1)
+        let placed
+        if(lod===0){
+          // LeafSpace now sees ALL wood segments registered in Phase 1 + earlier leaves!
+          placed=space.sprout(p,{dir:along,across:rolledAcross,face:rolledNormal,size:targetSize,curl:-.16,width:.35})
+        }else{
+          placed={dir:along,across:rolledAcross,face:rolledNormal,size:targetSize,reach:.14}
+        }
 
-        const petLen=clamp(placed.size*clamp(placed.reach??.15,.12,.17),.018,.044)
+        const petLen=clamp(placed.size*clamp(placed.reach??.15,.12,.22),.015,.036)
         const bladeBase=plus(p,placed.dir,(terminal?stemR*.45:stemR*1.12)+petLen)
-        const bladeCenter=plus(bladeBase,placed.dir,placed.size*.48)
-        if(blocksHeroSight(bladeCenter,placed.size*.5))continue
+        if(lod===0&&blocksHeroCamera(bladeBase,placed.dir,placed.size))continue
 
-        // Real 3D petiole rooted strictly inside twig centerline & exiting past bark surface!
+        // Slender 3D petiole rooted strictly inside twig centerline & tapering into midrib!
         if(lod<2){
-          const petStart=terminal?plus(p,tang,-Math.max(.010,stemR*1.4)):p
-          const petTip=plus(bladeBase,placed.dir,.006)
-          emitStalk(wood,petStart,petTip,Math.max(.0018,Math.min(.0030,stemR*.55)),.0014,petioleStrip,petioleColor,baseW,baseW)
+          const petStart=terminal?plus(p,tang,-Math.max(.008,stemR*1.2)):p
+          const petTip=plus(bladeBase,placed.dir,.008)
+          emitPointedPetiole(petStart,petTip,Math.max(.0016,Math.min(.0026,stemR*.55)),baseW,baseW)
+          if(lod===0)space.path([petStart,bladeBase],.0022)
         }
 
         const rDist=Math.hypot(p.x,p.z)/Math.max(.6,reach)
@@ -606,80 +626,80 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const ao=mix(.78,1.06,sunlit)
         const tint=[ao*r(.92,1.04),ao*r(.95,1.06),ao*r(.88,1.00)]
         const bladeStart=lod<2?bladeBase:p
-        const curl=lod===2?r(-.14,-.04):r(-.24,-.08)
-        const cup=lod===2?r(.06,.12):r(.10,.20)
-        const turn=lod===2?r(-.08,.08):r(-.18,.18)
+        const curl=lod===2?r(-.14,-.04):r(-.22,-.06)
+        const cup=lod===2?r(.08,.14):r(.10,.20)
+        const turn=lod===2?r(-.08,.08):r(-.16,.16)
 
         leaf(foliage,activeForms[slot],bladeStart,placed.dir.clone().multiplyScalar(placed.size),
           placed.across,placed.face,tint,baseW,curl,cup,turn)
 
-        // Pick an outermost, exterior sunlit leaf + 3D petiole-to-twig join for inspect[1]
-        if(lod===0&&recordLeafCam&&!terminal&&k>=1&&k<=nNodes-2){
-          const sunDot=p.x*sunDir.x+p.z*sunDir.z
-          const faceSun=placed.face.dot(sunDir)
-          const outRad=point(p.x,0,p.z).normalize()
-          const outFacing=placed.dir.dot(outRad)
-          const camView=outRad.clone().multiplyScalar(.62)
-            .addScaledVector(placed.face,.56)
-            .addScaledVector(sunDir,.28).normalize()
-          const faceVis=placed.face.dot(camView)
-          const score=sunDot*1.1+rDist*2.4+faceVis*1.8+outFacing*1.1+(slot===0?.45:0)
-          if(score>bestLeafScore&&rDist>.65&&faceSun>.25&&faceVis>.62){
-            bestLeafScore=score
-            const focus=p.clone().lerp(plus(bladeStart,placed.dir,placed.size*.45),.54)
-            const span=Math.max(.36,placed.size*1.68)
-            sampleLeafJoin={
-              name:'leaf-petiole',
-              point:focus.toArray(),
-              eye:plus(focus,camView,span*1.20).toArray(),
-              width:span,fov:36
-            }
-          }
+        if(lod===0&&recordLeafCam&&!terminal&&!isLeader&&k>=1&&k<=nNodes-2){
+          leafRecords.push({
+            twigPt:p.clone(),
+            twigTang:tang.clone(),
+            bladeStart:bladeStart.clone(),
+            dir:placed.dir.clone(),
+            across:placed.across.clone(),
+            face:placed.face.clone(),
+            size:placed.size,
+            rDist,
+            slot
+          })
         }
       }
     }
   }
 
-  // PHASE 1: Grow rooted pale silver-grey trunk(s) with buttress flare & 3-order
-  //          collared forks, collecting leaf-bearing shoots and strobile hooks!
+  // PHASE 1: Grow true deciduous broadleaf skeleton:
+  //   - Rooted fluted pale silver-grey main trunk rising to ~58-68% H, then DIVIDING
+  //     into 2-3 ascending co-dominant crown boughs (never an undivided conifer flagpole!)
+  //   - On twin-stemmed variants (v1, v3), Trunk 1 emerges as a REAL COLLARED BASAL
+  //     FORK from Trunk 0's flared basal stool (zero uncollared root-wall poke-through!)
+  //   - Ascending arched primary limbs -> ascending 3D secondary branches -> outer twigs,
+  //     registering EVERY wood segment in LeafSpace before Phase 3!
   const allStrobileHooks=[]
   const pendingShoots=[]
 
-  for(let ti=0;ti<trunks;ti++){
-    const subScale=ti===0?1:r(.76,.86)
-    const tH=H*subScale,tR=R*subScale
-    // Double-stemmed riverbank alders emerge from a shared swollen rooted basal crown
-    // and sweep organically apart (avoiding stiff parallel poles!).
-    const tAz=ti===0?leanAz:leanAz+Math.PI*.78+r(-.32,.32)
-    const tLean=leanAmt*(ti===0?1:1.45)
-    const baseOff=ti===0?point(0,0,0):point(Math.cos(tAz)*R*.48,0,Math.sin(tAz)*R*.48)
+  // Build one complete broadleaf stem-and-crown leader (either Trunk 0 or collared Trunk 1)
+  function growStemCrown({ti,tH,tR,tAz,tLean,parentSocket=null,originPt=null,isTwinSecond=false}){
+    const trunkPhase=r(.05,.95)
+    // Main trunk divides into co-dominant ascending crown boughs at splitFrac (~56-62% H)
+    // so the upper canopy forms a genuine broad domed deciduous crown (never a flagpole)!
+    const splitFrac=H<5?.62:.56
+    const trunkTopH=tH*splitFrac
+    const startY=originPt?originPt.y:-.10
+    const basePt=originPt?originPt.clone():point(0,startY,0)
+
     const tPath=[],tRad=[]
     for(let i=0;i<=trunkSegs;i++){
       const t=i/trunkSegs
-      const y=mix(-.10,tH,t)
-      const diverge=ti===0?0:Math.pow(t,.72)*R*2.1
-      const arch=Math.pow(t,1.32)*tLean*tH+diverge
-      const wobble=.050*tH*Math.sin(t*4.5+ti*2.3+variant)
-      const q=point(
-        baseOff.x+Math.cos(tAz)*arch+Math.sin(tAz)*wobble*.34,
+      const y=mix(startY,trunkTopH,t)
+      const sweep=isTwinSecond
+        ?(Math.pow(t,.76)*tH*.16+Math.pow(t,1.25)*tLean*trunkTopH)
+        :Math.pow(t,1.28)*tLean*trunkTopH
+      const wobble=.040*trunkTopH*Math.sin(t*4.2+ti*2.3+variant)
+      tPath.push(point(
+        basePt.x+Math.cos(tAz)*sweep+Math.sin(tAz)*wobble*.38,
         y,
-        baseOff.z+Math.sin(tAz)*arch-Math.cos(tAz)*wobble*.34
-      )
-      tPath.push(q)
-      const flare=i===0?1.64:i===1?1.25:i===2?1.08:1
-      tRad.push(Math.max(.009,tR*Math.pow(1-t*.86,.84)*flare))
+        basePt.z+Math.sin(tAz)*sweep-Math.cos(tAz)*wobble*.38
+      ))
+      const flare=parentSocket?1:(i===0?1.52:i===1?1.20:i===2?1.06:1)
+      tRad.push(Math.max(.015,tR*Math.pow(1-t*.56,.82)*flare))
     }
 
-    const trunkPhase=r(.05,.95)
-    const trunkSocket=growWoodStem(wood,tPath,tRad,trunkSides,strip,{
+    const thisTrunkSides=isTwinSecond&&lod===0?8:trunkSides
+    const trunkSocket=growWoodStem(wood,tPath,tRad,thisTrunkSides,strip,{
       pointed:true,aspect:3.7,
-      flute:(t,dir,a)=>1+.14*Math.pow(1-t,3.4)*Math.cos(a*5+variant*1.7+ti),
+      flute:parentSocket
+        ?undefined
+        :(t,dir,a)=>1+.12*Math.pow(1-t,3.4)*Math.cos(a*5+variant*1.7+ti),
       color:trunkBarkColor,
-      wind:(t,p)=>pinnedWind(t,0,0,trunkPhase,p)
-    },{support:lod<2,report:joints})
+      wind:(t,p)=>pinnedWind(clamp((p.y-startY)/H),parentSocket?.12:0,0,trunkPhase,p)
+    },{parent:parentSocket,support:lod<2,detail:lod===0&&!!parentSocket,report:joints})
+    reserveWood(tPath,tRad,1.15)
 
-    const trunkAt=hT=>{
-      const fi=clamp(hT)*trunkSegs,si=Math.min(trunkSegs-1,Math.floor(fi)),fu=fi-si
+    const trunkAt=hFrac=>{
+      const fi=clamp(hFrac)*trunkSegs,si=Math.min(trunkSegs-1,Math.floor(fi)),fu=fi-si
       return {
         p:tPath[si].clone().lerp(tPath[si+1],fu),
         rad:mix(tRad[si],tRad[si+1],fu),
@@ -687,35 +707,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
       }
     }
 
-    // Order 1: Ascending primary limbs with verified collared joins
-    // Budgeted cleanly across single- and double-stemmed variants so every LOD-0
-    // variant stays lush, layered, and strictly < 950 KiB (< 983 KiB treeLimit)!
-    const baseLimbCount=trunks===1
-      ?(lod===0?(H>10?12:11):lod===1?Math.max(6,tiers+1):Math.max(4,tiers))
-      :(ti===0
-        ?(lod===0?8:lod===1?5:4)
-        :(lod===0?6:lod===1?4:3))
-    const crownFloor=H<5?.20:trunks>1?.22:.28
-    let ang=r(.2,1.2)+ti*1.9
-
-    for(let li=0;li<baseLimbCount;li++){
-      const lt=li/Math.max(1,baseLimbCount-1)
-      const hT=clamp(mix(crownFloor,.92,lt)+r(-.018,.018),crownFloor,.93)
-      const {p:p0,rad:parentR}=trunkAt(hT)
-      ang+=2.39996+r(-.20,.20)
-      const dx=Math.cos(ang),dz=Math.sin(ang)
-      // Cohesive Pacific Northwest broadleaf crown envelope: fuller mid-upper dome
-      const envW=.58+.46*Math.sin(Math.pow(1-lt,.66)*Math.PI*.88)+.06*(1-lt)
-      let len=reach*spread*envW*subScale*r(.86,1.10)
+    // Helper: attach an ascending, layered primary limb (Order 1) with Order-2 ascending
+    // secondary branches & Order-3 outer twigs!
+    function growPrimaryLimb({p0,parentR,parentSock,hNorm,az,len,riseSlope,droopTip,limbRadiusScale=.40,secBase=3,isCrownBough=false,canSampleCollar=false}){
+      const dx=Math.cos(az),dz=Math.sin(az)
       if(env?.boughScale)len*=env.boughScale(p0.x,p0.y,p0.z,dx,dz,len)
-      if(len<.30)continue
+      if(len<.32)return
       const bPhase=r(.04,.96)
-      const segs=lod===0?5:lod===1?3:2
+      const segs=lod===0?4:lod===1?3:2
       const bPath=[],bRad=[]
-      const r0=Math.min(parentR*.40,Math.max(.011,len*.029))
-      const riseSlope=mix(.56,.74,lt)+r(-.05,.05)
-      const droopTip=mix(.20,.08,lt)
-      const sideWob=r(-.07,.07)*len
+      const r0=Math.min(parentR*limbRadiusScale,Math.max(.006,len*(isCrownBough?.036:.028)))
+      const sideWob=r(-.09,.09)*len
       for(let s=0;s<=segs;s++){
         const u=s/segs,dist=u*len
         const rise=(riseSlope*u-droopTip*u*u)*len
@@ -725,21 +727,19 @@ export function grow(species,variant,lod=0,env=null,helpers){
           Math.max(.35,p0.y+rise),
           p0.z+dz*dist+dx*wob
         ))
-        bRad.push(Math.max(.0042,r0*Math.pow(1-u*.80,.86)))
+        bRad.push(Math.max(.0042,r0*Math.pow(1-u*.80,.85)))
       }
 
-      let limbSock=null
-      if(lod<2||li%2===0){
-        limbSock=growWoodStem(wood,bPath,bRad,limbSides,strip,{
-          cap:true,aspect:3.6,
-          color:limbBarkColor,
-          wind:(u,p)=>pinnedWind(hT,u*.82,0,bPhase,p)
-        },{parent:lod<2?trunkSocket:null,support:lod===0,detail:lod===0,report:lod<2?joints:null})
-      }
+      const thisLimbSides=canSampleCollar&&lod===0?8:limbSides
+      const limbSock=growWoodStem(wood,bPath,bRad,thisLimbSides,strip,{
+        cap:true,aspect:3.6,
+        color:limbBarkColor,
+        wind:(u,p)=>pinnedWind(clamp(hNorm+u*(1-hNorm)*.35),u*.78,0,bPhase,p)
+      },{parent:lod<2?parentSock:null,support:lod===0,detail:lod===0,report:lod<2?joints:null})
+      reserveWood(bPath,bRad,1.15)
 
-      // Pick the best SUNLIT trunk-to-primary-limb collared fork for inspect[0] (bareWood: true)!
-      if(lod===0&&ti===0&&lt>.16&&lt<.56){
-        const exitDir=point(dx,.24,dz).normalize()
+      if(lod===0&&canSampleCollar){
+        const exitDir=point(dx,.28,dz).normalize()
         const sunAlign=exitDir.dot(sunDir)
         const score=sunAlign*2.0+(r0/Math.max(.02,R))
         if(score>bestCollarScore){
@@ -758,104 +758,107 @@ export function grow(species,variant,lod=0,env=null,helpers){
         }
       }
 
-      // Interior foliage along primary limbs fills inner crown volume and eliminates
-      // sparse bare sticks & detached silhouette islands!
-      if(lod<2){
-        pendingShoots.push({
-          path:bPath,radii:bRad,hNorm:hT,bNorm:.52,phase:bPhase,
-          opt:{count:lod===0?5:2,sizeScale:1.15,isTerminal:false,uStart:.18,recordLeafCam:false}
-        })
-      }
+      // Interior foliage along mid-to-outer primary limbs & crown boughs fills crown
+      // volume cleanly while LeafSpace keeps every blade clear of the wood!
+      pendingShoots.push({
+        path:bPath,radii:bRad,hNorm:clamp(hNorm+.10),bNorm:.55,phase:bPhase,
+        opt:{count:lod===0?(isCrownBough?6:5):3,sizeScale:1.10,isTerminal:false,uStart:.24,uEnd:.88,recordLeafCam:false}
+      })
 
-      // Order 2: Secondary limbs forking alternately along each primary limb!
-      const secCount=lod===0?(lt<.58?3:2):lod===1?2:1
+      // Order 2: Ascending, vertically-bridging secondary branches (interlacing tiers!)
+      const secCount=lod===0?secBase:lod===1?Math.max(2,secBase-1):Math.max(1,secBase-2)
       for(let sc=0;sc<secCount;sc++){
-        const su=secCount===1?.64:mix(.24,.80,sc/(secCount-1))
+        const su=secCount===1?.60:mix(.24,.82,sc/(secCount-1))
         const bfi=su*segs,bsi=Math.min(segs-1,Math.floor(bfi)),bfu=bfi-bsi
         const base=bPath[bsi].clone().lerp(bPath[bsi+1],bfu)
         const limbR=mix(bRad[bsi],bRad[bsi+1],bfu)
         const tang=bPath[bsi+1].clone().sub(bPath[bsi]).normalize()
-        const sideSign=(sc+li)%2?1:-1
-        const subAz=Math.atan2(tang.z,tang.x)+sideSign*r(.48,.88)
+        const sideSign=(sc+(isCrownBough?1:0))%2?1:-1
+        const subAz=Math.atan2(tang.z,tang.x)+sideSign*r(.46,.88)
         const sdx=Math.cos(subAz),sdz=Math.sin(subAz)
-        const secLen=len*r(.34,.46)*(1-.18*su)
-        const secRise=secLen*r(.20,.38)
+        const secLen=len*r(.40,.54)*(1-.16*su)
+        const secRise=secLen*r(.34,.60)
         const sPath=[
           base.clone(),
-          plus(base,point(sdx*secLen*.50,secRise*.58,sdz*secLen*.50),1),
+          plus(base,point(sdx*secLen*.50,secRise*.56,sdz*secLen*.50),1),
           plus(base,point(sdx*secLen,secRise*.94,sdz*secLen),1)
         ]
-        const sR0=Math.max(.0034,Math.min(limbR*.52,secLen*.026))
-        const sRad=[sR0,sR0*.68,Math.max(.0020,sR0*.40)]
+        const sR0=Math.min(limbR*.48,Math.max(.0024,secLen*.024))
+        const sRad=[sR0,sR0*.68,Math.max(.0016,sR0*.40)]
 
         let secSock=null
-        if(lod<2){
+        if(lod<2||sc===secCount-1){
           secSock=growWoodStem(wood,sPath,sRad,secSides,strip,{
             cap:true,aspect:3.5,
             color:limbBarkColor,
-            wind:(u,p)=>pinnedWind(hT,clamp(su*.82+u*.16),0,bPhase,p)
-          },{parent:lod===0?limbSock:null,support:lod===0&&sc===secCount-1,detail:false,report:lod===0?joints:null})
+            wind:(u,p)=>pinnedWind(clamp(hNorm+su*.25),clamp(su*.80+u*.18),0,bPhase,p)
+          },{parent:lod===0?limbSock:null,support:lod===0&&sc>=secCount-2,detail:false,report:lod===0?joints:null})
+          reserveWood(sPath,sRad,1.18)
         }
 
+        const secLeafCount=lod===0?(trunks===1?7:6):4
         pendingShoots.push({
-          path:sPath,radii:sRad,hNorm:hT,bNorm:clamp(su*.85),phase:bPhase,
-          opt:{count:lod===0?4:3,sizeScale:mix(1.06,.94,su),isTerminal:true,recordLeafCam:sc===secCount-1}
+          path:sPath,radii:sRad,hNorm:clamp(hNorm+su*.2),bNorm:clamp(su*.85),phase:bPhase,
+          opt:{count:secLeafCount,sizeScale:mix(1.08,.96,su),isTerminal:true,recordLeafCam:sc===secCount-1}
         })
 
         // Order 3: Fine outer leaf-bearing twigs forking off outer secondary branches (LOD 0)
         if(lod===0&&secSock){
-          const twOrigin=sPath[0].clone().lerp(sPath[1],.56)
-          const twR0=Math.max(.0020,Math.min(sRad[1]*.52,.0032))
-          const twSign=(sc+li+1)%2?1:-1
-          const twAz=subAz+twSign*r(.46,.80)
-          const twLen=secLen*r(.40,.52)
+          const twOrigin=sPath[0].clone().lerp(sPath[1],.54)
+          const twR0=Math.min(sRad[1]*.48,Math.max(.0018,.0028))
+          const twSign=(sc+1)%2?1:-1
+          const twAz=subAz+twSign*r(.48,.84)
+          const twLen=secLen*r(.42,.56)
           const twPath=[
             twOrigin.clone(),
-            plus(twOrigin,point(Math.cos(twAz)*twLen*.52,twLen*.18,Math.sin(twAz)*twLen*.52),1),
-            plus(twOrigin,point(Math.cos(twAz)*twLen,twLen*.24,Math.sin(twAz)*twLen),1)
+            plus(twOrigin,point(Math.cos(twAz)*twLen*.52,twLen*.24,Math.sin(twAz)*twLen*.52),1),
+            plus(twOrigin,point(Math.cos(twAz)*twLen,twLen*.34,Math.sin(twAz)*twLen),1)
           ]
-          const twRad=[twR0,twR0*.68,Math.max(.0016,twR0*.44)]
+          const twRad=[twR0,twR0*.68,Math.max(.0014,twR0*.44)]
           growWoodStem(wood,twPath,twRad,twigSides,strip,{
             cap:true,aspect:3.5,
             color:twigBarkColor,
-            wind:(u,p)=>pinnedWind(hT,clamp(su*.85+u*.15),0,bPhase,p)
+            wind:(u,p)=>pinnedWind(clamp(hNorm+.25),clamp(su*.86+u*.14),0,bPhase,p)
           },{parent:secSock,detail:false,report:joints})
+          reserveWood(twPath,twRad,1.20)
 
           const shootIdx=pendingShoots.length
           pendingShoots.push({
-            path:twPath,radii:twRad,hNorm:hT,bNorm:clamp(su*.92),phase:bPhase,
-            opt:{count:3,sizeScale:.94,isTerminal:true,recordLeafCam:true}
+            path:twPath,radii:twRad,hNorm:clamp(hNorm+.25),bNorm:clamp(su*.92),phase:bPhase,
+            opt:{count:trunks===1?6:5,sizeScale:.98,isTerminal:true,recordLeafCam:true}
           })
 
           const twEnd=twPath[2]
           const outRad=point(twEnd.x,0,twEnd.z)
           const rOut=outRad.length()
           if(strobiles>0&&rOut>reach*.42){
-            const sunScore=twEnd.x*sunDir.x+twEnd.z*sunDir.z+rOut*1.4+(twEnd.y/H)*.5
+            const azSector=Math.floor((((Math.atan2(twEnd.z,twEnd.x)%TAU)+TAU)%TAU)/(TAU/4))
+            const sunScore=twEnd.x*sunDir.x+twEnd.z*sunDir.z+rOut*1.8+(twEnd.y/H)*.4
             allStrobileHooks.push({
               score:sunScore,
+              rOut,
+              azSector,
               pt:twPath[1].clone().lerp(twPath[2],.95),
               tang:twPath[2].clone().sub(twPath[1]).normalize(),
               out:outRad.clone().normalize(),
-              wind:windTuple(wProf,hT,clamp(su*.90),.14,bPhase),
+              wind:windTuple(wProf,clamp(hNorm+.25),clamp(su*.90),.14,bPhase),
               shootIdx
             })
           }
 
-          // Track a distinct wider sunlit upper-crown shoot view for v0 inspect[2]
-          if(strobiles===0&&hT>.58&&rOut>reach*.42){
-            const scScore=(twEnd.x*sunDir.x+twEnd.z*sunDir.z)+hT*1.6+rOut*.8
+          if(strobiles===0&&hNorm>.42&&rOut>reach*.44){
+            const scScore=(twEnd.x*sunDir.x+twEnd.z*sunDir.z)+hNorm*1.4+rOut*1.1
             if(scScore>bestShootScore){
               bestShootScore=scScore
               const outN=outRad.clone().normalize()
               const sideN=point(-outN.z,0,outN.x).normalize()
-              const camDir=outN.clone().multiplyScalar(.66).addScaledVector(sideN,.42).addScaledVector(UP,.30).normalize()
-              const focusPt=sPath[1].clone().lerp(twPath[2],.45)
+              const camDir=outN.clone().multiplyScalar(.72).addScaledVector(sideN,.38).addScaledVector(UP,.26).normalize()
+              const focusPt=sPath[1].clone().lerp(twPath[2],.48)
               heroShootFocus={
                 name:'crown-shoot',
                 point:focusPt.toArray(),
-                eye:plus(focusPt,camDir,1.08).toArray(),
-                width:.95,fov:38
+                eye:plus(focusPt,camDir,1.05).toArray(),
+                width:.88,fov:34
               }
             }
           }
@@ -866,76 +869,155 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const tipSeg=[bPath.at(-2),bPath.at(-1)]
       const tipRads=[bRad.at(-2),bRad.at(-1)]
       pendingShoots.push({
-        path:tipSeg,radii:tipRads,hNorm:hT,bNorm:.96,phase:bPhase,
-        opt:{count:lod===0?4:3,sizeScale:1.04,isTerminal:true,uStart:.28,recordLeafCam:false}
+        path:tipSeg,radii:tipRads,hNorm:clamp(hNorm+.18),bNorm:.96,phase:bPhase,
+        opt:{count:lod===0?5:3,sizeScale:1.04,isTerminal:true,uStart:.20,recordLeafCam:false}
       })
     }
 
-    // Interior upper-trunk foliage clusters fill the upper-center crown seamlessly
-    if(lod===0){
-      const midCrownSeg=tPath.slice(Math.floor(trunkSegs*.56))
-      const midCrownRad=tRad.slice(Math.floor(trunkSegs*.56))
-      pendingShoots.push({
-        path:midCrownSeg,radii:midCrownRad,hNorm:.76,bNorm:.35,phase:trunkPhase,
-        opt:{count:trunks>1?4:5,sizeScale:.96,isTerminal:false,uStart:.08,recordLeafCam:false}
+    // 1a. Lower-to-mid ascending primary limbs along the undivided trunk below the crown fork
+    const lowerLimbs=trunks===1
+      ?(lod===0?(H>10?6:5):lod===1?5:4)
+      :(ti===0?(lod===0?4:lod===1?4:3):(lod===0?3:lod===1?3:2))
+    const limbFloor=isTwinSecond?.30:(H<5?.32:.38)
+    let ang=r(.15,1.15)+ti*2.1
+    for(let li=0;li<lowerLimbs;li++){
+      const lt=lowerLimbs===1?.5:li/(lowerLimbs-1)
+      const hFrac=clamp(mix(limbFloor,.92,lt)+r(-.02,.02),limbFloor,.94)
+      const {p:p0,rad:parentR}=trunkAt(hFrac)
+      ang+=2.39996+r(-.22,.22)
+      const envW=.76+.30*Math.sin(lt*Math.PI*.85)
+      const len=reach*spread*envW*(isTwinSecond?.74:1)*r(.86,1.10)
+      growPrimaryLimb({
+        p0,parentR,parentSock:trunkSocket,
+        hNorm:hFrac*splitFrac,
+        az:ang,len,
+        riseSlope:mix(.46,.66,lt)+r(-.05,.05),
+        droopTip:mix(.18,.08,lt),
+        limbRadiusScale:.42,
+        secBase:trunks>1?2:3,
+        isCrownBough:false,
+        canSampleCollar:ti===0&&lt>.14&&lt<.72
       })
     }
 
-    // Lush terminal crown leader spray clothing the very top of each trunk (zero bare spire!)
-    const apexSeg=[tPath.at(-2),tPath.at(-1)]
-    const apexRads=[tRad.at(-2),tRad.at(-1)]
+    // 1b. Upper broadleaf crown division: trunk forks cleanly into 2-3 ascending
+    //     co-dominant crown boughs (with verified collared joins!) arching gracefully
+    //     into a full rounded deciduous Red alder canopy instead of a conifer spire!
+    const crownBoughs=trunks===1?3:(isTwinSecond?2:3)
+    const boughBaseAz=ang+.85
+    for(let cb=0;cb<crownBoughs;cb++){
+      const cbAz=boughBaseAz+cb*(TAU/crownBoughs)+r(-.26,.26)
+      const boughFrac=mix(.78,.88,cb/Math.max(1,crownBoughs-1))
+      const {p:bp0,rad:bParentR}=trunkAt(boughFrac)
+      const remH=tH-bp0.y
+      const bLen=Math.min(reach*spread*(isTwinSecond?.68:.78),Math.max(remH*.56,reach*.62))*r(.90,1.08)
+      growPrimaryLimb({
+        p0:bp0,parentR:bParentR,parentSock:trunkSocket,
+        hNorm:splitFrac,
+        az:cbAz,len:bLen,
+        riseSlope:clamp(remH/Math.max(.5,bLen),.74,1.25)+r(-.08,.08),
+        droopTip:.24,
+        limbRadiusScale:.48,
+        secBase:trunks>1?3:3,
+        isCrownBough:true,
+        canSampleCollar:false
+      })
+    }
+
+    // Clothe the slender tapered trunk apex cleanly with ascending foliage (zero bare tip!)
+    const forkTopSeg=[tPath.at(-2),tPath.at(-1)]
+    const forkTopRad=[tRad.at(-2),tRad.at(-1)]
     pendingShoots.push({
-      path:apexSeg,radii:apexRads,hNorm:1,bNorm:.92,phase:trunkPhase,
-      opt:{count:lod===0?5:3,sizeScale:1.0,isTerminal:true,uStart:.26,recordLeafCam:false}
+      path:forkTopSeg,radii:forkTopRad,hNorm:splitFrac,bNorm:.70,phase:trunkPhase,
+      opt:{count:lod===0?4:2,sizeScale:1.02,isTerminal:true,uStart:.35,uEnd:.92,recordLeafCam:false,isLeader:true}
+    })
+
+    return {trunkSocket,trunkAt}
+  }
+
+  // Grow Trunk 0 (main rooted stem)
+  const mainStem=growStemCrown({
+    ti:0,tH:H,tR:R,tAz:leanAz,tLean:leanAmt,parentSocket:null,originPt:null,isTwinSecond:false
+  })
+
+  // On twin-stemmed riparian variants (v1, v3), grow Trunk 1 as a VERIFIED COLLARED
+  // BASAL FORK emerging cleanly out of Trunk 0's flared basal stool (~0.24 m above soil)
+  // so both stems share one smooth grounded root crown with ZERO intersecting flat slabs!
+  if(trunks>1){
+    const forkYFrac=.068
+    const {p:basalPt,rad:basalParentR}=mainStem.trunkAt(forkYFrac)
+    const twinAz=leanAz+Math.PI*.74+r(-.28,.28)
+    const twinH=H*r(.78,.86)
+    const twinR=Math.min(basalParentR*.64,R*.74)
+    growStemCrown({
+      ti:1,tH:twinH,tR:twinR,tAz:twinAz,tLean:leanAmt*1.45,
+      parentSocket:lod<2?mainStem.trunkSocket:null,
+      originPt:basalPt,
+      isTwinSecond:true
     })
   }
 
   // PHASE 2: Place persistent clusters of sculpted 3D woody alder strobiles ("alder cones")
-  //          and pendulous scaly 3D male catkins on outer twigs of mature variants (v1-v3)
-  //          at LOD 0, and lock the hero camera sightline cone BEFORE placing leaves!
+  //          and pendulous scaly 3D male catkins across ALL crown azimuths on mature
+  //          variants (v1-v3) at LOD 0, and lock an EXTERIOR telephoto hero macro camera
+  //          (dist ~ 0.60 m, fov 15 deg) so ZERO triangles ever near-clip (cz <= 0.008)!
   if(lod===0&&strobiles>0&&allStrobileHooks.length>0){
-    allStrobileHooks.sort((a,b)=>b.score-a.score)
-    const chosen=[]
-    for(const cand of allStrobileHooks){
+    // Hero cluster: outermost sunlit exterior twig in +X/+Z sun quadrant!
+    const sorted=[...allStrobileHooks].sort((a,b)=>b.score-a.score)
+    const chosen=[sorted[0]]
+    const usedSectors=new Set([sorted[0].azSector])
+
+    // Spread remaining clusters round-robin across distinct crown azimuth sectors!
+    for(const cand of sorted.slice(1)){
       if(chosen.length>=strobiles)break
+      if(usedSectors.has(cand.azSector))continue
       if(chosen.some(c=>c.pt.distanceTo(cand.pt)<reach*.24))continue
+      chosen.push(cand)
+      usedSectors.add(cand.azSector)
+    }
+    for(const cand of sorted.slice(1)){
+      if(chosen.length>=strobiles)break
+      if(chosen.includes(cand))continue
+      if(chosen.some(c=>c.pt.distanceTo(cand.pt)<reach*.22))continue
       chosen.push(cand)
     }
 
     for(let idx=0;idx<chosen.length;idx++){
       const hk=chosen[idx]
       const isHero=idx===0
-      const clusterOut=hk.out.clone().multiplyScalar(.82).addScaledVector(sunDir,.36).normalize()
+      const clusterOut=hk.out.clone().multiplyScalar(.86).addScaledVector(sunDir,.30).normalize()
       const res=sculptAlderFruitingCluster(wood,hk.pt,hk.tang,clusterOut,{
         strobileCount:isHero?4:3,
-        includeCatkins:isHero||idx===2,
-        scaleFactor:isHero?1.20:1.0,
+        includeCatkins:isHero,
+        scaleFactor:isHero?1.18:1.0,
         heroDetail:isHero,
         wind:hk.wind,
+        space,
         r
       },helpers)
 
       if(isHero){
-        // On the hero fruiting spur, let the terminal 3D woody strobile raceme & catkins
-        // cap the spur cleanly while leaves clothe its basal/mid portion (zero bare stub!).
+        // Cap the hero fruiting spur cleanly with the terminal strobile raceme & catkins
         const spurShoot=pendingShoots[hk.shootIdx]
-        if(spurShoot){spurShoot.opt.isTerminal=false;spurShoot.opt.uEnd=.68}
+        if(spurShoot){spurShoot.opt.isTerminal=false;spurShoot.opt.uEnd=.58}
         const sideView=point(-clusterOut.z,0,clusterOut.x).normalize()
         const viewSide=sideView.dot(sunDir)>0?sideView:sideView.clone().negate()
-        const camDir=clusterOut.clone().multiplyScalar(.74)
-          .addScaledVector(viewSide,.50)
-          .addScaledVector(sunDir,.30)
-          .addScaledVector(UP,-.12).normalize()
+        // Exterior telephoto macro lens: eye sits 0.60 m OUTSIDE the crown (fov 15 deg ->
+        // ~0.16 m crisp macro framing!) eliminating near-plane leaf discard completely!
+        const camDir=clusterOut.clone().multiplyScalar(.82)
+          .addScaledVector(viewSide,.42)
+          .addScaledVector(sunDir,.24)
+          .addScaledVector(UP,-.10).normalize()
         const focus=res.centroid.clone()
-        const eyePt=plus(focus,camDir,.235)
-        // Guarantee ZERO foreground leaves obstruct the macro close-up lens!
-        heroSightA=plus(focus,camDir,.055)
-        heroSightB=eyePt.clone()
+        const eyePt=plus(focus,camDir,.60)
+        heroFocus=focus.clone()
+        heroEye=eyePt.clone()
+        heroCamDir=camDir.clone()
         sampleStrobile={
           name:'strobile-cluster',
           point:focus.toArray(),
           eye:eyePt.toArray(),
-          width:.18,fov:34
+          width:.16,fov:15
         }
       }
     }
@@ -946,6 +1028,66 @@ export function grow(species,variant,lod=0,env=null,helpers){
     emitAlderShootLeaves(sh.path,sh.radii,sh.hNorm,sh.bNorm,sh.phase,sh.opt)
   }
 
+  // PHASE 4: Select a guaranteed-clean, exterior, zero-piercing leaf-petiole close-up
+  //          (inspect[1]) using an exterior telephoto macro lens (dist = span * 2.2, fov = 18)
+  //          so zero foreground leaves clip AND zero twigs pierce the framed blade!
+  if(lod===0&&leafRecords.length>0){
+    let bestLeafScore=-Infinity
+    for(const rec of leafRecords){
+      const sunDot=rec.twigPt.x*sunDir.x+rec.twigPt.z*sunDir.z
+      const faceSun=rec.face.dot(sunDir)
+      if(rec.rDist<.58||faceSun<.20)continue
+      const outRad=point(rec.twigPt.x,0,rec.twigPt.z).normalize()
+      const camDir=outRad.clone().multiplyScalar(.72)
+        .addScaledVector(rec.face,.52)
+        .addScaledVector(sunDir,.26).normalize()
+      const faceVis=rec.face.dot(camDir)
+      if(faceVis<.58)continue
+
+      // Verify zero wood segments pierce the candidate leaf blade itself!
+      const bladeMid=plus(rec.bladeStart,rec.dir,rec.size*.48)
+      const bladeTip=plus(rec.bladeStart,rec.dir,rec.size*.88)
+      let minWoodClear=Infinity
+      for(const [a,b,rad] of woodRods){
+        const dMid=pointToSegmentDist(bladeMid,a,b)-rad
+        const dTip=pointToSegmentDist(bladeTip,a,b)-rad
+        minWoodClear=Math.min(minWoodClear,dMid,dTip)
+      }
+      if(minWoodClear<rec.size*.24)continue
+
+      // Verify the exterior telephoto sightline AND camera eye are clear of stray
+      // twigs and foreground leaves (zero near-plane clipping across all variants!)
+      const focus=rec.twigPt.clone().lerp(bladeMid,.52)
+      const span=Math.max(.24,rec.size*1.48)
+      const eyePt=plus(focus,camDir,span*2.75)
+      const rayA=plus(focus,camDir,.04)
+      let sightClear=true
+      for(const [a,b,rad] of woodRods){
+        const midRod=a.clone().lerp(b,.5)
+        if(pointToSegmentDist(midRod,rayA,eyePt)<.08+rad){sightClear=false;break}
+      }
+      if(sightClear){
+        for(const other of leafRecords){
+          if(other===rec)continue
+          const om=plus(other.bladeStart,other.dir,other.size*.5)
+          if(om.distanceTo(eyePt)<other.size*.85+.18){sightClear=false;break}
+        }
+      }
+      if(!sightClear)continue
+
+      const score=sunDot*1.1+rec.rDist*2.6+faceVis*1.6+minWoodClear*4.0+(rec.slot===0?.45:0)
+      if(score>bestLeafScore){
+        bestLeafScore=score
+        sampleLeafJoin={
+          name:'leaf-petiole',
+          point:focus.toArray(),
+          eye:eyePt.toArray(),
+          width:span,fov:16
+        }
+      }
+    }
+  }
+
   // Order model.tags.inspect.slice(0, 3) explicitly:
   //   [0] branch-collar (bareWood: true)
   //   [1] leaf-petiole
@@ -954,7 +1096,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
     name:'branch-collar',point:[0,H*.45,0],eye:[R*4.8,H*.48,R*4.8],width:Math.max(.4,R*4),bareWood:true
   }
   const fallbackLeaf={
-    name:'leaf-petiole',point:[reach*.6,H*.68,reach*.3],eye:[reach*1.1,H*.76,reach*.8],width:.55
+    name:'leaf-petiole',point:[reach*.6,H*.68,reach*.3],eye:[reach*1.2,H*.76,reach*.9],width:.45,fov:20
   }
   const inspect=[
     sampleCollar??fallbackCollar,

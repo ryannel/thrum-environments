@@ -24,7 +24,50 @@
   "work_packages": {
     "WP1": {
       "definitions": "68aa4d18031e32d88b8dc71bb93d3d1a36e403b196f10127c3d62f85c2381e35",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "fail",
+          "commit": "046e28ab363b89eb13cc4d221f0abede79c19b73",
+          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "fail",
+            "WP1.3": "fail",
+            "WP1.4": "pass"
+          },
+          "findings": [
+            {
+              "name": "Conifer-spire crown with oversized leaf puffs and intersecting twin trunks",
+              "item": "WP1.2",
+              "repeat": false
+            },
+            {
+              "name": "Twigs pierce leaf blades in leaf-petiole close-ups with zero LeafSpace wood registration",
+              "item": "WP1.3",
+              "repeat": false
+            },
+            {
+              "name": "In-crown strobile close-up cameras near-clip oversized leaves into bare petiole spikes",
+              "item": "WP1.3",
+              "repeat": false
+            }
+          ],
+          "summary": "WP1 fails (`WP1.1` and `WP1.4` pass; `WP1.2` and `WP1.3` fail on three Must Fix defects). Although [alder.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/alder.mjs) passes the automated **species gate**, stays strictly isolated and MIT-backed within its `512\u00d7512` cutout **atlas group** and `< 983 KiB` single-tree budget, and builds genuine **collared forks**, a doubly-serrated photographic leaf sheet, and sculpted dark woody **3D organ** strobiles/catkins, the mature trees read at play scale as narrow conifer-like flagpoles bearing isolated spoke puffs of giant `40\u201381 cm` leaves with an uncollared intersecting polygon slab across the twin-stem root bases (`WP1.2`). In close-up (`WP1.3`), `grow()` never registers wood paths in `LeafSpace` (`0` calls to `space.path()`), causing silver-grey twigs and white-capped shoot tips to skewer straight through the middle of leaf blades in the `leaf-petiole` panels, while `0.235 m` in-crown `strobile-cluster` cameras near-clip oversized foreground leaves (`cz <= 0.008`) and leave their 3D petioles protruding into empty sky as bare unfoliated spikes.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 7615680,
+            "output": 112210,
+            "turns": 1
+          },
+          "at": "2026-12-26T23:36:45Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The design review of ALDER at .orchestrate/evidence/ALDER/design-review.md asked for changes, with its 1 Must Fix findin",

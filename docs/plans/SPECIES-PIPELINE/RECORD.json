@@ -1,6 +1,25 @@
 {
   "module": "SPECIES-PIPELINE",
-  "design": null,
+  "design": {
+    "verdict": "changes",
+    "review": ".orchestrate/evidence/SPECIES-PIPELINE/design-review.md",
+    "commit": "2556fb5933f4a113552caf5db9ed4a5a71b34f51",
+    "hash": "413d9e1034a926d5607ebb9364659d83f35693f51f465dabe138ce87ce11d5d9",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 8598242,
+      "output": 148060,
+      "turns": 1
+    },
+    "at": "2026-12-26T21:05:32Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "76258f4d4e816aef4f380d8f2e8e3d78767508d3d76527068e8875f7db2d75c8",

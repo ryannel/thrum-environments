@@ -735,5 +735,25 @@
     },
     "sha256": "ba6004e6a31dae18384e66face2347792fb7871694a9c03eb95df13da5cec574",
     "license": "MIT"
+  },
+  "beavertail": {
+    "file": "beavertail.png",
+    "shape": [
+      1254,
+      1254,
+      3
+    ],
+    "input": {
+      "aspect": "1:1",
+      "model": "OpenAI image_gen (built-in)",
+      "prompt": "A square, opaque, edge-to-edge raw material texture atlas for a AAA botanical simulation. Four equally sized square quadrants in an exact 2 by 2 grid. Each separate macro photograph fills its quadrant to every edge. No dividers, no borders, no labels. Perfectly frontal polarized diffuse botanical photography with extremely fine in-focus microdetail everywhere, even albedo lighting, natural desert colours. This is a microscopic study of skin surfaces, not whole cactus pads. The first three squares portray a flat 16 centimetre square patch from the middle of a different living spineless beavertail cactus pad (Opuntia basilaris). The skin fills every pixel, no visible pad silhouette. About 5-6 organically staggered rows of small, well-separated, slightly dimpled reddish cinnamon areoles bearing tiny rusty golden-brown fuzzy tufts of almost microscopic glochid bristles in each of these three swatches. Each areole is a small dark velvety dot with subtle flecks, 3-5mm wide. No long spines. Soft velour-like frosted cuticle with intricate powdery bloom, tiny pore grain and subtle violet mottling. TOP LEFT a healthy mature slightly dusty muted blue sage green pad, TOP RIGHT younger fresh light pistachio-sage with slightly golden areoles, BOTTOM LEFT an older muted lavender-grey, olive and plum winter-stressed pad, some corky beige desert scarring and subtle age creases. BOTTOM RIGHT is a full-frame close macro of only the luminous silken petal tissue of one magenta-pink cactus flower. A full swatch of naturally striated pink with delicate thin fine vertical fibrous veins going from rich wine pink at the bottom edge toward a noticeably lighter pale rose pink at the top. No stamens, edges of petals or large folds. Real scientific photographic macro detail, all samples flat and sharp under an even neutral softbox with no perspective, shadow, writing, borders or background. One square image with four precisely abutting textures.",
+      "revision": "2026-12-27",
+      "size": "1254x1254",
+      "source": null,
+      "transparent": false
+    },
+    "id": null,
+    "sha256": "a61ccaa0ad024364ccd84c947ce9c18592b3d1bb1c7505f6205f59bbe6c4c531",
+    "license": "MIT"
   }
 }

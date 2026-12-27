@@ -5,7 +5,8 @@
   "basis": {
     "gemini-text": "Original text prompts with no source image. Google claims no ownership of output. https://ai.google.dev/gemini-api/terms",
     "original-procedure": "Original geometry generated from scripts/stump.mjs using the listed maps.",
-    "blender-union": "Blender remesh of procedural windthrow or the listed stump. https://www.blender.org/about/license/"
+    "blender-union": "Blender remesh of procedural windthrow or the listed stump. https://www.blender.org/about/license/",
+    "openai-text": "Original text prompt without source images. OpenAI assigns its rights in the output to the user to the extent allowed by law. https://openai.com/policies/terms-of-use/"
   },
   "sources": {
     "bark": {
@@ -265,6 +266,14 @@
       "inputs": [
         "windbreak"
       ]
+    },
+    "beavertail": {
+      "origin": "openai-text",
+      "decision": "approved",
+      "reviewed": "2026-12-27",
+      "sha256": "a61ccaa0ad024364ccd84c947ce9c18592b3d1bb1c7505f6205f59bbe6c4c531",
+      "record": "a7adbe300f01853660269545af509766ed4c8765f6f6d03fc847e25675ac1921",
+      "inputs": []
     }
   }
 }

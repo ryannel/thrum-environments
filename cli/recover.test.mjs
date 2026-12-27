@@ -37,3 +37,22 @@ test('offline recovery refuses a changed archive, an edited source and a symlink
   for(const path of [a,b])writeFileSync(path,bytes)
   assert.equal(await recover(root,archive),0)
 })
+
+test('a later master comes from the local LFS cache without opening the historical archive',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'grove-new-master-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const git=(args,input)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid',
+    '-c','commit.gpgSign=false','-c','core.hooksPath='+join(root,'hooks'),...args],{cwd:root,input})
+  git(['init','-q'])
+  const folder='factory/environments/grove/sources',file=join(root,folder,'bark.png')
+  mkdirSync(join(root,folder),{recursive:true})
+  writeFileSync(join(root,'.gitattributes'),'*.png filter=lfs diff=lfs merge=lfs -text\n')
+  const bytes=Buffer.from('updated source with the same name')
+  const pointer=git(['lfs','clean'],bytes)
+  writeFileSync(file,pointer)
+  git(['add','--','.gitattributes',folder])
+  git(['commit','-qm','master'])
+  assert.equal(await recover(root),1)
+  assert.deepEqual(readFileSync(file),bytes)
+  assert.equal(await recover(root),0)
+})

@@ -27,9 +27,9 @@ Use Node 24, npm, Git, curl, tar and Python 3. Run `npm run setup`, `npm test` a
 
 Run the [clean host tests](verification.md#repeat-the-host-exercise). Keep engine-specific evidence labelled. Publish the archive and its checksum beside a version tag. Update the game’s version lock only after verification. Do not commit generated runtime directories, captured provider requests, private references or credentials.
 
-## Recover a checkout without LFS downloads
+## Recover a checkout with limited LFS downloads
 
-If Git LFS cannot download the source pack, use a full checkout with Git LFS installed and the smudge step skipped. This keeps the committed pointers in place.
+To recover the original source pack without transferring it through LFS, use a full checkout with Git LFS installed and the smudge step skipped. This keeps the committed pointers in place.
 
 ```sh
 GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/ryannel/thrum-environments.git
@@ -38,7 +38,9 @@ npm run setup -- --recover
 git lfs fsck --objects --dry-run HEAD
 ```
 
-Recovery reads the reference images from this repository's history and the MIT inputs from the [pinned 198 MiB v0.2.0 archive](https://github.com/ryannel/thrum-assets/releases/download/v0.2.0/woodland-and-cinder-v0.2.0.tar.gz). To reuse an existing download, pass `--recover --archive /path/to/woodland-and-cinder-v0.2.0.tar.gz`. If dependencies are already installed, `npm run assets -- --recover --archive /path/to/woodland-and-cinder-v0.2.0.tar.gz` works offline.
+Recovery matches exact pointers against the original 47 files. It reads the 11 reference images from Git history and the 36 MIT inputs from the [pinned 198 MiB v0.2.0 archive](https://github.com/ryannel/thrum-assets/releases/download/v0.2.0/woodland-and-cinder-v0.2.0.tar.gz). To reuse a download, pass `--recover --archive /path/to/woodland-and-cinder-v0.2.0.tar.gz`. New or revised files such as `beavertail.png` use the local LFS cache and download from LFS only on a miss. Shallow checkouts missing the historical commit require LFS for every missing object.
+
+With dependencies installed and newer objects cached, `npm run assets -- --recover --archive /path/to/woodland-and-cinder-v0.2.0.tar.gz` works offline.
 
 The archive must match its published SHA-256. The script reproduces the lossless PNG packing where needed, checks sizes and hashes against `HEAD`, populates the local LFS cache and replaces only unchanged pointer files. It stops on local changes or a newer revision the archive cannot reproduce. The usual asset and licence checks still apply. The normal setup path never downloads this archive.
 

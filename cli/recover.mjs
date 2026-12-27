@@ -12,6 +12,9 @@ const filename='woodland-and-cinder-v0.2.0.tar.gz'
 const archiveHash='60d57af79aba4c62fd14107a128fc3f116095b62f4960d47ebefadc8bab653c5'
 const url='https://github.com/ryannel/thrum-assets/releases/download/v0.2.0/'+filename
 const beforeLfs='63311b5f20193c01f3db4b1aa522f2d973864e2a'
+// This commit pins the 36 repacked originals and 11 reference images.
+// The same filename can acquire new contents, so compare pointer blobs.
+const legacyPointers='0e6719666facb5c90bc24315212f9897746eba0c'
 const sources='factory/environments/grove/sources'
 const git=(cwd,...args)=>execFileSync('git',args,{cwd,maxBuffer:32*1024*1024})
 
@@ -34,6 +37,14 @@ function pinned(root){
   return rows
 }
 
+function classify(root,rows){
+  const query=rows.flatMap(f=>['HEAD:'+f.name,legacyPointers+':'+f.name])
+  const hashes=execFileSync('git',['cat-file','--batch-check=%(objectname)'],{
+    cwd:root,input:query.join('\n')+'\n',encoding:'utf8'
+  }).trimEnd().split('\n')
+  assert.equal(hashes.length,query.length)
+  rows.forEach((f,i)=>{f.legacy=hashes[i*2]===hashes[i*2+1]})
+}
 function unpack(cache,stage,archive,files){
   let path=archive?resolve(archive):join(cache,filename)
   if(!archive&&!existsSync(path)){
@@ -56,13 +67,20 @@ export async function recover(dir,archive){
   mkdirSync(cache,{recursive:true})
   const stage=mkdtempSync(join(cache,'recover-'))
   try{
-    const files=rows.filter(f=>dirname(f.name)===sources)
+    classify(root,rows)
+    const files=rows.filter(f=>f.legacy&&dirname(f.name)===sources)
     if(files.length)unpack(cache,stage,archive,files)
+    else if(archive)assert.equal(fileHash(archive),archiveHash,'Unexpected source archive SHA-256 for '+archive)
     const staged=join(stage,'verified')
     for(const f of rows){
       const name=basename(f.name)
       let bytes
-      if(dirname(f.name)===sources){
+      if(!f.legacy){
+        // A later original cannot be in the archive. Let Git LFS check
+        // its local cache first and fetch just this object if missing.
+        bytes=execFileSync('git',['lfs','smudge',f.name],{cwd:root,input:f.pointer,
+          env:{...process.env,GIT_LFS_SKIP_SMUDGE:'0'},maxBuffer:Math.max(f.size,4096)})
+      }else if(dirname(f.name)===sources){
         bytes=readFileSync(join(stage,name))
         if(sha(bytes)!==f.hash&&name.endsWith('.png')){
           const sharp=createRequire(join(root,'factory/package.json'))('sharp')

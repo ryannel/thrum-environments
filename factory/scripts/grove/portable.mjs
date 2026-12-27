@@ -2,19 +2,23 @@
 // separate. The standard glTF fallback bakes a local surface and shares mesh
 // references between nodes. No custom renderer, codecs or extension required.
 import {join,resolve} from 'node:path'
-import {readFileSync,mkdirSync,statSync,mkdtempSync,copyFileSync,rmSync,renameSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,statSync,mkdtempSync,copyFileSync,rmSync,renameSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
+import {Matrix4,Quaternion,Vector3} from 'three'
 import {read,asModel,rotation} from './read.mjs'
 import {Model} from './mesh.mjs'
 import {basis} from './basis.mjs'
+import {propMaterial} from './prop.mjs'
+import {attachPoints} from './prop-light.mjs'
 import {point,noise,ramp,mix,clamp} from './math.mjs'
 import {rawImage} from './materials.mjs'
 import {Document} from './gltf.mjs'
 import {inspect} from './catalog.mjs'
 import {openness} from './aperture.mjs'
 import {localContact,continuousCover} from './occlusion.mjs'
+import {plantContacts} from './plant-contact.mjs'
 import {section,sample} from './survey.mjs'
 import {jointFace} from './joint-face.mjs'
 import {landReader} from './land.mjs'
@@ -82,6 +86,7 @@ export function exposedBed(soil,grade,above,worn,grain=0){
 export async function bake(source,dir,side,options={}){
   const {colorOnly=false,target='soil',cache,gutter=0,packed=false}=options
   const mineral=packed?Buffer.alloc(side*side):null
+  let snow
   assert(Number.isInteger(side)&&side>=64&&side<=8192&&2*gutter<side)
   const texture=k=>{
     if(!cache)return tile(source.kit,k,packed)
@@ -98,11 +103,11 @@ export async function bake(source,dir,side,options={}){
   // relief by itself. Sharp detail is reserved for the runtime near field.
   const cut=cleavage(world,source.scene.strata)
   const survey=source.mineralSurvey??mineralSurvey(source)
-  const ledge=(packed||cut)&&source.maps.textures['gneiss.jpg']?basalt?duff:await texture('gneiss'):null
+  const ledge=(packed||cut||source.uplands)&&source.maps.textures['gneiss.jpg']?basalt?duff:await texture('gneiss'):null
   const needles=basalt?await texture('gneiss'):source.maps.textures['needles.jpg']?await texture('needles'):null
   const albedo=Buffer.alloc(side*side*3),normal=colorOnly?null:Buffer.alloc(side*side*3),orm=colorOnly?null:Buffer.alloc(side*side*3)
   const {height,cover}=localSurface(source)
-  const near=localContact(source,side,gutter)
+  const near=localContact(source,side,gutter,await plantContacts(source,cache))
   const seams=source.scarp&&ledge&&jointFace(source.plates,source.scene.patch)
   const at=i=>(i+.5-gutter)/(side-2*gutter)
   for(let j=0;j<side;j++){
@@ -201,9 +206,17 @@ export async function bake(source,dir,side,options={}){
         albedo[k+f]=sat(lum*colour)
         if(normal)normal[k+f]=sat(mix(mix(surface,moss.n[m+f],brush),rock.n[r+f],rockiness))
       }
+      const frost=source.uplands?.(albedo,k,x,y+row.stage,z,dx,dz,grade,path)
+      if(frost>0&&source.snowLight?.expose){
+        snow??=new Float32Array(side*side)
+        snow[k/3]=frost
+      }
       if(orm){orm[k]=sat(ao*contact);orm[k+1]=sat(216+15*(irregular-.7));orm[k+2]=0}
     }
   }
+  // Only extend the range on plates which actually carry snow. Preserve
+  // all bytes of an untouched plate, including the packed surface tags.
+  if(snow)for(let i=0;i<snow.length;i++)source.snowLight.expose(albedo,3*i,snow[i])
   if(mineral){
     const rgba=Buffer.alloc(4*side*side)
     for(let i=0;i<side*side;i++){
@@ -211,9 +224,9 @@ export async function bake(source,dir,side,options={}){
       rgba[i*4+3]=mineral[i]
     }
     await sharp(rgba,{raw:{width:side,height:side,channels:4}}).png({compressionLevel:3}).toFile(join(dir,target+'.png'))
-    return
+    return !!snow
   }
-  if(colorOnly){await rawImage(albedo,side).jpeg({quality:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,target+'.jpg'));return}
+  if(colorOnly){await rawImage(albedo,side).jpeg({quality:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,target+'.jpg'));return !!snow}
   for(const [name,bytes,dim] of [['soil',albedo,side],['soil.normal',normal,side],['soil.orm',orm,side/2]]){
     await rawImage(bytes,side).resize(dim,dim).jpeg({quality:name==='soil.orm'?88:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,name+'.jpg'))
   }
@@ -244,6 +257,43 @@ function terrainTile({scene:{world,ground,patch:[x0,z0,x1,z1]},ground:h}){
   const b=basis(m.buffers())
   return asModel({name:'terrain',tags:{step:d,origin:[x0,z0]},parts:[{...b,material:'soil'}]})
 }
+export async function embedTile(source,doc,scratch,report){
+  if(!source.scene.embeds)return
+  const {loadEmbeds}=await import('./embed-plan.mjs')
+  const {models,placements}=await loadEmbeds(source)
+  const [l,t,r,b]=source.scene.patch
+  for(const {id,asset,at:[x,y,z],cooked} of placements){
+    if(x<l||x>=r||z<t||z>=b)continue
+    const model=models.get(asset)
+    if(!doc.meshes.has(asset)){
+      const texture=name=>{
+        const {file,data}=model.maps.get(name)
+        if(!doc.textures.has(file))writeFileSync(join(scratch,file),data)
+        return doc.texture(file)
+      }
+      const parts=model.geometry.map(({slot,attributes,indices})=>{
+        const material=asset+'-'+slot,paint=model.paints.get(slot)
+        if(!doc.materials.has(material)){
+          const m={name:material,...propMaterial(doc,paint,texture,{sides:model.sided.has(slot)})}
+          doc.materials.set(material,doc.g.materials.push(m)-1)
+        }
+        if(!paint.normal)return {material,attributes,indices}
+        const TANGENT=new Float32Array(attributes.POSITION.length/3*4)
+        return basis({material,attributes:{...attributes,TANGENT},indices})
+      })
+      doc.add(asModel({name:asset,parts}))
+    }
+    const orientation=new Quaternion(),size=new Vector3()
+    new Matrix4().fromArray(cooked.flat()).decompose(new Vector3(),orientation,size)
+    doc.place(asset,{id,x,y,z,rotation:orientation.toArray(),scale:size.toArray(),extras:{id,asset}})
+    attachPoints(doc,model.lights)
+    if(model.lights.length)report.lights=(report.lights??0)+model.lights.length
+    report.nodes++
+    report.triangles+=model.triangles
+    report.embeds=(report.embeds??0)+1
+  }
+}
+
 export async function portable(source,out,side=2048,levelIndex=1){
   assert(Number.isInteger(levelIndex)&&levelIndex>=0&&levelIndex<=3,'Expected detail 0–3')
   const {scene,models,registry,kit}=source
@@ -281,6 +331,7 @@ export async function portable(source,out,side=2048,levelIndex=1){
     }
     doc.g.asset.extras={units:'metres',up:'+Y',source:source.descriptor}
     for(const {uri} of doc.g.images)if(!uri.startsWith('soil.'))copyFileSync(join(kit,uri),join(scratch,uri))
+    await embedTile(source,doc,scratch,report)
     const path=join(scratch,file)
     doc.glb(path,scratch)
     report.validation=await inspect(path)
@@ -288,7 +339,7 @@ export async function portable(source,out,side=2048,levelIndex=1){
     report.materials=doc.g.materials.length
     report.bytes=statSync(path).size
     report.sha256=fileHash(path)
-    assert.equal(doc.g.nodes.length,report.nodes+1)
+    assert.equal(doc.g.nodes.length,report.nodes+1+(report.lights??0))
     renameSync(path,join(out,file))
     save(join(out,source.id+'.json'),report)
     return report

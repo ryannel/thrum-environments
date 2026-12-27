@@ -54,6 +54,8 @@ struct Draw {
     color: String,
     tint: [f32; 4],
     rough: f32,
+    #[serde(default, rename = "ownMaterial")]
+    own_material: bool,
     #[serde(default)]
     metal: f32,
     normal: Option<String>,
@@ -74,15 +76,21 @@ struct Draw {
 }
 impl Draw {
     fn cook(self, plants: &[FoliageInstance]) -> Result<MeshPlacement> {
-        let mut mesh = MeshPlacement::new(self.mesh, self.color).material(CookedMaterial {
-            base_colour: self.tint,
-            roughness: self.rough,
-            metalness: self.metal,
-        });
+        // Model draws carry their own factors and tangent-space textures.
+        // The parallel map names in the recipe are for the budget planner.
+        let mut mesh = if self.own_material {
+            MeshPlacement::model(self.mesh)
+        } else {
+            MeshPlacement::new(self.mesh, self.color).material(CookedMaterial {
+                base_colour: self.tint,
+                roughness: self.rough,
+                metalness: self.metal,
+            })
+        };
         if let Some(matrix) = self.matrix {
             mesh.transform = matrix;
         }
-        if let Some(normal) = self.normal {
+        if let Some(normal) = self.normal.filter(|_| !self.own_material) {
             let detail = self.relief.unwrap_or([1.7, 0.42]);
             mesh = mesh
                 .detail_normal(normal)
@@ -137,6 +145,18 @@ struct Light {
     radius: f32,
     candela: [f32; 3],
 }
+impl Light {
+    fn point(&self) -> thrum_app::sky::PointLight {
+        thrum_app::sky::PointLight {
+            position: self.position,
+            radius: self.radius,
+            candela: self.candela,
+            cone: None,
+            body: [[0.; 3]; 3],
+            carried: None,
+        }
+    }
+}
 #[derive(Deserialize)]
 struct Manifest {
     scatter: Option<scatter::Layer>,
@@ -157,6 +177,9 @@ struct Manifest {
     temporal: Option<String>,
     weather: Option<weather::Weather>,
     water: Option<river::Source>,
+    #[cfg(target_arch = "wasm32")]
+    #[serde(default, rename = "omitWater")]
+    omit_water: bool,
     shots: Vec<Shot>,
     #[cfg(not(feature = "game-bridge"))]
     route: Option<Vec<[f32; 2]>>,
@@ -182,6 +205,10 @@ fn metrics(assets: &Assets) -> serde_json::Value {
     };
     let d = state.lock().unwrap();
     let f = d.foliage_draws.as_ref();
+    #[cfg(feature = "tier-counters")]
+    let overlap = f.map(|v| v.transition_overlap);
+    #[cfg(not(feature = "tier-counters"))]
+    let overlap: Option<u64> = None;
     #[cfg(feature = "diagnostics")]
     let extra = Some(json!({"textures":d.draw_residency.sampled_textures,
       "instances":d.draw_residency.instances,"materials":d.draw_residency.materials,
@@ -197,7 +224,7 @@ fn metrics(assets: &Assets) -> serde_json::Value {
           "historyBytes":d.mesh_lod_history_upload_bytes},
        "meshPath":format!("{:?}",d.draw_path),"geometryFoliage":f.map(|v|v.instances),
        "trianglesFoliage":f.map(|v|v.triangles),"drawsFoliage":f.map(|v|v.forward),
-       "impostorDraws":f.map(|v|v.impostor_draws),"impostorPlants":f.map(|v|v.impostor_instances),
+       "impostorDraws":f.map(|v|v.impostor_draws),"impostorPlants":f.map(|v|v.impostor_instances),"impostorOverlap":overlap,
        "impostorBytes":f.map(|v|v.resident_atlas_bytes),"impostorShadows":f.map(|v|v.impostor_sun),
        "visibleCells":f.map(|v|v.cells_visible),"casters":f.map(|v|v.sun),
        "stagingBytes":d.staging_peak_bytes,"maxCopy":d.max_frame_copy_bytes,"lastCopy":d.last_frame_copy_bytes,"generation":d.drawn})
@@ -230,6 +257,11 @@ fn mount(spec: Manifest, motor: Option<&walk::Shared>, data: Contents) -> Result
 }
 
 fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scene> {
+    // The browser isolation study retains the chart and its shore fog.
+    #[cfg(target_arch = "wasm32")]
+    let draw_water = !spec.omit_water;
+    #[cfg(not(target_arch = "wasm32"))]
+    let draw_water = true;
     let Manifest {
         scatter,
         copy_limit,
@@ -258,19 +290,7 @@ fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scen
             s.exposure_compensation_ev = exposure;
         })
         .with_ground(None)
-        .with_local_lights(
-            lights
-                .into_iter()
-                .map(|s| thrum_render::synthetic::SyntheticPointLight {
-                    position: s.position,
-                    radius: s.radius,
-                    candela: s.candela,
-                    cone: None,
-                    body: [[0.; 3]; 3],
-                    carried: None,
-                })
-                .collect(),
-        )
+        .with_local_lights(lights.iter().map(Light::point).collect())
         .with_presentation_camera(move |_| *lens.lock().unwrap())
     });
     if !provided {
@@ -343,13 +363,13 @@ fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scen
     )?;
     let (mut game, cover) = scatter::attach(game, scatter, data.cover_root, breeze)?;
     let mut report = None;
-    if let Some(bed) = &water {
+    if let Some(bed) = water.as_ref().filter(|_| draw_water) {
         let (g, w) = river::install(game, bed, data.channel)?;
         game = g;
         report = Some(w);
     }
-    if let (Some(air), Some(bed)) = (&weather, &water) {
-        game = weather::install(game, air, bed, data.channel, extent)?;
+    if let Some(air) = &weather {
+        game = weather::install(game, air, water.as_ref(), data.channel, extent)?;
     }
     if let Some(look) = look {
         game = game.with_contribution(Box::new(grade::Grade::new(look)?), || {

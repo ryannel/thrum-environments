@@ -165,6 +165,12 @@ impl Valley {
         *self.scene.camera.lock().map_err(js)? = motor.pose().camera();
         Ok(())
     }
+    pub fn begin_trace(&mut self) -> std::result::Result<(), JsValue> {
+        self.motor.lock().map_err(js)?.begin_trace().map_err(js)
+    }
+    pub fn end_trace(&mut self) -> std::result::Result<String, JsValue> {
+        self.motor.lock().map_err(js)?.end_trace().map_err(js)
+    }
     /// Hand presentation to a game that owns the camera and motor.
     pub fn camera(
         &mut self,

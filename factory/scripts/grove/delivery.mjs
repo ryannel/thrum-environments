@@ -104,7 +104,23 @@ export function lifecycle(source){
   const {state,protected:keep=[],game}=source.scene
   const result={protected:keep.map(id=>({id,u64:instanceKey(id)})),worldBox:'[minX,maxX) [minZ,maxZ)',
     selector:'root',includeAttachments:true,player:game?.player}
-  for(const id of keep)assert(source.instances.some(v=>v.id===id),'Missing protected object '+id)
+  // The placement sample includes the horizon and a small set of pages.
+  // A protected ground plant can belong to any page of the full world.
+  // Verify its actual record without adding it to the sample or horizon.
+  const missing=new Set(keep)
+  if(missing.size)for(const p of source.instances)missing.delete(p.id)
+  if(missing.size)for(const key of Object.keys(source.scene.layout.index)){
+    const tile=source.detail.page(key)
+    for(let i=0;i<tile.meta.ids.length;i++){
+      const id=tile.meta.ids[i]
+      if(!missing.has(id))continue
+      const [p]=tile.records(source.scene.stream.names,i,1)
+      assert.equal(p.key,instanceKey(id),'Protected placement identity changed '+id)
+      missing.delete(id)
+    }
+    if(!missing.size)break
+  }
+  assert(!missing.size,'Missing protected object '+missing.values().next().value)
   if(!state)return result
   const {id,log}=state,p=source.instances.find(v=>v.id===id),body=source.scene.solids.find(v=>v.id===id)
   assert(p&&body&&!keep.includes(id),'Missing editable root '+id)

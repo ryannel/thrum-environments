@@ -1,6 +1,7 @@
 // From a clean directory, use only the shipped installer and the commands
 // exposed by an agent's local skills. Every call starts another process.
 import {fieldStation} from './station.mjs'
+import {skillLinks} from './skill-links.mjs'
 import {spawnSync} from 'node:child_process'
 import {join,resolve,dirname,basename,relative} from 'node:path'
 import {readFileSync,writeFileSync,mkdirSync,existsSync,cpSync,readdirSync} from 'node:fs'
@@ -101,11 +102,11 @@ assert(!existsSync(join(game,'.grove')))
 node('install',...install)
 assert.deepEqual(JSON.parse(node('reinstall',...install)).files,[])
 const revision=read(join(game,'.grove/installed.json')).revision
+skillLinks(game,read(join(source,'manifest.json')).game)
 for(const name of ['build-game-world','build-asset-family','review-game-asset']){
   const path=join(game,'.agents/skills',name,'SKILL.md')
   const md=readFileSync(path,'utf8')
   assert(md.includes('name: '+name+'\n'))
-  for(const m of md.matchAll(/\]\(([^)]+)\)/g))assert(existsSync(resolve(dirname(path),m[1])),m[1])
 }
 const [observed]=cli('discover','doctor')
 assert.deepEqual(observed.project.engines,[thrum?'thrum':'godot'])

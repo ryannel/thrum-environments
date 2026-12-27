@@ -2,6 +2,7 @@
 // uses one tile out of a whole set of stones. A nearby plant may have a
 // full atlas to itself. Thin branches and the floor also survive scrutiny.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {fitProfile,charge} from './surface-audit.mjs'
 import {ATLAS_GROUPS} from './species-registry.mjs'
 const priority={
@@ -14,7 +15,7 @@ const priority={
   'pnw-leaves':3.85,'pnw-forbs':3.45,'pnw-bark':3.65,'pnw-bark-normal':2.35
 }
 export function identify(name){
-  return name.replace(/(\.cutout|\.linear)?\.(jpg|png)$/,'')
+  return name.replace(/(\.cutout|\.linear)?(\.map)?\.(jpg|png)$/,'')
 }
 function dynamicPriority(id){
   if(Object.hasOwn(priority,id))return priority[id]
@@ -30,7 +31,7 @@ export function boundProducts(files,draws){
   for(const row of draws){
     if(row.mesh)meshes.add(row.mesh)
     for(const [mesh] of row.alternatives?.levels??[])meshes.add(mesh)
-    for(const id of [row.color,row.mask,row.normal,row.colour,row.data])if(id)textures.add(id)
+    for(const id of [row.color,row.mask,row.normal,row.orm,row.emissive,row.colour,row.data])if(id)textures.add(id)
   }
   const names=[]
   for(const f of files){
@@ -43,13 +44,15 @@ export function boundProducts(files,draws){
 }
 export function webFit(images,limit,quality=false){
   const budget=limit-images.length*16384
-  assert(budget>0,'No browser texture budget after alignment')
+  requireValue(budget>0,'No browser texture budget after alignment','BUDGET_TEXTURE','browser/textureMiB',images.length*16384,
+    limit,'Reduce the number of images to reserve alignment and upload space.',{unit:'bytes'})
   // Direction tables store integer tile boundaries. Shrinking just the
   // images here would move every crown onto a different view. Choose the
   // source atlas resolution when projecting the scene, before cooking.
   const fixed=images.filter(i=>['fir-colour','fir-shape','crown-colour','crown-shape'].includes(identify(i.name)))
   const pinned=fixed.reduce((n,i)=>n+charge(i.width,i.height,'RGBA8'),0)
-  assert(pinned<=budget,'Reduce crown atlas size for this device')
+  requireValue(pinned<=budget,'Reduce crown atlas size for this device','BUDGET_TEXTURE','browser/crowns',pinned,budget,
+    'Reduce crown atlas size before projecting a new scene.',{unit:'bytes'})
   const textures=images.filter(i=>!fixed.includes(i)).map(item=>{
     const id=identify(item.name)
     // A vertex reads one texel. The master has one constant colour per
@@ -152,7 +155,7 @@ export function equalWeights(source,result,step){
 export function textureUse(draws,images,plan,mode='RGBA8'){
   const uses=new Map(),table={material:0,crown:0,motion:0}
   const mark=(id,role)=>{if(id&&!uses.has(id))uses.set(id,role)}
-  for(const d of draws){mark(d.color,'material');mark(d.normal,'material')}
+  for(const d of draws)for(const id of [d.color,d.normal,d.orm,d.emissive])mark(id,'material')
   for(const d of draws){mark(d.colour,'crown');mark(d.data,'crown')}
   for(const d of draws)mark(d.mask,'motion')
   for(const {name,width,height} of images){
@@ -239,7 +242,8 @@ function progressive(textures,fixed,pinned,limit){
       const price=g.priority/Math.sqrt(w*h)
       if(price<score){score=price;best=leaders}
     }
-    assert(best,'The minimum texture set is too large for this profile')
+    requireValue(best,'The minimum texture set is too large for this profile','BUDGET_TEXTURE','browser/textureMiB',
+      total,limit,'Use fewer maps or reduce the study area.',{unit:'bytes'})
     for(const entry of best){
       const {sizes,index:k}=entry
       total-=cost(sizes[k])-cost(sizes[k+1])

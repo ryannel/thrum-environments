@@ -60,3 +60,57 @@ test('Changed conditions, physical traces and damaged browser measurements canno
   assert.throws(()=>compare([a,change]),/changed/)
 })
 
+function sparse(run,phase,proof=true){
+  if(proof){
+    run.physics=structuredClone(run.rows.map(({ticks,metres,foot,eye,at,fov,blocked,grounded})=>
+      ({ticks,metres,foot,eye,at,fov,blocked,grounded})))
+    run.final.player.ticks=run.rows.at(-1).ticks
+  }
+  run.rows=run.rows.filter((_,i)=>!i||i===120||i%3===phase)
+    .map((r,i)=>({...r,presented:i+1}))
+}
+test('disjoint submissions can verify the exact same fixed-step route without counting simulated frames',t=>{
+  const make=series(t)
+  const a=make('a','old',20,r=>sparse(r,1)),b=make('b','new',16,r=>sparse(r,2))
+  const report=compare([a,b])
+  assert.deepEqual(report.matches[0].sharedTicksByQuarter,[0,0,0,0])
+  assert.deepEqual(report.matches[0].physicsByQuarter,[29,30,30,31])
+  assert.equal(report.runs[0].intervals.frames,40)
+  assert.equal(report.runs[0].submittedHz,41000/2400)
+  const legacy=make('legacy','old',20,r=>sparse(r,1,false))
+  assert.throws(()=>compare([legacy,b]),/shared ticks/)
+  assert.equal(compare([a,legacy]).matches[0].physicsByQuarter,undefined)
+})
+test('a contact, camera change or lost step between submissions must fail the pair',t=>{
+  const make=series(t)
+  const a=make('a','old',20,r=>sparse(r,1))
+  for(const [name,edit,match] of [
+    ['hidden-camera',r=>r.physics[60].eye[1]+=.005,/fixed step 60/],
+    ['start',r=>{r.rows[0].eye[1]=r.physics[0].eye[1]=.9},/starting pose/],
+    ['observed',r=>r.physics[59].foot[1]+=.005,/observed tick 59/],
+    ['airborne',r=>r.physics[60].grounded=false,/Unsupported fixed-step/],
+    ['missing',r=>r.physics.splice(60,1),/Incomplete fixed-step/],
+    ['repeated',r=>r.physics[60].ticks=59,/Invalid fixed step/],
+    ['truncated',r=>r.rows.pop(),/final observed tick/],
+    ['earlier',r=>r.physics[119].metres=r.rows.at(-2).metres=120,/arrival tick/]
+  ])assert.throws(()=>compare([a,make(name,'new',16,r=>{sparse(r,2);edit(r)})]),match)
+})
+
+test('a change in fixed render percentage or foliage profile remains visible without governor samples',t=>{
+  const make=series(t)
+  const fixed=(percent,detail='quality')=>r=>{
+    for(const row of r.rows)row.quality=null
+    r.render={adaptive:false,percent,detail}
+  }
+  const a=make('a','old',20,fixed(100)),b=make('b','new',16,fixed(75))
+  const report=compare([a,b])
+  assert.equal(report.singleQuality,false)
+  assert.deepEqual(report.runs[0].quality,{'fixed-100':120})
+  assert.deepEqual(report.runs[1].route.states,{'fixed-75':99})
+  assert.equal(report.runs[1].route.gaps.frames,98)
+  assert.equal(report.runs[1].render.detail,'quality')
+  assert.equal(compare([a,make('c','new',14,fixed(100,'balanced'))]).singleQuality,false)
+  assert.equal(compare([a,make('d','new',14,fixed(100))]).singleQuality,true)
+  assert.throws(()=>make('bad','wrong',16,fixed(40)),/render percentage/)
+})
+

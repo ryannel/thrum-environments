@@ -5,14 +5,16 @@ import assert from 'node:assert/strict'
 import {join,basename} from 'node:path'
 import {mkdirSync,mkdtempSync} from 'node:fs'
 import {json,save,stamp} from './files.mjs'
-import {distribution} from './browser-timing.mjs'
+import {distribution,fixedState} from './browser-timing.mjs'
 
 const small=/^mesh-(tuft|sorrel|litter|flower|rock-[0-5])-/u
 const trees=/^mesh-(fir|maple|willow)-/u
 const leave=(scene,p)=>{scene.draws=scene.draws.filter(d=>!p(d))}
 const cases={
   baseline(){},
-  water(s){s.water=null},
+  // The atmosphere and controller still need the exact same shoreline.
+  // Suppress the renderer contribution without removing the bed.
+  water(s){if(s.water)s.omitWater=true},
   weather(s){s.weather=null},
   detail(s){s.grove.detail=false},
   shadow(s){for(const d of [...s.draws,...s.impostors??[]])d.shadow=false},
@@ -30,14 +32,14 @@ export function omitLayer(data,name){
   cases[name](scene)
   return scene
 }
-export function compareRoute({rows},end=81,start=13){
+export function compareRoute({rows,render},end=81,start=13){
   // Report only the common part of the traverse past governor warm-up.
   const draws=rows.filter((r,i)=>i&&r.presented>rows[i-1].presented&&r.metres>=start&&r.metres<=end)
   const ms=draws.slice(1).map((r,i)=>r.clock-draws[i].clock)
   const time=draws.at(-1)?.clock-draws[0]?.clock
-  const states={}
+  const states={},fixed=fixedState(render)
   for(const r of draws){
-    const q=r.quality,key=q?q.scale+'-'+q.tier:'fixed'
+    const q=r.quality,key=q?q.scale+'-'+q.tier:fixed
     states[key]=(states[key]??0)+1
   }
   return {range:[start,end],observed:[draws[0]?.metres,draws.at(-1)?.metres],

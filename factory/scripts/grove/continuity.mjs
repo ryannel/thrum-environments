@@ -5,6 +5,8 @@ import {join,resolve} from 'node:path'
 import {existsSync,mkdirSync,readFileSync} from 'node:fs'
 import {json,fileHash,stamp,save} from './files.mjs'
 import {retainedScene} from './lens.mjs'
+import {referenceFocal,tierIndex,projected,coverage} from './foliage-detail.mjs'
+import {requireValue} from './problems.mjs'
 
 const rad=Math.PI/180
 const round=n=>Math.round(n*1e4)/1e4
@@ -27,17 +29,17 @@ export function cameraPath(trip,scene,percent=scene.capture?.percent??100){
     const second=trip.rows?(v.clock-rows[0].clock+rows[0].delta)*.001:
       trip.pose?frame/trip.fps:frame/(trip.fps??30)
     result.push({frame,second,height,x,y,z,fx,fy,fz,rightX,rightZ,upX,upY,upZ,
-      focal,adjust:360/(Math.tan(29*rad)*focal)*(h/height)})
+      focal,referenceFocal:referenceFocal(degrees),adjust:360/(Math.tan(29*rad)*focal)*(h/height)})
   }
   assert(result.length>1,'At least two frames must have been submitted')
   return result
 }
 
 export function inspectBands(draws,buffer,path,extent,options={}){
-  const {border=.06,reach=32}=options
+  const {border=.06,reach=32,scene}=options
   assert(buffer.length%28===0&&border>=0&&border<.5&&reach>0&&path.length>1)
   const [width,height]=extent,limitX=(.5-border)*width,limitY=(.5-border)*height
-  const groups=new Map()
+  const groups=new Map(),tiers=scene&&tierIndex(scene,buffer),cover={}
   // Count an individual once, including plants with multiple materials.
   for(const d of draws){
     if(!d.bank||!d.band)continue
@@ -46,9 +48,17 @@ export function inspectBands(draws,buffer,path,extent,options={}){
     const family=/^mesh-([a-z0-9]+)-/.exec(d.mesh)?.[1]??'other'
     const g=groups.get(start)??{start,family,size,pivot,levels:[],count:n}
     assert(g.family===family&&g.size===size&&g.pivot===pivot&&low>=0&&low<high)
-    if(!g.levels.some(e=>e.low===low&&e.high===high&&e.n===n))g.levels.push({low,high,n})
+    if(!g.levels.some(e=>e.low===low&&e.high===high&&e.n===n))g.levels.push({low,high,n,rules:tiers?.index.get(d)})
     g.count=Math.max(g.count,n)
     groups.set(start,g)
+  }
+  if(tiers)for(const d of scene.impostors??[]){
+    const [start,n]=d.bank
+    const group=groups.get(start)??{start,family:d.species.split('-')[0],count:0,levels:[],
+      size:Math.max(...d.table.views.map(v=>v.extent_m[1])),pivot:d.table.pivot_m[1]}
+    group.levels.push({low:Infinity,high:Infinity,n,rules:tiers.index.get(d)})
+    group.count=Math.max(group.count,n)
+    groups.set(start,group)
   }
   const byFamily={},events=[],timeline=path.map(s=>({frame:s.frame,second:round(s.second),height:s.height,visible:0,enter:0,leave:0,switches:0,largeSwaps:0,scaleOnly:0,area:0}))
   const candidate=(a,b)=>a.pixels-b.pixels
@@ -75,15 +85,26 @@ export function inspectBands(draws,buffer,path,extent,options={}){
         if(depth<=.05){previous=-2;continue}
         const mag=s.focal/depth,u=mag*(s.rightX*dx+s.rightZ*dz),v=-mag*(s.upX*dx+s.upY*dy+s.upZ*dz)
         if(Math.abs(u)>limitX||Math.abs(v)>limitY){previous=-2;continue}
-        const distance=depth*s.adjust/scale,pixels=mag*size*scale
-        const now=choose(distance)
+        const distance=depth*s.adjust/scale
+        let pixels=mag*size*scale,now=-1
+        if(tiers){
+          const px=projected(s.referenceFocal,dx,dy,dz,size,scale)
+          let best=0,sink=1
+          for(let l=0;l<levels.length;l++){
+            const r=levels[l].rules[i]
+            if(!r||!coverage(r,start+i,px,tiers.cutoffs,cover))continue
+            const weight=(cover.hi-cover.lo)*cover.sink
+            if(weight>best){best=weight;now=l;sink=cover.sink}
+          }
+          pixels*=sink
+        }else now=choose(distance)
         const t=timeline[j]
         if(now!==-1)t.visible++
         if(previous!==-2&&previous!==now){
           const kind=previous===-1?'enter':now===-1?'leave':'switches'
           t[kind]++;out[kind]++
           const rescale=s.height!==path[j-1].height
-          const scaleOnly=rescale&&choose(distance*s.height/path[j-1].height)===previous
+          const scaleOnly=!tiers&&rescale&&choose(distance*s.height/path[j-1].height)===previous
           if(rescale)out.rescale++
           if(scaleOnly){t.scaleOnly++;out.scaleOnly++}
           if(kind==='switches'){
@@ -116,7 +137,26 @@ export function replayTarget(base,world,against){
   const receipt=json(join(against,'receipt.json'))
   return {...retainedScene(base,against,receipt,world),manifest:receipt.package??receipt.manifest}
 }
-export function recordedPath(base,dir,against){
+// Frame numbers always refer to the original recording. In a browser
+// several callbacks can share one submission. Use its actual predecessor,
+// even if that falls before the requested interval.
+export function frameWindow(path,frames){
+  if(frames===undefined)return {path}
+  const pair=/^(\d+)(?:-(\d+))?$/.exec(frames)
+  const from=Number(pair?.[1]),to=Number(pair?.[2]??pair?.[1]),end=path.at(-1).frame
+  requireValue(Number.isSafeInteger(from)&&Number.isSafeInteger(to)&&from<=to&&to<=end,
+    'Invalid source frame range','INVALID_ARGUMENT','--frames',frames,[0,end],
+    'Use a frame number or an inclusive range such as 120-167 from the original recording.')
+  const start=path.findIndex((s,i)=>i>0&&s.frame>=from)
+  requireValue(start>=1&&path[start].frame<=to,'No new submission to compare in this range',
+    'NO_FRAME_PAIR','--frames',frames,[path[1].frame,end],
+    'Include a submitted frame with a predecessor. The first frame and skipped callbacks have no change to measure.')
+  const stop=path.findLastIndex(s=>s.frame<=to)
+  return {path:path.slice(start-1,stop+1),selection:{from,to,previous:path[start-1].frame,
+    first:path[start].frame,last:path[stop].frame,pairs:stop-start+1}}
+}
+
+export function recordedPath(base,dir,against,frames){
   const receipt=json(join(dir,'receipt.json'))
   const source=join(dir,existsSync(join(dir,'motion.json'))?'motion.json':'measure.json')
   const trip=json(source),world=trip.world??receipt.delivery?.id
@@ -131,24 +171,27 @@ export function recordedPath(base,dir,against){
   const path=cameraPath(trip,reference.scene,percent)
   const id=receipt.package??receipt.manifest
   const delivery={source:id,examined:against?take.manifest:id,...(take.edition&&{edition:take.edition})}
-  return {world,delivery,take,path,source,recording:fileHash(source)}
+  return {world,delivery,take,...frameWindow(path,frames),source,recording:fileHash(source)}
 }
 
-export function continuity(base,dir,against){
-  const {world,delivery,take:{scene,folder,projection,build},path,source,recording}=recordedPath(base,dir,against)
+export function continuity(base,dir,against,frames){
+  const {world,delivery,take:{scene,folder,projection,build},path,source,recording,selection}=recordedPath(base,dir,against,frames)
   const records=readFileSync(join(folder,'plants.bin'))
-  const data=inspectBands(scene.draws,records,path,scene.extent)
+  const data=inspectBands(scene.draws,records,path,scene.extent,{scene})
+  if(selection)data.selection=selection
+  data.foliageReplay=scene.foliageReplay??'planar'
   const {events,timeline,...summary}=data
   const out=join(base,'checks',world,'continuity-'+stamp([projection,recording,delivery,summary]))
   mkdirSync(out,{recursive:true})
-  const method='Estimated whole-instance entries and exits in resident foliage at rest. Both projected pivots must lie inside the image margin. Size is reference height at output resolution. Excludes ground streaming, occlusion, impostor overlap, shadows, wind, dither and the number of pixels actually shaded.'
+  const method='Estimated whole-instance entries and exits in resident foliage at rest. Both projected pivots must lie inside the image margin. Size is reference height at output resolution. Excludes ground streaming, occlusion, shadows, wind, dither and the number of pixels actually shaded.'+
+    (scene.foliageReplay?' A switch counts a change in the dominant radial tier during its blend. Final exits account for the per-plant fade.':' Uses legacy planar selection.')
   const retain=events.slice(0,40)
   for(const row of summary.worst){
     const e=events.find(p=>p.frame===row.frame)
     if(e&&!retain.includes(e))retain.push(e)
   }
   save(join(out,'audit.json'),{world,projection,build,method,recording,delivery,...summary,events:retain,timeline})
-  const frames=[...new Set(summary.worst.flatMap(s=>{const j=path.findIndex(t=>t.frame===s.frame);return [path[j-1].frame,s.frame]}))]
-  if(frames.length)save(join(out,'views.json'),{world,motion:resolve(source),frames})
+  const retakes=[...new Set(summary.worst.flatMap(s=>{const j=path.findIndex(t=>t.frame===s.frame);return [path[j-1].frame,s.frame]}))]
+  if(retakes.length)save(join(out,'views.json'),{world,motion:resolve(source),frames:retakes})
   return {out,world,method,delivery,...summary}
 }

@@ -7,7 +7,19 @@ description: Inspect exported game assets for visual quality before scaling a fa
 
 Find what breaks the illusion for a player standing next to the asset before you multiply it across a world.
 
+Use `doctor` to locate game-owned materials and props. Confirm that edits to [named material recipes](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) leave placements intact. Check a surface on two slopes, including at a seam, and compare the selected variants with the device's measured budget.
+
+When reviewing a species, request [all variants](../../docs/extending.md) and check the measured width under each panel. Revisit any joint in `sheets[].misses`. A replacement detail shows the nearest visible surface and can miss the intended organ. The software review shows base colour, vertex tint and cutout coverage. Confirm normal response, wind and grounding in the game.
+
+Run [`craft prop`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) before placing a game mesh. Read the contact polygon, check disconnected parts, and compare the pivot and silhouette of each supplied level. For foliage inspect both background colours. For ground and bark look at the middle joint of the repeat, then compare the two light directions. Keep geometry acceptance, visual review and rights decisions separate.
+
+Review roughness, normal direction and emission under the fixed studio lights. For [lanterns](../../factory/scripts/grove/README.md#light-a-trail), check that every detail level keeps its light positions, colour, intensity and range. Inspect the cast light on the nearest wall and ground in play. Compare a second view with `propLights` turned off in Thrum to isolate glare and shadows.
+
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
+
+For [rocks and logs](../../factory/scripts/grove/README.md#take-a-rock-or-fallen-log), check `packed` in the `craft family` report for support at every level. Look end on at the fallen timber and along the main rock ridges. Compare both silhouette changes, then check the lighting and contact in motion.
+
+Compare [stock props](../../factory/scripts/grove/README.md#take-a-trail-prop) across the recommended distances. Check the installed GLBs with `craft prop <name>`, including the far silhouette and the position of each light. Read the [transition sheets](../../factory/scripts/grove/README.md#compare-prop-levels) and inspect the angle with the lowest overlap in the game. A stock name alone cannot establish the rights to a game copy.
 
 ## Compare side-by-side against a gold-standard asset
 

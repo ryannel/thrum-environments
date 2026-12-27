@@ -206,7 +206,7 @@ export function isolate({draws,impostors},records,{site,meshes}){
     return parts
   })}
   const result={draws:split(draws,({band,...rest})=>meshes.includes(rest.mesh)&&rest)}
-  if(crowns.length)result.impostors=split(impostors,d=>meshes.includes('crown-'+d.species)&&{...d,threshold:1e6})
+  if(crowns.length)result.impostors=split(impostors,({transition,...d})=>meshes.includes('crown-'+d.species)&&{...d,threshold:1e6})
   return result
 }
 

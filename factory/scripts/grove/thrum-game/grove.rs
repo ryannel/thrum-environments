@@ -6,6 +6,14 @@ use thrum_asset_gpu::{
     CookedAssets, CookedConfig, CookedDrawPath, FoliageWind, MaterialHook, MaterialOutcome,
 };
 
+#[derive(Deserialize)]
+pub struct Uplands {
+    frame: [f32; 4],
+    above: f32,
+    bands: f32,
+    fracture: f32,
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct Profile {
@@ -18,6 +26,7 @@ pub struct Profile {
     pub stage: Option<[f32; 2]>,
     pub snowline: Option<f32>,
     pub bedding: Option<[f32; 4]>,
+    pub uplands: Option<Uplands>,
 }
 
 #[derive(Copy, Clone)]
@@ -107,6 +116,20 @@ pub fn install(
                 } else {
                     ""
                 };
+                let upright = match &profile.uplands {
+                    Some(land) => {
+                        let [c, s, lean, pitch] = land.frame;
+                        include_str!("uplands.wgsl")
+                            .replace(
+                                "CHART_FRAME",
+                                &format!("{c:.8},{s:.8},{lean:.8},{pitch:.8}"),
+                            )
+                            .replace("CHART_ABOVE", &format!("{:.4}", land.above))
+                            .replace("CHART_BANDS", &format!("{:.4}", land.bands))
+                            .replace("CHART_FRACTURE", &format!("{:.4}", land.fracture))
+                    }
+                    None => String::new(),
+                };
                 let [c, s, lean, pitch] = profile.bedding.unwrap_or_default();
                 include_str!("soil.wgsl")
                     .replace("GAME_BEDS", &format!("{c:.8},{s:.8},{lean:.8},{pitch:.8}"))
@@ -115,6 +138,7 @@ pub fn install(
                         &format!("{:.3}", profile.snowline.unwrap_or(100000.)),
                     )
                     .replace("// GROVE_CLOSE", &format!("{fine}\n{finish}"))
+                    .replace("// GROVE_UPLANDS", &upright)
                     .replace("GAME_DATUM", &format!("{datum:.7}"))
                     .replace("GAME_FALL", &format!("{fall:.8}"))
                     .into()

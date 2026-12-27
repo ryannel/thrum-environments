@@ -15,6 +15,7 @@ import {inspect} from './catalog.mjs'
 import {growInSituHeroTree,growInSituNurseFlora} from './in-situ.mjs'
 import {verifySpecies} from './verify-species.mjs'
 import {publishSpeciesAsset,loadPrebuiltSpecies} from './thrum-assets.mjs'
+import {library as exportedKit} from './read.mjs'
 import {SPECIES_MODULES} from './species/index.mjs'
 import {Surface} from './mesh.mjs'
 import {point} from './math.mjs'
@@ -241,6 +242,12 @@ test('per-species modules and verify-species gate validate salmonberry end-to-en
     assert.equal(res.gltf.errors,0)
     assert.equal(res.gltf.warnings,0)
     assert.equal(res.sheets.length,2)
+    for(const sheet of res.sheets){
+      assert.equal(sheet.views.length,6)
+      assert(sheet.views.slice(0,3).every(v=>v.coverage>0&&v.edge===0))
+      assert.deepEqual(sheet.inspectNames,res.variants[sheet.variant][0].inspect.slice(0,3))
+      assert.deepEqual(sheet.misses,[])
+    }
     assert(res.atlasPreview,'Saved foliage atlas preview alongside macro sheets')
   }finally{
     rmSync(out,{recursive:true,force:true})
@@ -254,6 +261,10 @@ test('thrum-assets publisher writes ready-to-use kit and loader caches with auto
     const {assetDir,manifest}=await publishSpeciesAsset('salmonberry',root,{panelSize:256})
     assert.equal(manifest.id,'salmonberry')
     assert.equal(manifest.license,'MIT')
+    assert.equal(manifest.kind,'species')
+    assert.equal(manifest.continuity.maxDetached,.05)
+    assert(manifest.continuity.worstDetached<=manifest.continuity.maxDetached)
+    assert(manifest.files.LICENSE)
     assert(manifest.files['salmonberry.gltf']&&manifest.files['salmonberry.bin']&&manifest.files['preview.png'])
 
     const hit=loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:root})
@@ -261,11 +272,29 @@ test('thrum-assets publisher writes ready-to-use kit and loader caches with auto
     assert.equal(hit.byVariant.size,3)
     assert.equal(hit.byVariant.get(0).length,3)
 
+    const stored=exportedKit(assetDir,'salmonberry')
+    for(const levels of hit.byVariant.values())for(const model of levels){
+      const original=stored[model.name]
+      assert.deepEqual(model.tags,original.tags)
+      for(const [i,surface] of model.parts().entries()){
+        const {indices,attributes}=surface.buffers(),before=original.parts[i]
+        assert.deepEqual(indices,before.indices)
+        for(const [k,value] of Object.entries(attributes))
+          assert.deepEqual(value,before.attributes[k],model.name+' '+k)
+      }
+    }
+
     // Missing thrum-assets falls back cleanly to null (procedural build)
     assert.equal(loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:null}),null)
 
     // Tampered file invalidates cache cleanly
     const {writeFileSync}=await import('node:fs')
+    const receipt=join(assetDir,'manifest.json')
+    const partial=structuredClone(manifest)
+    delete partial.files['salmonberry.bin']
+    writeFileSync(receipt,JSON.stringify(partial))
+    assert.equal(loadPrebuiltSpecies('salmonberry',[0],cacheOut,{assetsRoot:root}),null)
+    writeFileSync(receipt,JSON.stringify(manifest))
     writeFileSync(join(assetDir,'salmonberry.bin'),'tampered')
     assert.equal(loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:root}),null)
   }finally{

@@ -4,13 +4,13 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
-# Outside the engine workspace. A local checkout supplies its current app,
-# render modules and the same two patches as the pinned engine build.
+# Outside the engine workspace. The probe adds the local engine patches.
 [workspace]
 resolver = "3"
 
 [features]
 game-bridge = []
+tier-counters = []
 diagnostics = ["thrum-asset-gpu/draw-probe"]
 
 [dependencies]
@@ -34,7 +34,3 @@ sha2 = "=0.10.9"
 bytemuck = "=1.25.2"
 serde_json = "=1.0.154"
 serde = { version = "=1.0.228", features = ["derive"] }
-
-[patch.crates-io]
-wgpu-core = { path = "@THRUM@/vendor/wgpu-core-30.0.1" }
-wgpu-hal = { path = "@THRUM@/vendor/wgpu-hal-30.0.1" }

@@ -32,13 +32,46 @@ function redistribute(first,end,target,weight,amount,cap){
   return gain
 }
 const bounded=(v,gain,max)=>v>0?Math.min(max,v*gain):0
-export function current(chart,nx,nz,step,{width,depth,speed=.64}){
+
+// Trace whole wet intervals in both directions. The reach runs along +Z.
+// Each interval may spread laterally, but it can only inherit a connection
+// on a shared wet edge or the survey's 00–11 diagonal. A landlocked pond
+// stays visible without taking discharge or a wake from the main channel.
+export function throughFlow(chart,nx,nz){
+  assert(chart.length===nx*nz*4)
+  const mask=new Uint8Array(nx*nz)
+  const wet=i=>chart[4*i]<chart[4*i+1]
+  for(const direction of [1,-1]){
+    const bit=direction>0?1:2
+    for(let j=0;j<nz;j++){
+      const start=(direction>0?j:nz-1-j)*nx,end=start+nx
+      let i=start
+      while(i<end){
+        if(!wet(i)){i++;continue}
+        const first=i
+        let open=j===0
+        do{
+          if(!open){
+            const prev=i-direction*nx,diagonal=i-direction
+            open=(mask[prev]&bit)||(diagonal>=start&&diagonal<end&&(mask[prev-direction]&bit))
+          }
+          i++
+        }while(i<end&&wet(i))
+        if(open)for(let k=first;k<i;k++)mask[k]|=bit
+      }
+    }
+  }
+  for(let i=0;i<mask.length;i++)mask[i]=mask[i]===3?1:0
+  return mask
+}
+export function current(chart,nx,nz,step,{width,depth,speed=.64},through){
   assert(Number.isInteger(nx)&&Number.isInteger(nz)&&nx>=2&&nz>=2&&nx*nz*4===chart.length&&step>0)
   assert(speed>=0&&Number.isFinite(speed)&&depth>0&&width>0)
   const flux=new Float64Array(nx*nz),weight=new Float64Array(nx),amount=new Float64Array(nx),cap=new Float64Array(nx)
-  const stage=i=>Math.max(0,chart[4*i+1]-chart[4*i])
+  assert(!through||through.length===nx*nz)
+  const stage=i=>through&&!through[i]?0:Math.max(0,chart[4*i+1]-chart[4*i])
   const aim=width*depth*.61*speed
-  let lo=Infinity,hi=0,wet=0,peak=0,total=0
+  let lo=Infinity,hi=0,wet=0,peak=0,total=0,still=0
   for(let j=0;j<nz;j++){
     const start=j*nx
     for(let x=0;x<nx;x++){
@@ -67,22 +100,25 @@ export function current(chart,nx,nz,step,{width,depth,speed=.64}){
     const u=d>0?clamp(slope/(d*step),-.91*v,.91*v):0
     chart[i*4+2]=u
     if(d>0){const s=Math.hypot(u,v);wet++;peak=Math.max(peak,s);total+=s}
+    else if(chart[4*i]<chart[4*i+1])still++
   }
-  return {method:'cross-section',targetM3s:aim,rangeM3s:[wet?lo:0,hi],samples:wet,meanMs:wet?total/wet:0,peakMs:peak}
+  return {method:'cross-section',targetM3s:aim,rangeM3s:[hi?lo:0,hi],samples:wet+still,
+    ...(through?{disconnectedSamples:still}:{}),meanMs:wet?total/(wet+still):0,peakMs:peak}
 }
 
 // Preserve the shape and sign of a wake, spreading its lost discharge
 // across the remaining current. Open chart margins are reported separately
 // from complete cross sections. Every reported flow uses stored f32 values.
-export function balance(chart,nx,nz,step,target,guard=0){
+export function balance(chart,nx,nz,step,target,guard=0,through){
   assert(Number.isFinite(target)&&target>=0&&step>0&&chart.length===nx*nz*4)
+  assert(!through||through.length===nx*nz)
   assert(Number.isInteger(guard)&&guard>=0&&nx>guard*2&&nz>guard*2)
   const weight=new Float64Array(nx),amount=new Float64Array(nx),cap=new Float64Array(nx)
   let wetRows=0,limited=0,open=0,min=Infinity,max=0,error=0,peak=0
   for(let j=guard;j<nz-guard;j++){
     let sum=0,reverse=0
     for(let x=0;x<nx;x++){
-      const k=(j*nx+x)*4,d=Math.max(0,chart[k+1]-chart[k]),v=chart[k+3]
+      const i=j*nx+x,k=i*4,d=through&&!through[i]?0:Math.max(0,chart[k+1]-chart[k]),v=chart[k+3]
       amount[x]=d*step
       weight[x]=Math.max(0,v)
       cap[x]=v>0?limit*ramp(0,.14,d):0

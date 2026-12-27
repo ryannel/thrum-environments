@@ -40,7 +40,9 @@ export const keyForStem=(x,z)=>Math.floor(x/4)+','+Math.floor(z/4)
 export function collisionRule(manifest,ground,cleared,stemSolids,player={}){
   const {radius=.24,wadingDepth=.36,stepHeight=.23}=player
   return function allowed(x,z,fromX,fromZ){
-    if(ground(x,z)+z*manifest.fall-(manifest.datum??0)< -wadingDepth || Math.abs(ground(x,z)-ground(fromX,fromZ))>stepHeight)return false
+    const y=ground(x,z)
+    if(manifest.enabled!==false&&y+z*manifest.fall-(manifest.datum??0)< -wadingDepth)return false
+    if(Math.abs(y-ground(fromX,fromZ))>stepHeight+1e-6)return false
     for(const p of manifest.solids){
       if(cleared.has(p.id))continue
       const d=distanceTo(p,x,z)

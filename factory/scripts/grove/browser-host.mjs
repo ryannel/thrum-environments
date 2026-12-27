@@ -1,7 +1,7 @@
 // Only the generated game and verified store are visible on loopback.
 import {join,resolve} from 'node:path'
 import {mkdirSync,mkdtempSync,writeFileSync} from 'node:fs'
-import {loopback,program,maps,openPackage} from './browser-server.mjs'
+import {loopback,programFiles,maps,openPackage} from './browser-server.mjs'
 import {exportBrowser} from './browser-export.mjs'
 import {once} from 'node:events'
 import {createRequire} from 'node:module'
@@ -15,7 +15,7 @@ import {webTiming} from './browser-timing.mjs'
 import {packageBrowser} from './browser-pack.mjs'
 export async function serveGame(game,port=0){
   const files=new Map()
-  for(const name of program)files.set('/'+name,join(game.dir,name))
+  for(const name of programFiles(game.report.files))files.set('/'+name,join(game.dir,name))
   if(game.cover)for(const name of Object.keys(game.cover.product.files))
     files.set('/scatter/'+name,join(game.cover.root,name))
   if(game.probe)files.set('/scene.json',game.probe)
@@ -87,6 +87,10 @@ export async function webTest(game,site,out,mode,flags){
         await page.evaluate(async ([count,walk])=>(await window.valley).travel(count,!walk),[count,walk])
       recording=run.recording
       assert(!walk||run.pace==='walk','Install a build supporting regular walking speed')
+      // The governor reports only adaptive changes. Keep the actual fixed
+      // scale and the selected foliage profile with the measured route.
+      const {percent,adaptive,detail}=game.report.config
+      if(percent!==undefined)run.render={percent,adaptive:!!adaptive,detail:detail?.variant??null}
       save(join(out,'measure.json'),{world:game.report.config.world,renderer:'Thrum / Chrome WebGPU',...run})
       timing=webTiming(run)
       await capture('capture')
@@ -114,7 +118,8 @@ export async function webTest(game,site,out,mode,flags){
       assert(cover.maxUpload+48<=config.scatter.reserve)
     }
     const issues=[]
-    if(timing?.unsupportedSteps>0)issues.push('Player lost ground contact')
+    if(timing?.unsupportedSteps>0||timing?.physics?.unsupportedSteps>0)issues.push('Player lost ground contact')
+    if(timing?.physics?.blocked>0)issues.push('Player route was obstructed')
     if(budget.peakCopy>config.upload)issues.push('Peak upload exceeded game allowance')
     if(last.cover?.error)issues.push(last.cover.error)
     if((budget.geometryWithCover??budget.mesh)>config.meshLimit)issues.push('Mesh buffers exceeded game allowance')

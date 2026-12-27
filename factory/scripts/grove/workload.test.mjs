@@ -8,6 +8,17 @@ const eye=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 const sheet=(depth,size=1)=>({p:[-size,-size,-depth,size,-size,-depth,size,size,-depth,-size,size,-depth],
   indices:[0,1,2,2,3,0],uv:[0,0,1,0,1,1,0,1],bounds:[0,0,-depth,size,size,0]})
 const empty=()=>({fragments:0,empty:0,sampled:0})
+test('complementary plant weights partition the same screen pixels without holes or dependence on order',()=>{
+  const both=[]
+  for(const indices of [[0,1],[1,0]]){
+    const r=footprint(s,8,8),parts=[{lo:0,hi:.47},{lo:.47,hi:1}]
+    for(const i of indices)r.draw(sheet(2,2),eye,i+1,empty(),parts[i])
+    assert(r.owner.every(x=>x===1||x===2))
+    assert(r.owner.includes(1)&&r.owner.includes(2))
+    both.push(r.owner)
+  }
+  assert.deepEqual(...both)
+})
 test('the nearer cutout only pays for visible pixels and shared edges are sampled once',()=>{
   const front={...sheet(1),mask:{width:2,height:1,data:[0,255]}}
   for(const order of [[0,1],[1,0]]){
@@ -163,6 +174,7 @@ test('rigid mesh switches use the current view, previous LOD and real placement'
 
 import {directions} from './impostor.mjs'
 import {captures} from './crown-samples.mjs'
+import {radial,referenceFocal,tierIndex,dither} from './foliage-detail.mjs'
 import {Vector3} from 'three'
 
 function crownFixture(){
@@ -207,4 +219,28 @@ test('real crown to mesh coverage, including yaw and occlusion by a retained tre
   assert.equal(run().pixels,0,'nearer crown covers the right half')
   plants[6]=0
   assert.equal(run().pixels,8,'left half still visible')
+})
+
+test('a crown and its geometry trade complementary pixels across the blend, in either direction',()=>{
+  const impostor={...crownFixture(),threshold:5,transition:[3,5]}
+  impostor.table.views[4].tile=[2,0,2,1]
+  const tree={mesh:'near',bank:[0,1],band:[2,0,0,referenceFocal(58)*.5]}
+  const scene={extent:[8,8],draws:[tree],impostors:[impostor],foliageReplay:radial}
+  const models=new Map([['near',{...sheet(0),mesh:'near',id:1,key:'fir'}]])
+  const plants=new Float32Array([0,0,0,0,-2,1,0])
+  const records=Buffer.from(plants.buffer),tiers=tierIndex(scene,records)
+  const cover={width:4,height:1,data:[0,255,255,0]}
+  const masks=new Map([['cover',cover],['shape',{width:4,height:1,data:[0,0,0,0]}]])
+  const at=f=>({...s,referenceFocal:f})
+  const run=(a,b)=>difference(switches(scene,{models,plants,records,masks,tiers},at(b),at(a)))
+  const [gain]=run(2,4).changes,[loss]=run(4,2).changes
+  let n=0
+  for(let i=2;i<4;i++)for(let j=2;j<6;j++)if(dither(i,j)<32768/65535)n++
+  assert(n>0&&n<8)
+  assert.deepEqual([gain.from,gain.to,gain.gain,gain.loss],[['crown-fir-0'],['near'],n,0])
+  assert.deepEqual([loss.from,loss.to,loss.gain,loss.loss],[['near'],['crown-fir-0'],0,n])
+  assert.equal(run(4,6).pixels,8-n)
+  assert.equal(run(3.9,4.1).pixels+run(2,3.9).pixels+run(4.1,6).pixels,8)
+  cover.data.fill(255)
+  assert.equal(run(3.5,4.5).pixels,0,'a matching silhouette never opens a hole')
 })

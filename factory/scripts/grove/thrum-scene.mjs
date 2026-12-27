@@ -2,8 +2,9 @@
 // choice feeds back into the world's terrain, ecology or asset selection.
 import assert from 'node:assert/strict'
 import {clamp} from './math.mjs'
-import {bedding} from './fracture.mjs'
+import {bedding,chartBeds} from './fracture.mjs'
 import {daylight} from './daylight.mjs'
+import {referenceFor} from './foliage-detail.mjs'
 const rad=Math.PI/180
 function opening(shot,i,n,returnToStart){
   const [x,y,z]=shot.eye,[a,b,c]=shot.at
@@ -17,6 +18,13 @@ function opening(shot,i,n,returnToStart){
 export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
   const {world}=scene
   const a=structuredClone(probe)
+  const replay=referenceFor(process.env.THRUM_ROOT)
+  if(replay)a.foliageReplay=replay
+  if(a.crowns){
+    const blend=options.crownBlend??(replay ? .15:0)
+    assert(!blend||replay,'Crown blending requires a Thrum checkout with radial foliage')
+    a.crowns.blend=blend
+  }
   if(options.lightSetting)a.lightSetting=options.lightSetting
   if(options.opening){
     const {shore,yaw,pitch,fov}=options.opening
@@ -38,7 +46,16 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
     centre:[clamp(x-55,wx,wx+world.grid.width),clamp(z-84,wz,wz+world.grid.length)],
     radius:[109,82],density:.000102,drift:[1.03,.44],lean:true,half_res:true,
     economy:false,pitch:5270,base:890,depth_scale:.59}
-  a.weather=a.water&&options.weather!==false?{...weather,...options.weather}:null
+  const ground=a.weatherGround
+  delete a.weatherGround
+  // Economy is a device override. Its presence alone must not opt old
+  // dry scenes into a new atmospheric pass.
+  const dry=!a.water&&ground&&Object.keys(options.weather??{}).some(k=>k!=='economy')
+  a.weather=(a.water||dry)&&options.weather!==false?{...weather,...options.weather}:null
+  if(a.weather){
+    if(dry)a.weather.ground=ground
+    else delete a.weather.ground
+  }
   a.exposure=options.exposure??-.15
   a.sun=options.sun??a.sun
   if(a.water)Object.assign(a.water,{wind:1.04,fetch:58,mirror:.16,reach:192,bands:[.084,.163],lean:true,scene_mirror:false},options.river)
@@ -52,7 +69,17 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
   }
   a.grove={construction:!!a.construction,snowline:scene.hinterland?.snowline,packed:!!a.fineSoil,indexed:true,detail:true,stage:a.water?[world.river.datum??0,world.river.fall]:null,breeze:[1.24,.49],gust:.28,...options.vegetation}
   const frame=bedding(scene.strata)
-  if(frame)a.grove.bedding=frame
+  if(a.uplands){
+    // The survey chart and the upright grain must agree on the exact
+    // bedding plane. If no chart beds exist use the geology of the scene.
+    const {strike=18,dip=19,spacing=8.4,fracture=0}=scene.strata??{}
+    const beds=world.transects?.beds||a.uplands.bands?chartBeds(world):{strike,dip,interval:spacing,above:0}
+    const angle=beds.strike*rad
+    a.grove.uplands={frame:[Math.cos(angle),Math.sin(angle),Math.tan(beds.dip*rad),beds.interval],
+      above:beds.above,bands:a.uplands.bands,fracture}
+    delete a.grove.bedding
+    delete a.uplands
+  }else if(frame)a.grove.bedding=frame
   if(flags['still-air'])Object.assign(a.grove,{breeze:[0,0],gust:0})
   assert(Array.isArray(a.grove.breeze)&&a.grove.breeze.length===2&&a.grove.breeze.every(Number.isFinite)&&
     Number.isFinite(a.grove.gust)&&a.grove.gust>=0&&a.grove.gust<=.9,'Specify horizontal wind in m/s and gust from 0 to 0.9')
@@ -67,12 +94,18 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
     if(!neutral)a.look={contrast,saturation,roll,shadow,mid,sunlit}
   }
   daylight(a,options.daylight)
+  // The game can isolate the light cast by fitted sources without
+  // changing their glow, the camera, or any of the explicit world lights.
+  if(options.propLights!==undefined){
+    assert(typeof options.propLights==='boolean','propLights must be true or false')
+    if(!options.propLights)delete a.lights
+  }
   if(options.lights){
     const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)
     assert(Array.isArray(options.lights)&&options.lights.every(({position,radius,candela})=>
       vector(position)&&vector(candela)&&candela.every(c=>c>=0&&c<=10000)&&Number.isFinite(radius)&&radius>0&&radius<=128),
     'Local lights use world position in metres, radius (0,128] m and RGB candela [0,10000]')
-    a.lights=options.lights
+    a.lights=[...a.lights??[],...options.lights]
   }
   a.temporal=options.temporal??'taau'
   a.extent=options.extent??a.extent
@@ -104,7 +137,7 @@ export function lightSetting(settings,key){
   const choice=options[key]
   assert(choice&&typeof choice==='object'&&!Array.isArray(choice),'Expected a lighting object')
   for(const [k,v] of Object.entries(choice)){
-    assert(['sun','exposure','weather','look','lights','daylight'].includes(k),'Lighting cannot change '+k)
+    assert(['sun','exposure','weather','look','lights','propLights','daylight'].includes(k),'Lighting cannot change '+k)
     out[k]=['weather','look'].includes(k)&&v&&typeof v==='object'&&!Array.isArray(v)
       ?{...settings[k],...v}:v
   }
@@ -118,6 +151,7 @@ export function lightSetting(settings,key){
 export function deviceSettings(settings,device){
   assert(['browser','metal'].includes(device))
   const profile=settings[device]??{}
+  if(profile.crownBlend!==undefined)settings={...settings,crownBlend:profile.crownBlend}
   // Quality favours a clean water contact. Keep authored river choices
   // and explicit low-cost profiles in control on either device.
   if(profile.detail==='quality'&&!profile.economy&&settings.river?.lean==null)

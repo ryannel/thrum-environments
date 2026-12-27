@@ -24,6 +24,22 @@ fn ease(x: f32, a: f32, b: f32) -> f32 {
     v * v * (3. - 2. * v)
 }
 pub type Shared = Arc<Mutex<Motor>>;
+// A busy browser can present once for several simulation ticks. During a
+// measurement retain the actual camera and foot at each fixed update.
+// Match the precision of the JSON status sampled by the host at presentation.
+#[cfg(target_arch = "wasm32")]
+#[derive(serde::Serialize)]
+struct RouteStep {
+    ticks: u64,
+    metres: f64,
+    foot: [f64; 3],
+    eye: [f64; 3],
+    at: [f64; 3],
+    fov: f64,
+    blocked: u64,
+    grounded: bool,
+}
+
 pub struct Motor {
     pub(super) ground: Ground,
     start: [f32; 4],
@@ -47,6 +63,8 @@ pub struct Motor {
     live: bool,
     mouse: bool,
     pub active: bool,
+    #[cfg(target_arch = "wasm32")]
+    trace: Option<Vec<RouteStep>>,
 }
 impl Motor {
     pub fn load(definition: &[u8], data: &[u8], shot: &Shot, live: bool) -> Result<Self> {
@@ -81,6 +99,8 @@ impl Motor {
             live,
             active: live,
             mouse: live,
+            #[cfg(target_arch = "wasm32")]
+            trace: None,
         })
     }
     pub fn visit(&mut self, route: Vec<[f32; 2]>, looks: Vec<Interest>) -> Result<()> {
@@ -308,6 +328,48 @@ impl Motor {
         Err(format!("Traversal stalled near {}", self.state()).into())
     }
 }
+#[cfg(target_arch = "wasm32")]
+impl Motor {
+    pub fn begin_trace(&mut self) -> Result<()> {
+        if self.live || !self.active || self.ticks != 0 || self.trace.is_some() {
+            return Err("Begin a tour before measuring its route".into());
+        }
+        self.trace = Some(Vec::with_capacity(4096));
+        self.observe(&self.pose().camera());
+        Ok(())
+    }
+
+    fn observe(&mut self, camera: &thrum_app::sky::Camera) {
+        if let Some(trace) = &mut self.trace {
+            if trace.len() < 65_536 {
+                trace.push(RouteStep {
+                    ticks: self.ticks,
+                    metres: self.metres.into(),
+                    foot: [self.x, self.y, self.z].map(f64::from),
+                    eye: camera.position.map(f64::from),
+                    at: camera.target.map(f64::from),
+                    fov: camera.vertical_fov_degrees.into(),
+                    blocked: self.blocked,
+                    grounded: false,
+                });
+            }
+        }
+    }
+
+    pub fn end_trace(&mut self) -> Result<String> {
+        let mut trace = self.trace.take().ok_or("Missing route measurement")?;
+        if self.ticks + 1 != trace.len() as u64 {
+            return Err("Route measurement incomplete. Use a shorter benchmark".into());
+        }
+        // The support surface is immutable. Check each contact and encode
+        // the proof after the last timed callback.
+        for step in &mut trace {
+            let [x, y, z] = step.foot.map(|v| v as f32);
+            step.grounded = self.ground.admits(x, z, y);
+        }
+        Ok(serde_json::to_string(&trace)?)
+    }
+}
 #[cfg(not(target_arch = "wasm32"))]
 include!("reach.rs");
 
@@ -316,7 +378,10 @@ pub fn bind(game: SkyGame, motor: Shared, camera: Arc<Mutex<thrum_app::sky::Came
         let mut walk = motor.lock().unwrap();
         if tick > 0 && walk.active {
             walk.step(dt.as_secs_f32());
-            *camera.lock().unwrap() = walk.pose().camera();
+            let view = walk.pose().camera();
+            #[cfg(target_arch = "wasm32")]
+            walk.observe(&view);
+            *camera.lock().unwrap() = view;
         }
     })
 }

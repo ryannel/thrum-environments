@@ -1,6 +1,7 @@
 // A deliberately conservative reservation simulation. No engine allocations
 // are inferred from the size of a JPEG or from a compressed store record.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {charge} from './surface-audit.mjs'
 
 const align=(n,d)=>Math.ceil(n/d)*d
@@ -50,7 +51,8 @@ export function planResidency(items,device,mode){
       const cost=g.priority/(Math.max(g.width,g.height)>>n)
       if(cost<score){score=cost;target=g.group;save=gain}
     }
-    assert(target,'Even the minimum images cannot admit a complete replacement set')
+    requireValue(target,'Even the minimum images cannot admit a complete replacement set',
+      'BUDGET_TEXTURE','delivery/textureMiB',2*steady,limit,'Reduce map count to fit both generations during replacement.',{unit:'bytes'})
     steady-=save
     level[target]++
   }
@@ -60,7 +62,8 @@ export function planResidency(items,device,mode){
     const n=level[item.group]
     const rows=mipRows(item.width>>n,item.height>>n,mode)
     for(const {mip,pitch,rows:count,payload:bytes} of rows){
-      assert(pitch<=upload,'A row exceeds the frame budget')
+      requireValue(pitch<=upload,'A row exceeds the frame budget','BUDGET_UPLOAD','delivery/uploadMiBPerFrame',pitch,upload,
+        'Reduce image width to fit one aligned row in a frame.',{unit:'bytes',image:item.name})
       payload+=bytes;staging+=pitch*count
       for(let row=0;row<count;){
         if(!frames.length||frames.at(-1).bytes+pitch>upload)frames.push({bytes:0,copies:[]})

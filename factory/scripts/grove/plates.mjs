@@ -8,6 +8,7 @@ import {bake,exposedBed} from './portable.mjs'
 import {quilt} from './materials.mjs'
 import {clamp} from './math.mjs'
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 // Account for every mip and every 4x4 block, including small linear masks.
 // The camera never reallocates the budget, so a walk cannot change the bake.
 export function blockBytes(w,h){
@@ -20,7 +21,8 @@ export function blockBytes(w,h){
 }
 export async function allocation(dir,profile,maxPixels=21*1024*1024){
   const limit=profile.textureMiB*1024*1024
-  let reserved=blockBytes(8,8)*2
+  const cover=profile.cover??0
+  let reserved=blockBytes(8,8)*2+cover
   for(const name of readdirSync(dir).filter(name=>/\.(png|jpg)$/.test(name))){
     const {width,height}=await sharp(join(dir,name)).metadata()
     reserved+=blockBytes(width,height)
@@ -28,8 +30,9 @@ export async function allocation(dir,profile,maxPixels=21*1024*1024){
   // With the fixed lattice, counted separately, reserve room for final
   // block rounding even when all plates are at their minimum resolution.
   const pixels=Math.min(maxPixels,Math.floor((limit-reserved-65536)*.75))
-  assert(pixels>0,'The shared kit exhausts this device texture budget')
-  return {limit,reserved,pixels}
+  requireValue(pixels>0,'The shared kit exhausts this device texture budget','BUDGET_TEXTURE','delivery/textureMiB',
+    reserved+65536,limit,'Reserve space for ground textures by sharing or reducing asset maps.',{unit:'bytes'})
+  return {limit,reserved,cover,pixels}
 }
 export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
   const [L,T,R,B]=bounds
@@ -41,7 +44,8 @@ export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
     tiles.push({patch,distance,side:128,target:'bed-'+tiles.length,weight})
   }
   let remaining=maxPixels-tiles.length*128*128
-  assert(remaining>=0,'Narrow the fixed study footprint or increase its surface budget')
+  requireValue(remaining>=0,'Narrow the fixed study footprint or increase its surface budget',
+    'BUDGET_GROUND','projection/rect',tiles.length*128*128,maxPixels,'Narrow the study bounds to reduce surface area.',{unit:'pixels'})
   // Intermediate powers of two suit block-compressed native colour plates.
   while(remaining>0){
     let best=null,priority=0
@@ -60,13 +64,15 @@ export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
   }
   return tiles
 }
+export const groundTint=packed=>packed?[.412,.396,.381,1]:[.83,.81,.76,1]
+
 export async function groundTiles({source,dir,centres,relief,grid,bounds,pixels,packed=false,stone=null}){
   const tiles=plates(bounds,centres,16,pixels),draws=[],cache=new Map()
   const step=source.scene.ground.step
   let triangles=0
   for(const {patch,side,target} of tiles){
     const gutter=Math.min(side/16,12)
-    await bake({...source,scene:{...source.scene,patch}},dir,side,{cache,gutter,target,colorOnly:true,packed})
+    const snow=await bake({...source,scene:{...source.scene,patch}},dir,side,{cache,gutter,target,colorOnly:true,packed})
     const t=grid(target+'-floor',dir,patch,step,relief,0,gutter/side)
     triangles+=t
     // Thrum's current detail normal is world-triplanar. Use a physical
@@ -79,9 +85,9 @@ export async function groundTiles({source,dir,centres,relief,grid,bounds,pixels,
       if(relief(u,v)<.75+(stream.datum??0)-v*stream.fall)gravel++
     }
     const normal=gravel>=6?'gravel-normal':(source.scene.canopy==='fir'?'duff-normal':'gneiss-normal')
-    const material=packed?{tint:[.412,.396,.381,1],rough:source.rockShelter ? .912 : stone ? .913 : .91,normal:'fine-soil',relief:[1.32,1.08]}
-      :{tint:[.83,.81,.76,1],rough:.91,normal,relief:[gravel>=6?.8:1.55,.91]}
-    draws.push({mesh:target+'-floor',color:target,...material})
+    const material=packed?{rough:source.rockShelter ? .912 : stone ? .913 : .91,normal:'fine-soil',relief:[1.32,1.08]}
+      :{rough:.91,normal,relief:[gravel>=6?.8:1.55,.91]}
+    draws.push({mesh:target+'-floor',color:target,tint:snow?source.snowLight.tint:groundTint(packed),...material})
   }
   return {draws,triangles,tiles}
 }

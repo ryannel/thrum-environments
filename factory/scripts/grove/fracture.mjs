@@ -5,6 +5,12 @@ import assert from 'node:assert/strict'
 import {noise,ramp,clamp} from './math.mjs'
 
 const frac=x=>x-Math.floor(x)
+// A projected colour band and its standing rock detail must resolve
+// the same defaults, even if the designer only supplied a band strength.
+export function chartBeds(world){
+  return {interval:4.2,strike:0,dip:0,above:0,...world.transects?.beds}
+}
+
 // A shared metre frame lets renderers follow the same beds without
 // baking the slope or a camera into a texture. Leave unfractured terrain alone.
 export function bedding(profile){

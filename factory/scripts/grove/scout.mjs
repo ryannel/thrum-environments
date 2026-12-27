@@ -48,7 +48,7 @@ export function scout(world,layout,{height,page},seed,player={radius:.24},hidden
     if(v.height>3)return v
     const a=v.yaw*Math.PI/180
     const clear=(x,z)=>{
-      if(clearance(x,z)<capsule+.25||!dry&&height(x,z)+z*world.river.fall<-.13)return false
+      if(clearance(x,z)<capsule+.25||!dry&&height(x,z)+z*world.river.fall-(world.river.datum??0)<-.13)return false
       const eye=height(x,z)+v.height
       for(const d of [0,.28,.59,.9,1.25,1.67,2.1,2.54]){
         const u=x+Math.sin(a)*d,w=z-Math.cos(a)*d
@@ -66,12 +66,14 @@ export function scout(world,layout,{height,page},seed,player={radius:.24},hidden
   }
   function free(a,b,margin=capsule+.12,checkEye=true,wade=-.045,step=.098){
     const steps=Math.ceil(dist(a,b)/.088)
-    let old=height(...a)
+    let old=height(a[0],a[1]),prevBoard=height.deck?.(a[0],a[1])!==undefined
     for(let i=1;i<=steps;i++){
       const [x,z]=lerp(a,b,i/steps),h=height(x,z)
       if(checkEye&&hidden(x,h+head,z))return false
-      if(clearance(x,z)<margin||!dry&&h+z*world.river.fall-(world.river.datum??0)<-wade||Math.abs(old-h)>step)return false
-      old=h
+      const onBoard=height.deck?.(x,z)!==undefined
+      const limit=onBoard||prevBoard?(player.stepHeight??.23)+1e-6:step
+      if(clearance(x,z)<margin||!dry&&h+z*world.river.fall-(world.river.datum??0)<-wade||Math.abs(old-h)>limit)return false
+      old=h;prevBoard=onBoard
     }
     return true
   }
@@ -128,7 +130,41 @@ export function scout(world,layout,{height,page},seed,player={radius:.24},hidden
     })
     return {points,side,checkedCanopy:checkEye,metres:rounded(travel,3),clearance:rounded(minClearance,3)}
   }
+  // When the game has a long designed route, exercise it first. Probe
+  // the actual centre line (including each bend) against delivered pages
+  // using the same clearance, eye height and dry-foot rules as a bank.
+  function follow({id,points:knots},metres){
+    const points=[]
+    let remaining=metres,space=Infinity
+    for(let i=1;i<knots.length&&remaining>1e-6;i++){
+      const a=knots[i-1],b=knots[i],span=dist(a,b),length=Math.min(span,remaining)
+      const n=Math.ceil(length/.5)
+      for(let j=i===1?0:1;j<=n;j++){
+        const q=lerp(a,b,j/n*length/span).map(v=>rounded(v,4))
+        const prev=points.at(-1)
+        if(prev&&!free(prev,q))return
+        // free starts after its first argument. Sweep the first span
+        // back once to include the starting position in the test.
+        if(points.length===1&&!free(q,prev))return
+        space=Math.min(space,clearance(...q))
+        points.push([...q,rounded(metres-remaining+j/n*length,5)])
+      }
+      remaining-=length
+    }
+    if(remaining>1e-6)return
+    return {points,path:id,checkedCanopy:true,metres:rounded(metres,3),clearance:rounded(space,3)}
+  }
   function traverse(metres=68){
+    if(metres>=4&&world.paths?.length){
+      const options=world.paths.map(path=>({path,
+        length:path.points.slice(1).reduce((n,q,i)=>n+dist(q,path.points[i]),0)}))
+      options.sort((a,b)=>b.length-a.length||(a.path.id<b.path.id?-1:1))
+      for(const row of options){
+        if(row.length<metres)break
+        const course=follow(row.path,metres)
+        if(course)return course
+      }
+    }
     metres=Math.min(metres,Math.floor(length-16))
     if(metres<4)return null
     const rng=random('scout',seed)

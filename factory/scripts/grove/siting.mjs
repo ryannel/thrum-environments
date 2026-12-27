@@ -1,3 +1,4 @@
+import {trailEdge} from './layout.mjs'
 // The site contract is shared by the batch placer and the point inspector.
 // Filters veto a site, preferences rank peers, forms try actual alternatives.
 import assert from 'node:assert/strict'
@@ -78,7 +79,7 @@ export function observe({world,height,habitat,land},radius,x,z){
   const [moisture,sunlight,shelter,debris]=habitat(x,z)
   const value={moisture,sunlight,shelter,debris,elevation:y,grade:Math.hypot(dx,dz),...land?.(x,z)}
   if(world.river.enabled!==false)value.aboveWater=y-row.stage
-  if(world.trail.enabled!==false)value.trail=Math.abs(x-row.path)-world.trail.width/2-radius
+  if(world.trail.enabled!==false||world.paths?.length)value.trail=trailEdge(world,row,x,z)-radius
   return {dx,dz,y,row,value}
 }
 
@@ -87,7 +88,7 @@ export function surveyPatch(env,spec,blocked){
   const {patch,forms,filters,prefer,face}=spec
   const channels=new Set([filters,prefer,...forms.map(f=>f.filters),patch?.filters].flatMap(t=>Object.keys(t??{})))
   assert(river.enabled!==false||face!=='water'&&!channels.has('aboveWater'),'Water is disabled in this world')
-  assert(trail.enabled!==false||face!=='trail'&&!channels.has('trail'),'Trail is disabled in this world')
+  assert(trail.enabled!==false||env.world.paths?.length||face!=='trail'&&!channels.has('trail'),'Trail is disabled in this world')
   assert(land||![...landChannels,'soilVolume','reserve'].some(k=>channels.has(k)),'Rebuild the world to sample its land survey')
   if(!patch)return
   const conditions=Object.entries(patch.filters??{})

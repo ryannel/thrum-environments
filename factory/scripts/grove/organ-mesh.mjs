@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import sharp from 'sharp'
-import {bleed,rawImage} from './materials.mjs'
+import {bleed,rawImage,gameTiles} from './materials.mjs'
 import {sources as mitSources} from './files.mjs'
 import {leaf} from './broadleaf.mjs'
 import {clamp,mix,ramp,point,plus,scale,blend,noise,UP,TAU} from './math.mjs'
@@ -24,7 +24,10 @@ const byte=v=>clamp(Math.round(v),0,255)
 // Convert a flat-lit botanical studio/Nano Banana 2x2 organ sheet on pure white
 // into a crisp, halo-free 1024^2 RGBA cutout atlas with colour edge-bleed.
 export async function extractBotanicalSheet(rawFile,outFile,{size=1024,whiteFloor=232,satFloor=22,trimMargin=6}={}){
+  assert(Number.isInteger(size)&&size>=64&&size<=4096&&size%2===0&&
+    Number.isInteger(trimMargin)&&trimMargin>=1&&trimMargin<size/4,'Invalid botanical sheet dimensions')
   const {data,info:{width,height,channels}}=await sharp(rawFile)
+    .toColourspace('srgb')
     .resize(size,size,{fit:'cover'})
     .ensureAlpha()
     .raw()
@@ -45,7 +48,7 @@ export async function extractBotanicalSheet(rawFile,outFile,{size=1024,whiteFloo
       const r=data[o],g=data[o+1],b=data[o+2]
       const mx=Math.max(r,g,b),mn=Math.min(r,g,b)
       const sat=mx-mn,lum=.3*r+.58*g+.12*b
-      return lum>=whiteFloor&&sat<=satFloor
+      return !data[o+3]||lum>=whiteFloor&&sat<=satFloor
     }
     const push=(lx,ly)=>{
       const k=ly*cell+lx
@@ -85,7 +88,7 @@ export async function extractBotanicalSheet(rawFile,outFile,{size=1024,whiteFloo
       out[o]=f<1?byte(clamp((r-245*(1-f))/f,0,255)):r
       out[o+1]=f<1?byte(clamp((g-245*(1-f))/f,0,255)):g
       out[o+2]=f<1?byte(clamp((b-245*(1-f))/f,0,255)):b
-      out[o+3]=a
+      out[o+3]=Math.min(a,data[o+3])
     }
   }
 
@@ -96,24 +99,14 @@ export async function extractBotanicalSheet(rawFile,outFile,{size=1024,whiteFloo
 
 // Convert a flat-lit photographic/Nano Banana bark study into seamless tileable
 // PBR albedo + multi-scale tangent-space normal + ORM maps.
-export async function prepareBarkStudy(rawFile,outDir,name,{size=1024,normalSize=512,ormSize=256}={}){
-  const {data}=await sharp(rawFile).resize(size,size,{fit:'cover'}).removeAlpha().raw().toBuffer({resolveWithObject:true})
-  // Make vertically & horizontally seamless via smooth 12% edge cross-fade
-  const rgb=Buffer.alloc(size*size*3),height=new Float32Array(size*size)
-  const margin=Math.round(size*.12)
-  const sampleRaw=(x,y,c)=>data[(((y%size)+size)%size*size+((x%size)+size)%size)*3+c]
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const idx=y*size+x
-    const wx=x<margin?x/margin:1
-    const wy=y<margin?y/margin:1
-    for(let c=0;c<3;c++){
-      const v00=sampleRaw(x,y,c)
-      const v10=sampleRaw(x+size/2,y,c)
-      const v01=sampleRaw(x,y+size/2,c)
-      const v11=sampleRaw(x+size/2,y+size/2,c)
-      const top=mix(v10,v00,wx),bot=mix(v11,v01,wx)
-      rgb[idx*3+c]=byte(mix(bot,top,wy))
-    }
+export async function prepareBarkStudy(rawFile,outDir,name,{size=1024,normalSize=512,ormSize=256,lossless=false}={}){
+  assert(/^[a-z][a-z0-9-]*$/.test(name)&&[size,normalSize,ormSize].every(n=>Number.isSafeInteger(n)&&n>=64&&n<=4096),
+    'Invalid bark name or map dimensions')
+  // Match real neighbours at both wraps. Blending the first column with
+  // the middle of the study leaves a discontinuity at its last column.
+  const {base:rgb}=await gameTiles({base:rawFile},{},size)
+  const height=new Float32Array(size*size)
+  for(let idx=0;idx<height.length;idx++){
     height[idx]=(rgb[idx*3]*.3+rgb[idx*3+1]*.58+rgb[idx*3+2]*.12)/255
   }
 
@@ -134,10 +127,14 @@ export async function prepareBarkStudy(rawFile,outDir,name,{size=1024,normalSize
     orm[i+2]=0
   }
 
-  await rawImage(rgb,size).jpeg({quality:93,chromaSubsampling:'4:4:4'}).toFile(join(outDir,name+'.jpg'))
-  await rawImage(normal,size).resize(normalSize,normalSize).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toFile(join(outDir,name+'.normal.jpg'))
-  await rawImage(orm,size).resize(ormSize,ormSize).jpeg({quality:88,chromaSubsampling:'4:4:4'}).toFile(join(outDir,name+'.orm.jpg'))
-  return {albedo:name+'.jpg',normal:name+'.normal.jpg',orm:name+'.orm.jpg'}
+  const maps={}
+  for(const [role,pixels,n,quality] of [['albedo',rgb,size,93],['normal',normal,normalSize,94],['orm',orm,ormSize,88]]){
+    const file=name+(role==='albedo'?'':'.'+role)+(lossless?'.png':'.jpg')
+    const image=rawImage(pixels,size).resize(n,n)
+    await (lossless?image.png({compressionLevel:9}):image.jpeg({quality,chromaSubsampling:'4:4:4'})).toFile(join(outDir,file))
+    maps[role]=file
+  }
+  return maps
 }
 
 // Compose a genuine photographic 2x2 multi-stage leaf atlas (mature, young flush,

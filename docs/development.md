@@ -8,9 +8,13 @@ A game owns its recipes, placement overrides and movement budgets. This reposito
 | --- | --- |
 | CLI and game discovery | [Command router](../factory/scripts/grove/cli.mjs) · [Project](../factory/scripts/grove/project.mjs) |
 | Agent guidance | [Game-local skills](../skills) |
+| Starter worlds | [Template inventory](../factory/scripts/grove/starters.mjs) · [Trail worlds](../examples/starters) · [Installed checks](verification.md#compare-the-four-starters) |
 | Source packs | [Resolver](../cli/assets.mjs) · [Version lock](../assets.lock.json) |
 | Families and material production | [Recipes](../factory/environments/grove/recipes) · [Catalogue](../factory/scripts/grove/catalog.mjs) · [Materials](../factory/scripts/grove/materials.mjs) |
+| Stock trail props | [Catalogue](../factory/scripts/grove/props/index.mjs) · [Offline construction](../factory/scripts/grove/props/stock.mjs) · [Kit reader and installer](../factory/scripts/grove/prop-kit.mjs) · [Extraction](../factory/scripts/grove/prop-level.mjs) |
 | Terrain and structures | [Survey](../factory/scripts/grove/survey.mjs) · [Terrain](../factory/scripts/world/terrain.mjs) · [Earthworks](../factory/scripts/grove/earthworks.mjs) |
+| Paths, water and layout checks | [Layout](../factory/scripts/grove/layout.mjs) · [Landforms](../factory/scripts/grove/landforms.mjs) · [Blueprint](../factory/scripts/grove/blueprint.mjs) · [Profiles](../factory/scripts/grove/path-profile.mjs) |
+| Game meshes and path fixtures | [Import](../factory/scripts/grove/prop.mjs) · [Placement](../factory/scripts/grove/embed-plan.mjs) · [Footings](../factory/scripts/grove/foundation.mjs) · [Rails](../factory/scripts/grove/dresser.mjs) · [Two-biome study](verification.md#repeat-the-layout-study) |
 | Biomes and population | [Habitat](../factory/scripts/world/habitat.mjs) · [Ecology](../factory/scripts/grove/ecology.mjs) · [Placement](../factory/scripts/grove/placement.mjs) |
 | Optimization and review | [Budget checks](../factory/scripts/grove/production.mjs) · [Contacts](../factory/scripts/grove/contacts.mjs) · [Motion](../factory/scripts/grove/continuity.mjs) |
 | Providers | [Nano Banana](../factory/scripts/nano_banana) · [Blender](../factory/scripts/grove/fuse.py) · [Stump mesh import](../factory/scripts/grove/windbreak.mjs) |
@@ -24,6 +28,23 @@ The internal `factory/scripts/grove` path and `grove.json` format keep existing 
 Use Node 24, npm, Git, curl, tar and Python 3. Run `npm run setup`, `npm test` and `npm run bundle`. The latter prints the installer path, archive path, revision and SHA-256. The packaged runtime includes the pinned source material for offline reuse. A game needs no checkout of this repository or of the source library.
 
 Run the [clean host tests](verification.md#repeat-the-host-exercise). Keep engine-specific evidence labelled. Publish the archive and its checksum beside a version tag. Update the game’s version lock only after verification. Do not commit generated runtime directories, captured provider requests, private references or credentials.
+
+## Recover a checkout with limited LFS downloads
+
+To recover the original source pack without transferring it through LFS, use a full checkout with Git LFS installed and the smudge step skipped. This keeps the committed pointers in place.
+
+```sh
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/ryannel/thrum-environments.git
+cd thrum-environments
+npm run setup -- --recover
+git lfs fsck --objects --dry-run HEAD
+```
+
+Recovery matches exact pointers against the original 47 files. It reads the 11 reference images from Git history and the 36 MIT inputs from the [pinned 198 MiB v0.2.0 archive](https://github.com/ryannel/thrum-assets/releases/download/v0.2.0/woodland-and-cinder-v0.2.0.tar.gz). To reuse a download, pass `--recover --archive /path/to/woodland-and-cinder-v0.2.0.tar.gz`. New or revised files such as `beavertail.png` use the local LFS cache and download from LFS only on a miss. Shallow checkouts missing the historical commit require LFS for every missing object.
+
+With dependencies installed and newer objects cached, `npm run assets -- --recover --archive /path/to/woodland-and-cinder-v0.2.0.tar.gz` works offline.
+
+The archive must match its published SHA-256. The script reproduces the lossless PNG packing where needed, checks sizes and hashes against `HEAD`, populates the local LFS cache and replaces only unchanged pointer files. It stops on local changes or a newer revision the archive cannot reproduce. The usual asset and licence checks still apply. The normal setup path never downloads this archive.
 
 ## Temporary runs
 

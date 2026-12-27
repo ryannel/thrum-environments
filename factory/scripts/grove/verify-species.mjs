@@ -8,7 +8,8 @@
 //   node factory/scripts/grove/verify-species.mjs <species-id> [--out DIR] [--max-detached 0.04]
 import assert from 'node:assert/strict'
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
-import {join,resolve} from 'node:path'
+import {basename,join,resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {tmpdir} from 'node:os'
 import {parseArgs} from 'node:util'
 import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
@@ -21,8 +22,10 @@ import {library} from './read.mjs'
 import {topology} from './topology.mjs'
 import {bearing,growthEvidence} from './production.mjs'
 import {inspectModelSheet} from './macro-inspect.mjs'
+import {modelFromRead} from './thrum-assets.mjs'
 
-export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512}={}){
+export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512,allVariants=false,portable=false,exportMesh}={}){
+  assert(Number.isFinite(maxDetached)&&maxDetached>=0&&maxDetached<=1,'max-detached must be a fraction from 0 to 1')
   const sp=SPECIES[id]
   assert(sp,`Unknown species "${id}". Registered: ${Object.keys(SPECIES).join(', ')}`)
   const workDir=mkdtempSync(join(tmpdir(),`verify-${id}-`))
@@ -76,7 +79,9 @@ export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=51
         assert.equal(t.shading.opposing,0,`${name} opposing normals: ${t.shading.opposing}`)
         assert.equal(t.shading.inverted,0,`${name} inverted normals: ${t.shading.inverted}`)
         assert.equal(t.inconsistentWind,0,`${name} inconsistent wind: ${t.inconsistentWind}`)
-        bearing(`${id}-${v}`,m.parts)
+        const stats=statsByVariant[v][lod]
+        stats.bearing=bearing(`${id}-${v}`,m.parts)
+        stats.topology=t
         growthEvidence(m)
         for(const p of m.parts){
           const {POSITION:pos,_WIND:w}=p.attributes
@@ -94,45 +99,55 @@ export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=51
     const targetDir=outDir?resolve(outDir):null
     if(targetDir)mkdirSync(targetDir,{recursive:true})
 
-    const renderVariants=sp.variants.slice(0,2)
+    const renderVariants=allVariants?sp.variants:sp.variants.slice(0,2)
     let worstDetached=0,worstIslands=0
+    const warnings=[]
     for(const v of renderVariants){
-      const model=growSpecies(id,v,0,env)
+      const model=modelFromRead(lib[`${id}-${v}-0`])
       const sheetPath=targetDir?join(targetDir,`${id}-v${v}.png`):join(workDir,`${id}-v${v}.png`)
-      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize)
+      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize,{title:sp.label,distance:sp.ranges[0],
+        subtitle:sp.scientific+'   /   Variant '+v+'   /   LOD 0'})
       worstDetached=Math.max(worstDetached,res.worstDetached)
       worstIslands=Math.max(worstIslands,res.worstIslands)
-      if(targetDir)sheets.push({variant:v,file:sheetPath,inspectNames:res.inspectNames,
-        worstDetached:res.worstDetached,worstIslands:res.worstIslands})
+      for(const scale of ['thumbnail','projected']){
+        const {pixels,projections}=res[scale]
+        for(const {angle,detached,traced} of projections)if(detached>maxDetached)
+          warnings.push({variant:v,scale,pixels,angle,detached,afterTracing:traced.detached})
+      }
+      if(targetDir)sheets.push({variant:v,...res,file:portable?basename(res.file):res.file})
     }
-    assert(worstDetached<=maxDetached,`${id} floating silhouette islands (${worstDetached} > ${maxDetached})`)
+    assert(worstDetached<=maxDetached,`${id} disconnected silhouette at thumbnail or ${sp.ranges[0]} m (${worstDetached} > ${maxDetached})`)
 
     let atlasPreview=null
     if(targetDir&&primaryAtlas&&existsSync(join(workDir,primaryAtlas.file))){
       atlasPreview=join(targetDir,`${id}-atlas${primaryAtlas.file.endsWith('.jpg')?'.jpg':'.png'}`)
       copyFileSync(join(workDir,primaryAtlas.file),atlasPreview)
+      if(portable)atlasPreview=basename(atlasPreview)
     }
 
     const summary={
       species:id,label:sp.label,scientific:sp.scientific,archetype:sp.archetype,
       atlases:Object.fromEntries(Object.entries(atlases).map(([k,v])=>[k,{width:v.width,height:v.height}])),
       gltf:{errors:gltf.errors,warnings:gltf.warnings},
-      continuity:{worstDetached,worstIslands,maxDetached},
+      continuity:{worstDetached,worstIslands,maxDetached,warnings},
       variants:statsByVariant,
       sheets,atlasPreview
     }
     if(targetDir)writeFileSync(join(targetDir,`${id}-report.json`),JSON.stringify(summary,null,2))
+    if(exportMesh)await exportMesh({dir:workDir,base:id,species:sp})
     return summary
   }finally{
     rmSync(workDir,{recursive:true,force:true})
   }
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).pathname)){
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {values,positionals}=parseArgs({
     allowPositionals:true,
     options:{
       out:{type:'string'},
+      game:{type:'string'},
+      'all-variants':{type:'boolean'},
       'max-detached':{type:'string'},
       size:{type:'string'}
     }
@@ -142,10 +157,12 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).
     console.error('Usage: node factory/scripts/grove/verify-species.mjs <species-id> [--out DIR] [--max-detached 0.05]')
     process.exit(2)
   }
-  const summary=await verifySpecies(id,{
+  const {withGameSpecies}=await import('./game-species.mjs')
+  const summary=await withGameSpecies(values.game&&resolve(values.game),[id],()=>verifySpecies(id,{
     outDir:values.out??null,
+    allVariants:values['all-variants'],
     maxDetached:values['max-detached']?Number(values['max-detached']):.05,
     panelSize:values.size?Number(values.size):512
-  })
+  }))
   console.log(JSON.stringify(summary,null,2))
 }

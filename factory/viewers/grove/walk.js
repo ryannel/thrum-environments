@@ -1,11 +1,13 @@
 import {walk,collisionRule,keyForStem} from '../../scripts/world/habitat.mjs'
 import {section} from '../../scripts/world/terrain.mjs'
+import {deckSurface} from '../../scripts/world/deck.mjs'
 export function navigation(lib){
-  const {ground,pages,scene}=lib
+  const {pages,scene}=lib
+  const ground=deckSurface(lib.decks,lib.ground)
   const {world}=scene
   const player=scene.game?.player??{radius:.24,eyeHeight:1.65,walkMps:1.78,sprintMps:5}
   const {origin:[x0,z0],width,length}=world.grid
-  const floor=(x,z)=>world.river.enabled===false?ground(x,z):Math.max(ground(x,z),-z*world.river.fall)
+  const floor=(x,z)=>world.river.enabled===false?ground(x,z):Math.max(ground(x,z),(world.river.datum??0)-z*world.river.fall)
   const cleared=new Set(),stems=new Map(),fixed=[]
   function sync(){
     stems.clear();fixed.length=0
@@ -28,7 +30,7 @@ export function navigation(lib){
     }
   }
   lib.listeners.add(sync);sync()
-  const walkable=collisionRule({fall:world.river.fall,datum:world.river.datum,solids:fixed},ground,cleared,stems,player)
+  const walkable=collisionRule({...world.river,solids:fixed},ground,cleared,stems,player)
   const allowed=(x,z,a,b)=>x>=x0+1&&z>=z0+1&&x<=x0+width-1&&z<=z0+length-1&&
     pages.has(x-2,z-2)&&pages.has(x+2,z+2)&&walkable(x,z,a,b)
   const markPose=({x,z,height,yaw,pitch})=>[x,floor(x,z)+height,z,yaw,pitch]

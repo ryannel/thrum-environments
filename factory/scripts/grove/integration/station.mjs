@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {join,relative,resolve,sep} from 'node:path'
 import {readFileSync,writeFileSync,mkdirSync,existsSync,copyFileSync} from 'node:fs'
+import {cargoPatches} from '../thrum-cargo.mjs'
 
 export function fieldStation({base,game,fixture,child,read,hash,render}){
   assert(process.env.THRUM_ROOT&&process.env.THRUM_COOK,'Set THRUM_ROOT and THRUM_COOK')
@@ -11,8 +12,9 @@ export function fieldStation({base,game,fixture,child,read,hash,render}){
   const bin=join(target,'release/field-station')
   const src=join(game,'src'),build=join(game,'build/grove')
   const entry=join(game,'Cargo.toml'),level=join(src,'level.rs')
+  const patches=cargoPatches(checkout,game)
   const manifest=readFileSync(join(fixture,'station.in'),'utf8')
-    .replaceAll('@THRUM@',()=>JSON.stringify(relative(game,checkout).split(sep).join('/')).slice(1,-1))
+    .replaceAll('@THRUM@',()=>JSON.stringify(relative(game,checkout).split(sep).join('/')).slice(1,-1))+'\n'+patches
   mkdirSync(src,{recursive:true})
   const link=/^grove-worlds = .*$/m
   writeFileSync(entry,manifest.replace(link,''))
@@ -58,6 +60,7 @@ export function fieldStation({base,game,fixture,child,read,hash,render}){
   }
   const connect=binding=>{
     assert.deepEqual(identity(),original)
+    assert.equal(binding.cargoPatches,patches)
     assert.equal(binding.dependency,'grove-worlds = { path = "build/grove/bridge" }')
     writeFileSync(entry,manifest.replace(link,()=>binding.dependency))
     copyFileSync(join(fixture,'connected.rs'),level)

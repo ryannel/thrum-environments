@@ -11,6 +11,7 @@ import {topology,textureStretch} from './topology.mjs'
 import {describe} from './gltf.mjs'
 import {json,save} from './files.mjs'
 import {families} from './recipe.mjs'
+import {failure,issue} from './problems.mjs'
 import {writeFileSync} from 'node:fs'
 
 const round=v=>Math.round(v*100000)/100000
@@ -243,6 +244,7 @@ const perLevel={
   minMeanOverlap:l=>l.change?.mean,minViewOverlap:l=>l.change?.minimum,
   minArea:l=>l.change?.leastArea,maxArea:l=>l.change?.mostArea
 }
+export const familyLimitNames={family:Object.keys(limits),level:Object.keys(perLevel)}
 // A family-wide peak says little about an expensive last tier repeated
 // thousands of times. Apply the game's limits to each emitted variant.
 // 'last' follows the actual fallback if a cheaper candidate was declined.
@@ -296,6 +298,13 @@ export function admit(kit,rules){
   const report=json(join(kit.dir,'production.json'))
   assert.equal(kit.key,report.kit)
   const failures=grade(report.families,rules,report.assets)
-  assert(!failures.length,'Family requirements failed before placement '+JSON.stringify(failures)+' · '+join(kit.dir,'production.md'))
+  if(failures.length){
+    const report=join(kit.dir,'production.md')
+    throw failure('Family requirements failed before placement '+JSON.stringify(failures)+' · '+report,
+      ...failures.map(({kind,id,level,name,actual,limit})=>issue('FAMILY_LIMIT',
+        'families/'+kind+(id?'/'+id+'/levels/'+level:'')+'/'+name,actual,limit,
+        name==='missingLevel'?'Use an existing level or last. Check the emitted variants.':
+          'Review '+kind+' in production.md. Adjust its variants or detail level to meet '+name+'.',{report})))
+  }
 }
 

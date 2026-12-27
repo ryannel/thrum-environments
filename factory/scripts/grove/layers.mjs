@@ -6,7 +6,7 @@ import {constants,copyFileSync,readFileSync,realpathSync,statSync} from 'node:fs
 import assert from 'node:assert/strict'
 import {tools,stamp,sha,publish,fileHash,sources} from './files.mjs'
 import {texturePeriod} from './texture-period.mjs'
-export const groundRoles=['duff','moss','gravel','gneiss','needles','basalt']
+export const groundRoles=['duff','moss','gravel','gneiss','needles','basalt','riverstone']
 const channels=['base','normal','orm']
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x)
 const relativeFile=name=>typeof name==='string'&&/^[^\\:\0]+\.(png|jpe?g|webp)$/i.test(name)
@@ -30,6 +30,11 @@ export function validateLayer(role,o){
   }
   const limits={gain:[.1,3],depth:[0,5],roughness:[.05,1]}
   for(const [k,v] of Object.entries(o))if(k!=='source'){
+    if(k==='tint'){
+      assert(Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&n>=.1&&n<=3),
+        'Expected three colour gains between 0.1 and 3 for '+role)
+      continue
+    }
     if(k==='crop'){
       assert(Array.isArray(v)&&v.length===3&&v.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=8192)&&v[2]>=16,
         'Expected [left, top, size] in source pixels for '+role)

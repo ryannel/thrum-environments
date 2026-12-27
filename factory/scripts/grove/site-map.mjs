@@ -1,3 +1,4 @@
+import {trailEdge} from './layout.mjs'
 // Compact offline evidence for an agent or art review. The visualisation
 // consumes the published placements and never seeds the solver.
 import sharp from 'sharp'
@@ -34,7 +35,7 @@ async function atlas(env,index,sites,report,file){
       const [water,,shade]=habitat(x,z)
       const stone=land?.(x,z)?.bedrock??0
       const river=world.river.enabled!==false&&y<=row.stage
-      const trail=world.trail.enabled!==false&&Math.abs(x-row.path)<world.trail.width/2
+      const trail=trailEdge(world,row,x,z)<0
       const sun=clamp((.69+.38*dx+.39*dz)/Math.hypot(1,grade))
       const light=river?.9- .12*clamp(row.stage-y):(.55+.55*sun)*(contour?.75:1)
       const soil=[133-42*water,139+9*water,98+8*water]

@@ -4,9 +4,11 @@ import {join,resolve,dirname,basename,delimiter,relative,extname,sep,isAbsolute}
 import {existsSync,readFileSync,readdirSync,lstatSync,statSync,mkdirSync,renameSync,mkdtempSync,rmSync,copyFileSync,writeFileSync,accessSync,constants} from 'node:fs'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
-import {repo,family,json,save,sha,fileHash} from './files.mjs'
+import {repo,family,json,save,sha,fileHash,sources,sourceIndex} from './files.mjs'
+import {selectStarters,starters,starterFiles} from './starters.mjs'
 import {detect,game} from './game.mjs'
 import {search,familySpec} from './recipe.mjs'
+import {propList} from './props/index.mjs'
 export const templates=join(repo,'examples')
 export const names=/^[a-z][a-z0-9-]{1,63}$/
 export const inside=(root,file)=>{
@@ -86,24 +88,31 @@ function executable(...names){
   }
   return null
 }
-export function doctor(root){
-  const project=host(root),scan=inventory(root),receipts=join(root,'.grove/installed.json')
-  let selection,playwright=false
-  if(existsSync(join(root,'grove.json'))){
-    const {worlds,profile}=game(root)
-    selection={...profile,worlds:Object.fromEntries(Object.entries(worlds).map(([id,f])=>[id,relative(root,f)]))}
-  }
+export function toolchain(){
+  let playwright=false
   try{playwright=!!createRequire(import.meta.url).resolve(process.env.PLAYWRIGHT_PATH||'playwright')}catch{}
-  const tools={node:process.version,godot:executable(process.env.GODOT_BIN,'godot','godot4','/Applications/Godot.app/Contents/MacOS/Godot'),
+  const client=join(repo,'factory/scripts/nano_banana/generate.py')
+  return {node:process.version,godot:executable(process.env.GODOT_BIN,'godot','godot4','/Applications/Godot.app/Contents/MacOS/Godot'),
     thrumRoot:process.env.THRUM_ROOT&&existsSync(join(process.env.THRUM_ROOT,'crates/thrum-app/Cargo.toml'))?resolve(process.env.THRUM_ROOT):null,
     cargo:executable(process.env.CARGO,'cargo'),wasmBindgen:executable('wasm-bindgen'),
     thrumCook:executable(process.env.THRUM_COOK,'thrum-cook'),blender:executable(process.env.BLENDER_BIN,'blender','/Applications/Blender.app/Contents/MacOS/Blender'),
     ffmpeg:executable('ffmpeg'),ffprobe:executable('ffprobe'),playwright,
+    nanoBanana:{cli:executable('nano-banana'),python:executable('python3'),script:existsSync(client)?client:null},
     nanoBananaKeyInEnvironment:!!(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY),
     tripo:'Check the current session for a connected Tripo Studio tool. No credentials read.'}
+}
+export function doctor(root){
+  const project=host(root),scan=inventory(root),receipts=join(root,'.grove/installed.json')
+  let selection
+  if(existsSync(join(root,'grove.json'))){
+    const {worlds,profile}=game(root)
+    selection={...profile,worlds:Object.fromEntries(Object.entries(worlds).map(([id,f])=>[id,relative(root,f)]))}
+  }
+  const tools=toolchain()
   return {project,selection,revision:existsSync(receipts)?json(receipts).revision:'workspace',
     inspect:scan.marks.slice(0,20),existing:{types:scan.kinds,assetRecords:scan.assets.length,examples:scan.files.slice(0,7),truncated:scan.truncated},
-    inventory:{generators:search().length,gameFamilies:familiesHere(root).map(r=>r.id),references:here(root,'references').map(f=>relative(root,f))},
+    inventory:{generators:search().length,gameFamilies:familiesHere(root).map(r=>r.id),extensions:extensions(root),
+      references:here(root,'references').map(f=>relative(root,f))},
     tools,next:selection?'Read the game’s inputs, then build only what changed.':'Select a game profile with init, or make a standalone asset.'}
 }
 export function init(root,target,example='both'){
@@ -112,26 +121,23 @@ export function init(root,target,example='both'){
   const context=host(root),engine=target??(context.engines.length===1?context.engines[0]:null)
   assert(['godot','thrum','preview'].includes(engine),'Set the target to godot, thrum or preview')
   assert(engine==='preview'||!context.engines.length||context.engines.includes(engine),'Target differs from this game')
-  assert(['river-bend','cinder','both'].includes(example),'Select river-bend, cinder or both')
+  const ids=selectStarters(example)
   const profile=json(join(templates,'grove.json'))
   profile.game=context.name
   profile.engine=engine
-  const files=[]
-  if(example!=='cinder')files.push('world','habitat','stand','stand-trial')
-  else delete profile.worlds['river-bend']
-  if(example!=='river-bend')files.push('cinder','cinder-trial','cinder-terrain')
-  else delete profile.worlds.cinder
-  if(example!=='cinder'&&existsSync(join(templates,'world','river-bend.choices.json')))files.push('river-bend.choices')
+  profile.worlds=Object.fromEntries(ids.map(id=>[id,'world/grove/'+starters[id].file+'.json']))
+  if(ids.some(id=>starters[id].local))
+    profile.intent='Free first-person exploration on foot, with close views along trails and at camp.'
   if(engine==='godot'){
     profile.delivery.devices={desktop:profile.delivery.devices.mac}
     profile.delivery.textureFormat='bc7'
   }
-  const pairs=files.map(name=>['world/grove/'+name+'.json',readFileSync(join(templates,'world',name+'.json'))])
-  if(engine==='thrum'||engine==='godot')for(const id of Object.keys(profile.worlds)){
-    const settings='world/'+id+'.'+engine+'.json'
-    pairs.push([settings,readFileSync(join(templates,settings))])
+  const pairs=[]
+  for(const id of ids)for(const {to,from,source,optional} of starterFiles(id,[engine])){
+    const file=source?join(sources,sourceIndex([source])[source].file):join(templates,from)
+    if(optional&&!existsSync(file))continue
+    pairs.push([to,readFileSync(file)])
   }
-  for(const id of Object.keys(profile.worlds))profile.worlds[id]='world/grove/'+basename(profile.worlds[id])
   for(const [name,data] of pairs){
     const path=local(root,name)
     assert(!existsSync(path)||fileHash(path)===sha(data),'A game file already exists at '+name)
@@ -140,12 +146,30 @@ export function init(root,target,example='both'){
   record(root,'grove.json',profile)
   return {created:dest,worlds:profile.worlds,engine,settings:'Sample movement and budgets. Match these to your host game before delivery.'}
 }
+// Discovery is a directory listing. A game module can be incomplete or
+// untrusted, so doctor and list never import one or decode a prop.
+export function extensions(root){
+  const rows=[]
+  for(const [kind,folder,suffix] of [['biome','biomes','.json'],['material','materials','.json'],
+    ['species','species','.mjs'],['prop','props','.glb']]){
+    const dir=local(root,'world/'+folder)
+    if(!existsSync(dir))continue
+    for(const entry of readdirSync(dir,{withFileTypes:true})){
+      if(!entry.isFile()||entry.name.startsWith('.')||!entry.name.endsWith(suffix))continue
+      rows.push({kind,id:entry.name.slice(0,-suffix.length),path:'world/'+folder+'/'+entry.name})
+    }
+  }
+  return rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)
+}
 function here(root,what){
   const dir=local(root,'world/'+what)
   return existsSync(dir)?readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.json')).map(e=>join(dir,e.name)).sort():[]
 }
+export function familyPaths(root){
+  return here(root,'families').map(file=>({kind:'family',id:basename(file,'.json'),path:'world/families/'+basename(file)}))
+}
 function familiesHere(root){
-  return here(root,'families').map(path=>({...json(path),path:relative(root,path)}))
+  return familyPaths(root).map(({path})=>({...json(join(root,path)),path}))
 }
 export function requestFor(root,name){
   if(name.endsWith('.json'))return json(resolve(name))
@@ -162,6 +186,10 @@ export function find(root,terms='',mount=process.env.GROVE_LIBRARY){
   const tokens=terms.toLowerCase().split(/[\s,]+/).filter(Boolean)
   const match=what=>tokens.every(t=>what.toLowerCase().includes(t))
   const results=search(terms)
+  for(const item of propList())if(match([item.id,item.kind,item.label,...item.tags].join(' ')))results.push(item)
+  const entries=extensions(root)
+  const registered=new Set(entries.map(q=>q.path))
+  for(const entry of entries)if(match(entry.kind+' '+entry.path))results.push({source:'game',...entry})
   for(const {path,id,intent,kind,tags} of familiesHere(root)){
     if(match([path,id,intent,kind,tags].join(' ')))results.push({id,kind,intent,path,source:'game recipe'})
   }
@@ -178,7 +206,7 @@ export function find(root,terms='',mount=process.env.GROVE_LIBRARY){
       }catch{continue}
     }
     if(terms&&source==='game'){
-      const matches=files.filter(f=>match(f))
+      const matches=files.filter(f=>!registered.has(f)&&match(f))
       for(const path of matches.slice(0,30))results.push({source,path})
       if(matches.length>30)results.push({additionalFileMatches:matches.length-30})
     }

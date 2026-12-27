@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {cameraPath,inspectBands} from './continuity.mjs'
+import {cameraPath,inspectBands,frameWindow} from './continuity.mjs'
+import {radial,referenceFocal} from './foliage-detail.mjs'
 import {reviewThrum} from './views.mjs'
+import {trackSite} from './switches.mjs'
+import {optionsFor} from './cli.mjs'
 
 const extent=[1280,720]
 const tuft={mesh:'mesh-tuft-2-2-blade',bank:[0,1],band:[.5,.1,2,10]}
@@ -19,6 +22,48 @@ const pose=(z=0,x=0)=>({eye:[x,1.65,z],at:[x,1.65,z-1],fov:58})
 function web(scales){
   return {rows:scales.map(([scale,presented],i)=>({...pose(),clock:100+i*20,delta:20,quality:{scale},presented}))}
 }
+
+test('focus on original frame IDs, retaining the preceding submission and original clock',()=>{
+  const path=cameraPath(web([10,10,11,11,11,12,13].map(i=>['Native',i])),{extent})
+  assert.deepEqual(frameWindow(path),{path})
+  assert.deepEqual(frameWindow(path,'5'),{path:path.slice(1,3),
+    selection:{from:5,to:5,previous:2,first:5,last:5,pairs:1}})
+  assert.deepEqual(frameWindow(path,'3-6').path,path.slice(1))
+  assert.deepEqual(frameWindow(path,'0-6').path,path)
+  assert.deepEqual(frameWindow(path,'2-4').path.map(s=>s.frame),[0,2])
+  for(const arg of ['0','1','3-4'])assert.throws(()=>frameWindow(path,arg),e=>e.diagnostic?.code==='NO_FRAME_PAIR')
+  for(const arg of ['','-1','1-3-4','6-4','1.4','3s','0-7','1e9'])
+    assert.throws(()=>frameWindow(path,arg),e=>e.diagnostic?.code==='INVALID_ARGUMENT'&&e.diagnostic.limit[1]===6)
+  assert.throws(()=>optionsFor(['native','river-bend','stills','--frames','24']),/with continuity/)
+  assert.throws(()=>optionsFor(['continuity','take','--site','2']),/--pixels/)
+})
+
+test('site queries preserve all 64 bits and distinguish a stable tree from an absent or unbound one',()=>{
+  const first='18446744073709551614',second='18446744073709551615'
+  const data=Buffer.alloc(56)
+  data.writeBigUInt64LE(BigInt(first))
+  data.writeBigUInt64LE(BigInt(second),28)
+  const scene={draws:[tuft],impostors:[{bank:[1,1]}]}
+  assert.deepEqual(trackSite(scene,data,second),{site:second,events:0,pixels:0,peak:null})
+  assert.equal(trackSite(scene,data,first).site,first)
+  for(const key of [0,'-1','0.5','18446744073709551616','draw-0','01'])assert.throws(()=>trackSite(scene,data,key),/decimal/)
+  assert.throws(()=>trackSite({draws:[tuft]},data,second),e=>e.diagnostic?.code==='SITE_UNAVAILABLE')
+  assert.throws(()=>trackSite(scene,data,'0'),/active placement/)
+  data.writeBigUInt64LE(BigInt(second))
+  assert.throws(()=>trackSite(scene,data,second),/active placement/)
+})
+
+test('an atlas-only tree keeps its own admission limit and has no imaginary mesh blend',()=>{
+  const table={pivot_m:[0,.1,0],views:[{extent_m:[1,2]}]}
+  const threshold=referenceFocal(58)*2/8
+  const crown={species:'fir-1',table,threshold,transition:[.8*threshold,threshold],bank:[0,1]}
+  const scene={extent,draws:[],impostors:[crown],foliageReplay:radial}
+  const path=cameraPath({fps:30,pose:[pose(.2),pose(-.1),pose(.1)]},scene)
+  const result=inspectBands([],record,path,extent,{scene})
+  assert.equal(result.byFamily.fir.records,1)
+  assert.equal(result.byFamily.fir.switches,0)
+  assert.deepEqual(result.events.toSorted((a,b)=>a.frame-b.frame).map(q=>q.kind),['leave','enter'])
+})
 
 test('count a multicomponent plant once and distinguish a band swap from a whole-plant change',()=>{
   const path=cameraPath({fps:30,pose:[pose(),pose(-7),pose(),pose(3),pose()]},{extent})
@@ -93,7 +138,7 @@ test('a held plant has one complete level with every neighbour still following i
 test('holding a crown splits both banks and leaves no overlap with the mesh',async()=>{
   const {isolate}=await import('./views.mjs')
   const draws=[{mesh:'bark',bank:[0,4],band:[1,0,2,4]},{mesh:'leaves',bank:[0,4],band:[1,0,2,4]}]
-  const impostors=[{species:'fir-1',bank:[0,6],threshold:80}]
+  const impostors=[{species:'fir-1',bank:[0,6],threshold:80,transition:[70,80]}]
   const bank=Buffer.alloc(28*6)
   bank.writeBigUInt64LE(1234n,56)
   const pin=meshes=>isolate({draws,impostors},bank,{site:'1234',meshes})
@@ -101,9 +146,10 @@ test('holding a crown splits both banks and leaves no overlap with the mesh',asy
   assert.deepEqual(near.impostors.map(i=>i.bank),[[0,2],[3,3]])
   assert.equal(near.draws.filter(d=>!d.band).length,2)
   assert.deepEqual(far.impostors.map(d=>[d.bank,d.threshold]),[[[0,2],80],[[2,1],1e6],[[3,3],80]])
+  assert.deepEqual(far.impostors.map(d=>d.transition),[[70,80],undefined,[70,80]])
   assert.deepEqual(far.draws.map(d=>d.bank),[[0,2],[3,1],[0,2],[3,1]])
   assert.throws(()=>pin(['crown-fir-1','bark']))
   assert.throws(()=>pin(['crown-fir-2']))
   assert.equal(pin([]).impostors.length,2)
-  assert.deepEqual(impostors,[{species:'fir-1',bank:[0,6],threshold:80}])
+  assert.deepEqual(impostors,[{species:'fir-1',bank:[0,6],threshold:80,transition:[70,80]}])
 })

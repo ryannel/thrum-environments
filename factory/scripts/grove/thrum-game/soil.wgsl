@@ -192,6 +192,7 @@ fn cooked_surface(surface: CookedSurface, at: CookedSurfacePoint) -> CookedSurfa
     let beds = vec4<f32>(GAME_BEDS);
     let range = abs(rough-.937)<.0001 || abs(rough-.936)<.0001;
     let step_world = sqrt(max(dot(relief_dx,relief_dx),dot(relief_dy,relief_dy)));
+    // GROVE_UPLANDS
     if beds.w>0. && (soil || range) && at.normal.y<.994 && bank>.25 && step_world<2.4 {
         let surface_rock = grove_outcrop(out.base_colour.rgb,at.world,at.normal.y,bank,step_world,beds);
         let bare = select(1.,1.-smoothstep(SNOW_HEIGHT-64.,SNOW_HEIGHT+2.,at.world.y),range);

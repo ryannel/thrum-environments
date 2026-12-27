@@ -8,12 +8,27 @@ import assert from 'node:assert/strict'
 import {clamp} from './math.mjs'
 import {pebbleChart} from './clast.mjs'
 
-export function coverTextureBytes(layer){
-  if(!layer)return 0
-  const side=Math.sqrt(layer.grain.length)
+function sheetBytes(side){
   assert([64,128,256].includes(side),'Unsupported ground cover chart')
   // Mineral and vegetation layers plus the shared white fallback.
   return 4+8*(4*side*side-1)/3
+}
+
+export function coverTextureBytes(layer){
+  return layer?sheetBytes(Math.sqrt(layer.grain.length)):0
+}
+
+function grainSide(cover,settings){
+  const stones=cover.product.layer.pages.some(row=>row.counts[0]>0)
+  const dim=stones?settings?.grainSize??256:64
+  assert([64,128,256].includes(dim),'Choose a grain sheet of 64, 128 or 256 pixels')
+  return dim
+}
+
+// These two runtime textures do not enter the cooker's manifest. Reserve
+// them before sizing the ground plates, using the actual admitted pages.
+export function plannedCoverBytes(cover,settings){
+  return cover?sheetBytes(grainSide(cover,settings)):0
 }
 
 // Isolate a fine octave independently for each mineral so that veins
@@ -39,9 +54,7 @@ export async function scatterLayer(cover,scene,settings){
   const meta=sourceIndex([name])[name],file=join(sources,meta.file)
   assert.equal(fileHash(file),meta.sha256)
   const {width:w,height:h}=await sharp(file).metadata()
-  const stones=cover.product.layer.pages.some(row=>row.counts[0]>0)
-  const dim=stones?settings?.grainSize??256:64
-  assert([64,128,256].includes(dim),'Choose a grain sheet of 64, 128 or 256 pixels')
+  const dim=grainSide(cover,settings)
   const edge=dim/2,material=Buffer.alloc(dim*dim)
   const centres=[[.218,.29],[.732,.186],[.252,.74],[.763,.722]]
   const patch=Math.min(w,h)

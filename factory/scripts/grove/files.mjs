@@ -3,10 +3,24 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync,renameSync,rmSync,mkdtem
 import {join,dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
+import {issue} from './problems.mjs'
 export const tools=fileURLToPath(new URL('.',import.meta.url))
 export const repo=resolve(tools,'../../..'), family=join(repo,'factory/environments/grove')
 export const sources=join(family,'sources')
-export const json=file=>JSON.parse(readFileSync(file,'utf8'))
+export function json(file){
+  const data=readFileSync(file,'utf8')
+  try{return JSON.parse(data)}
+  catch(error){
+    // The parser message can include a fragment of a private input.
+    const position=/position (\d+)/.exec(error.message)
+    const message='Invalid JSON in '+file+(position?' at offset '+position[1]:'')
+    error.message=message
+    error.diagnostic=issue('INVALID_JSON',String(file),null,'JSON',
+      'Correct the JSON syntax. Use double quotes and remove trailing commas.',
+      {message,...(position?{offset:Number(position[1])}:{})})
+    throw error
+  }
+}
 export const sha=data=>createHash('sha256').update(data).digest('hex')
 export const save=(file,data)=>writeFileSync(file,JSON.stringify(data,null,2)+'\n')
 export const fileHash=file=>sha(readFileSync(file))

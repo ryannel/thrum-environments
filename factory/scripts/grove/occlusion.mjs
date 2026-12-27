@@ -4,12 +4,16 @@
 import {fallenBlade} from './drape.mjs'
 import {clamp} from './math.mjs'
 import {rimShade} from './contact-rim.mjs'
+import {layoutFor} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
+import {printPlant} from './plant-contact.mjs'
+import {distanceTo} from '../world/habitat.mjs'
 const footprints={
   maple:[.57,.71],willow:[.46,.65],tuft:[.131,.155],glass:[.216,.48],fern:[.198,.61],salal:[.244,.51],
   sorrel:[.121,.42],flower:[.13,.53],litter:[.101,.34],
   stump:[.626,.77],column:[1.21,.86],rock:[1.43,.88]
 }
-export function localContact(source,side,gutter=0){
+export function localContact(source,side,gutter=0,plants){
   const [x0,z0,x1,z1]=source.scene.patch
   const dx=(side-2*gutter)/(x1-x0),dz=(side-2*gutter)/(z1-z0)
   const data=new Float32Array(side*side).fill(1)
@@ -93,6 +97,11 @@ export function localContact(source,side,gutter=0){
       spot(ox+dx*2.15,oz+dz*2.15,.087*extent,.54)
       continue
     }
+    const plant=plants?.get(asset)
+    if(plant){
+      printPlant(data,side,dx,dz,(x-x0)*dx+gutter-.5,(z-z0)*dz+gutter-.5,p,plant)
+      continue
+    }
     const contact=footprints[asset.split('-')[0]]
     if(contact){
       if(source.rims?.has(p.key)){
@@ -121,6 +130,37 @@ export function localContact(source,side,gutter=0){
         const opacity=1-.625**(1/e.foot.length)
         for(const [u,,v] of e.foot)spot(x+(c*u+d*v)*s,z+(c*v-d*u)*s,.068*s,opacity)
       }
+    }
+  }
+  // Continuous penumbra in metres, with an open threshold. Take the
+  // closest surface at corners so crossing walls do not double the shade.
+  if(source.scene.embeds){
+    const design=layoutFor(source.scene.world)
+    for(const f of design.lines)if(!f.wall)for(const {center:[x,z]} of f.posts){
+      const reach=f.radius+.41
+      const a=Math.max(0,Math.floor((x-reach-x0)*dx+gutter)),b=Math.min(side,Math.ceil((x+reach-x0)*dx+gutter))
+      const c=Math.max(0,Math.floor((z-reach-z0)*dz+gutter)),d=Math.min(side,Math.ceil((z+reach-z0)*dz+gutter))
+      for(let j=c;j<d;j++)for(let i=a;i<b;i++){
+        const u=x0+(i+.5-gutter)/dx,v=z0+(j+.5-gutter)/dz
+        const gap=Math.max(0,Math.hypot(u-x,v-z)-f.radius*.55)
+        data[i+j*side]*=1-.5*Math.exp(-gap*13)
+      }
+    }
+    function strip(x,z,reach,walls){
+      if(x+reach<x0-1||x-reach>x1+1||z+reach<z0-1||z-reach>z1+1)return
+      const a=Math.max(0,Math.floor((x-reach-x0)*dx+gutter)),b=Math.min(side,Math.ceil((x+reach-x0)*dx+gutter))
+      const c=Math.max(0,Math.floor((z-reach-z0)*dz+gutter)),d=Math.min(side,Math.ceil((z+reach-z0)*dz+gutter))
+      for(let j=c;j<d;j++)for(let i=a;i<b;i++){
+        const u=x0+(i+.5-gutter)/dx,v=z0+(j+.5-gutter)/dz
+        let gap=1
+        for(const wall of walls)gap=Math.min(gap,distanceTo(wall,u,v))
+        data[i+j*side]*=1-.48*Math.exp(-Math.max(0,gap)*9.4)
+      }
+    }
+    for(const f of design.embeds)strip(...f.center,f.reach,wallBodies(f))
+    for(const f of design.lines)if(f.wall)for(const p of f.bodies){
+      const {x,z,endX,endZ,radius}=p
+      strip((x+endX)/2,(z+endZ)/2,Math.hypot(endX-x,endZ-z)/2+radius+.5,[{...p,radius:radius*.43}])
     }
   }
   if(source.rims?.size){

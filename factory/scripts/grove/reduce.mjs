@@ -109,7 +109,7 @@ function chartFits(p,q,r,a,b,c,det,limit){
   const trace=sq(x*v-i*t,y*v-j*t,z*v-k*t)+sq(i*s-x*u,j*s-y*u,k*s-z*u)
   return trace<=(limit+1/limit)*Math.abs(det)*Math.sqrt(sq(y*k-z*j,z*i-x*k,x*j-y*i))
 }
-export function* reducedShell(pos,uv,indices,budgets,{maxStretch=0,radial=false,conserveVolume=false}={}){
+export function* reducedShell(pos,uv,indices,budgets,{maxStretch=0,radial=false,conserveVolume=false,charts,profileWeight=0}={}){
   const preserveChart=maxStretch>0
   assert(!preserveChart||maxStretch>=1)
   const coords=[],weld=new Map(),vertices=[],ids=[]
@@ -126,7 +126,8 @@ export function* reducedShell(pos,uv,indices,budgets,{maxStretch=0,radial=false,
   if(preserveChart)for(const v of vertices){
     const same=new Map()
     for(const i of v.sources){
-      const xy=coords[i].join('/')
+      // Identical UVs in different paints still straddle a material seam.
+      const xy=coords[i].join('/')+(charts?'/'+charts[i]:'')
       if(!same.has(xy))same.set(xy,i)
       key[i]=same.get(xy)
     }
@@ -219,7 +220,10 @@ export function* reducedShell(pos,uv,indices,budgets,{maxStretch=0,radial=false,
         // Each closed undirected edge contributes exactly once.
         const i=f.v[k],j=f.v[(k+1)%3]
         if(i>j)continue
-        const a=vertices[i],b=vertices[j],d=a.p.distanceToSquared(b.p)
+        // A long thin object can lose most of its end-on silhouette
+        // for very little displacement. Local X runs along its length.
+        const a=vertices[i],b=vertices[j],offset=a.p.distanceToSquared(b.p)
+        const d=offset+profileWeight*((a.p.y-b.p.y)**2+(a.p.z-b.p.z)**2)
         const x=cost(a,b.p,d,gradients?.[i],weight),y=cost(b,a.p,d,gradients?.[j],weight)
         options.push(x<y?{from:i,to:j,c:x}:{from:j,to:i,c:y})
       }
@@ -244,7 +248,8 @@ export function* reducedShell(pos,uv,indices,budgets,{maxStretch=0,radial=false,
         else{
           if(uvs===atlas)map.set(key,points.length)
           const vertex=vertices[id]
-          corners.push(points.push({p:vertex.p,source:vertex.sources.values().next().value,uv:atlas[k]})-1)
+          corners.push(points.push({p:vertex.p,source:vertex.sources.values().next().value,uv:atlas[k],
+            ...(charts?{chart:charts[f.t[k]],corner:f.t[k]}:{})})-1)
         }
       }
     }

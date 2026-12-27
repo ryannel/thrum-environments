@@ -98,7 +98,15 @@ export async function load(descriptor){
     return p
   },hooks)
   const ground=(x,z)=>pages.page(x,z)?.sample(x,z)??low(x,z)
-  return {scene,heights,surfaces,textures,placements,materials,idsByName,pages,hooks,listeners,ground,
+  let props,decks
+  if(scene.embeds){
+    const {loadProps,showProps}=await import('./props.js')
+    const manifest=await json(a+'embeds.json')
+    const items=await loadProps(a,manifest)
+    decks=manifest.placements.flatMap(p=>p.runs??[])
+    props=(scene,shared,white)=>showProps(scene,items,shared,white)
+  }
+  return {scene,heights,surfaces,textures,placements,materials,idsByName,pages,hooks,listeners,ground,props,decks,
     get version(){return version},registry:{...kit,...custom},maps,nodes:{...g.nodes,...extras.nodes}}
 }
 
@@ -130,6 +138,7 @@ function pair(lib,name,shared,dummy){
 const frustum=new T.Frustum(),lightBox=new T.Frustum(),vp=new T.Matrix4()
 export function forest(scene,lib,shared,dummy){
   const {placements,registry,nodes}=lib
+  const props=lib.props?.(scene,shared,dummy)
   const materials=Object.fromEntries(Object.keys(lib.materials).map(name=>[name,pair(lib,name,shared,dummy)]))
   for(const p of placements)prepare(p,registry[p.asset])
   const cells=lib.scene.stream.cells
@@ -282,6 +291,7 @@ export function forest(scene,lib,shared,dummy){
   function mirror(camera){mirrorBox.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))}
   const inMirror=sphere=>mirrorBox.intersectsSphere(sphere)
   function pass(id){
+    props?.(id==='depth')
     for(const b of batches.values())for(const p of b.parts)p.visible=b.count>0&&b.shadow===(id==='depth')
   }
   function cut(on){
@@ -295,6 +305,7 @@ export function forest(scene,lib,shared,dummy){
     edits.set(p.id,stump);edits.set('fallen',wood)
   }
   function identify(object,i){
+    if(object.userData.placement)return object.userData.placement
     const ref=parts.get(object)
     if(!ref)return null
     const {batch,material}=ref

@@ -12,11 +12,12 @@ import {Document,describe} from './gltf.mjs'
 import {inspect,hashes} from './catalog.mjs'
 import {clamp} from './math.mjs'
 import {publishStructures} from './thrum-structures.mjs'
+import {publishEmbeds} from './thrum-props.mjs'
 import {structureFiles} from './structures.mjs'
 
 const packName=s=>'mesh-'+s.replaceAll('/','_')
 const rename=uri=>uri.replace('.normal.jpg','-normal.linear.jpg').replace('.orm.jpg','-orm.linear.jpg')
-const keyOf=f=>f.replace(/(\.(cutout|linear))?\.(png|jpg|glb)$/,'')
+export const keyOf=f=>f.replace(/(\.(cutout|linear))?(\.map)?\.(png|jpg|glb)$/,'')
 // V07 requested FLOAT VEC2 bend and tip. Use a linear height field at tree
 // joints so interpolation along a parent agrees with the child. Face tips
 // can flutter without moving their base. Keep the four-channel master intact.
@@ -39,7 +40,8 @@ function adapted(part,entry){
 export async function makeThrum(source,base,cooker=process.env.THRUM_COOK){
   const {scene,models,instances,descriptor,maps,registry,kit}=source
   const id=stamp([descriptor,cooker?fileHash(resolve(cooker)):null,fileHash(join(tools,'thrum.mjs')),fileHash(join(tools,'read.mjs')),fileHash(join(tools,'delivery.mjs')),scene.patch,
-    ...(scene.construction?[...structureFiles,'thrum-structures.mjs'].map(k=>fileHash(join(tools,k))):[])])
+    ...(scene.construction?[...structureFiles,'thrum-structures.mjs'].map(k=>fileHash(join(tools,k))):[]),
+    ...(scene.embeds?['thrum-props','prop-fit','prop','prop-light','embed-plan','basis','geometry-finish','gltf'].map(k=>fileHash(join(tools,k+'.mjs'))):[])])
   const dir=join(base,source.id+'-'+id)
   const now=join(dir,'source'),next=join(dir,'v07')
   for(const path of [now,next])mkdirSync(path,{recursive:true})
@@ -57,6 +59,7 @@ export async function makeThrum(source,base,cooker=process.env.THRUM_COOK){
   }
   const civil=await publishStructures(source,dir,check)
   if(civil)textures[civil.swatch.file]=civil.swatch
+  const embeds=await publishEmbeds(source,dir,check,textures)
   let warnings=0,windParts=0
   for(const [type,entry] of Object.entries(registry)){
     levels[type]={ranges:entry.ranges,models:entry.levels.map(l=>l.name),...(entry.parent?{parent:entry.parent}:{})}
@@ -99,11 +102,11 @@ export async function makeThrum(source,base,cooker=process.env.THRUM_COOK){
   const terrain=refinement(source,join(dir,'world'))
   const rules=lifecycle(source)
   save(join(dir,'bindings.json'),{schema:2,up:'+Y',metres:true,descriptor,heights:source.siteReport.heights,
-    levels,entries,textures,world,terrain,rules,civil,views:scene.views,placements:fileHash(join(dir,'placements.json')),
+    levels,entries,textures,world,terrain,rules,civil,embeds,views:scene.views,placements:fileHash(join(dir,'placements.json')),
     sample:{file:'placements.json',bounds:scene.patch,instances:placements.length,solids:scene.solids,pages:source.detail.pages,
       note:'Selected by root. Includes local root geometry. Collision includes the contributing pages.'},
     hashes:hashes(now),proposedHashes:hashes(next)})
-  const meshCount=(civil?.draws.length??0)+Object.values(entries).flat().length,textureCount=Object.keys(textures).length
+  const meshCount=(civil?.draws.length??0)+(embeds?.meshCount??0)+Object.values(entries).flat().length,textureCount=Object.keys(textures).length
   assert.equal(readdirSync(now).length,meshCount+textureCount,'Unexpected cooker input')
   assert.equal(readdirSync(next).length,windParts)
   return {dir,descriptor,meshCount,textureCount,windParts,warnings,expected:meshCount+3*textureCount}

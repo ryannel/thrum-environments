@@ -5,7 +5,7 @@ import validator from 'gltf-validator'
 import sharp from 'sharp'
 import {json,save,tools,family,sources as inputs,sourceIndex,publish,fileHash,stamp} from './files.mjs'
 import {localLayer,publishLayer,groundRoles} from './layers.mjs'
-import {material,stumpMaps,tileSizes,conifers,coneTile} from './materials.mjs'
+import {material,writeTile,stumpMaps,tileSizes,conifers,coneTile} from './materials.mjs'
 import {swordAtlas,vergeAtlas,bladeAtlas} from './leaves.mjs'
 import {vista,maskMips} from './atlas.mjs'
 import {Document} from './gltf.mjs'
@@ -35,10 +35,12 @@ import {glass} from './rosette.mjs'
 import {sorrel,sorrelMap,sorrelTrials} from './sorrel.mjs'
 import {litter} from './wood.mjs'
 import {stoneSupport} from './stone.mjs'
-import {stoneAtlas} from './alluvium.mjs'
+import {stoneAtlas,writeStoneMaps} from './alluvium.mjs'
+import {stampKinds,stampRanges} from './stamp-source.mjs'
+import {cachedStamps,appendStamps} from './stamp-cache.mjs'
+import {roundDirections} from './packed-document.mjs'
 import {windbreak,distantStump} from './windbreak.mjs'
-import {readUnion} from './fuse.mjs'
-import {boles,windthrow} from './windthrow.mjs'
+import {boles,washedTiers,windthrow} from './windthrow.mjs'
 import {twigFoot,branchAsset} from './balance.mjs'
 import {footprint} from './foot.mjs'
 import {supportVertices} from './stone-hull.mjs'
@@ -48,7 +50,7 @@ import {dependencyHash} from './deps.mjs'
 import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 import {compilePnwAtlases} from './botanical-atlas.mjs'
 import {growSpecies} from './archetypes.mjs'
-import {loadPrebuiltSpecies} from './thrum-assets.mjs'
+import {loadPrebuiltSpecies,optimizeLosslessPng} from './thrum-assets.mjs'
 
 export function fingerprint(names){
   return {...Object.fromEntries([...names,'../world/terrain.mjs'].map(f=>[f,fileHash(join(tools,f))])),dependencies:dependencyHash}
@@ -106,10 +108,10 @@ async function inventory(dir){
   }
   return list
 }
-export function catalog(out,spec,root){
-  return compile(out,spec,root)
+export function catalog(out,spec,root,{assetsRoot}={}){
+  return compile(out,spec,root,undefined,assetsRoot)
 }
-async function compile(out,spec,root,worldLayers){
+async function compile(out,spec,root,worldLayers,assetsRoot){
   const prepared=assembly(spec)
   const {canopy,understory,profile,selected,includes,scope}=prepared
   const layers=worldLayers?Object.fromEntries(Object.entries(worldLayers).filter(([role])=>includes.includes(role))):prepared.layers
@@ -117,6 +119,7 @@ async function compile(out,spec,root,worldLayers){
     ?[...new Set([...includes.map(k=>layers[k]?.source??k).filter(s=>typeof s==='string'),...(prepared.sources??[])])]
     :prepared.inputs
   const jobs=requests(prepared,spec.growth)
+  const stamps=scope==='family'&&jobs.length===1&&stampKinds.includes(jobs[0].kind)?jobs[0]:null
   const forest=canopy==='fir'
   const sources=sourceIndex(required)
   const local={}
@@ -125,30 +128,46 @@ async function compile(out,spec,root,worldLayers){
     else local[role]=localLayer(root,source)
   }
   const files=fingerprint(catalogFiles(jobs.map(q=>q.kind)))
+  if(jobs.some(q=>Object.hasOwn(SPECIES,q.kind)))files['thrum-assets.mjs']=fileHash(join(tools,'thrum-assets.mjs'))
   const input={scope,canopy,understory,profile,selected,sources,layers,files,node:process.version,sharp:sharp.versions.sharp,vips:sharp.versions.vips}
+  const modules=jobs.map(q=>SPECIES[q.kind]?.gameModule).filter(Boolean)
+  if(modules.length)input.modules=modules
   const key='kit-'+stamp(input),dir=join(out,key)
   const cache={hit:true,built:[],reused:[]}
   const report=await publish(dir,async dir=>{
     cache.hit=false
-    const doc=new Document({processPart:p=>p.layout?p:finish(basis(p))}),registry={},seams={},masks=[]
+    const stock=stamps&&!Object.keys(layers).length?await cachedStamps(stamps,assetsRoot):null
+    if(stock)cache.stamps=[stamps.kind]
+    const doc=new Document({processPart:p=>{
+      if(p.layout)return p
+      const part=finish(basis(p))
+      return stamps?roundDirections(part):part
+    }}),registry={},seams={},masks=[]
     const add=(...args)=>register(doc,registry,...args)
     const world=scope==='world'
     const linked=world?await combine({requests:jobs,dir,doc,registry,seams,load:async request=>{
-      const product=await compile(out,familySpec(request),root,layers)
+      const product=await compile(out,familySpec(request),root,layers,assetsRoot)
+      if(product.cache.stamps)(cache.stamps??=[]).push(...product.cache.stamps)
       cache[product.cache.hit?'reused':'built'].push(request.kind)
       return product
     }}):null
-    let mineralSource
+    let mineralSource,gneiss
     for(const id of Object.keys(tileSizes)){
       if(!includes.includes(id)||seams[id]||(world&&id==='riverstone'))continue
-      if(id==='riverstone'){
+      if(stock?.maps[id]){
+        await writeTile(dir,id,stock.maps[id])
+        seams[id]=stock.tiles[id]
+      }else if(id==='riverstone'){
+        if(stock)continue
         // A bake input only. Shipping the raw tile would waste three maps.
-        await material(dir,id,tileSizes[id],source=>{mineralSource=source})
+        await material(dir,id,tileSizes[id],source=>{mineralSource=source},layers[id],local[id])
       }else if(groundRoles.includes(id)){
         const layer=layers[id]??{source:id}
         const identity=typeof layer.source==='string'?sources[layer.source].sha256:layer.source
         const {report,key}=await publishLayer(out,id,layer,identity,local[id],dir)
         seams[id]={...report,key}
+        if(id==='gneiss'&&!world&&!stock&&understory.rock?.some(i=>i<6))
+          await material(dir,id,tileSizes[id],source=>{gneiss=source},layers[id],local[id])
       }else seams[id]=await material(dir,id,tileSizes[id])
     }
     if(!world){
@@ -175,13 +194,14 @@ async function compile(out,spec,root,worldLayers){
       }
       const need=id=>Object.hasOwn(understory,id)
       const blade=need('salal')?await broadleaf(dir,'salal'):null
-      const minerals=need('rock')?await stoneAtlas(dir,understory.rock,mineralSource):null
+      if(stock?.maps.alluvium)await writeStoneMaps(dir,stock.maps.alluvium)
+      const minerals=need('rock')&&!stock?await stoneAtlas(dir,understory.rock,mineralSource,gneiss):null
       if(understory.litter?.some(id=>id===0||id===5))await coneTile(dir)
       const shed=need('tuft')||need('litter')||need('salal')?await vergeAtlas(dir,understory.litter?.includes(2)):null
       let sword
       const makers={sorrel,windthrow,fern:(v,l)=>v>=2?shield(v,l,sword):fern(v,l),tuft,flower,salal:(id,lod)=>salal(id,lod,blade),litter:(v,l)=>v===2?fallenSalal(shed,l):v<9?litter(v,l):fallenMaple(v,l),rock:minerals?.make,glass,column}
-      const thresholds={sorrel:[2.15,5.4,11.3],windthrow:[6.5,18,46],fern:[4.8,12,27],tuft:[3.8,9,29],salal:[2.26,7.36,17,39],flower:[1.95,5.1,14.4],
-        rock:[8,23,68],litter:[3.8,9.5],glass:[3.8,9,27],column:[13,36,103]}
+      const thresholds={...stampRanges,sorrel:[2.15,5.4,11.3],fern:[4.8,12,27],tuft:[3.8,9,29],salal:[2.26,7.36,17,39],flower:[1.95,5.1,14.4],
+        litter:[3.8,9.5],glass:[3.8,9,27],column:[13,36,103]}
       if(need('fern')){
         await swordAtlas(dir)
         if(includes.includes('swordpair'))sword=await swordPigment(dir)
@@ -202,7 +222,7 @@ async function compile(out,spec,root,worldLayers){
       const prebuilt=new Map()
       const missingPnw=[]
       for(const k of pnwKinds){
-        const hit=loadPrebuiltSpecies(k,understory[k],dir)
+        const hit=loadPrebuiltSpecies(k,understory[k],dir,{assetsRoot})
         if(hit)prebuilt.set(k,hit)
         else missingPnw.push(k)
       }
@@ -210,6 +230,12 @@ async function compile(out,spec,root,worldLayers){
       if(missingPnw.length){
         const atlases=[...new Set(missingPnw.flatMap(k=>SPECIES[k].atlas))]
         await compilePnwAtlases(dir,atlases)
+        // A shared image may arrive from a cached and a procedural family
+        // in the same kit. Their encoded bytes must agree, not just pixels.
+        for(const key of atlases){
+          const group=ATLAS_GROUPS[key]
+          if(!group.source&&group.file.endsWith('.png'))await optimizeLosslessPng(join(dir,group.file))
+        }
         let traceLeafAtlas=null
         for(const k of missingPnw){
           const sp=SPECIES[k]
@@ -226,6 +252,10 @@ async function compile(out,spec,root,worldLayers){
       const creases=new Map()
       for(const [kind,ids] of Object.entries(understory)){
         if(kind==='stump')continue
+        if(stock){
+          appendStamps(doc,registry,stock,kind,ids)
+          continue
+        }
         if(Object.hasOwn(SPECIES,kind)){
           const sp=SPECIES[kind]
           const hit=prebuilt.get(kind)
@@ -276,7 +306,7 @@ async function compile(out,spec,root,worldLayers){
         for(const id of ids){
           const name=kind+'-'+id
           const fixed=kind==='windthrow'&&boles[id].washed
-          const models=fixed?readUnion(make(id,0),join(inputs,name+'-union.json')):ranges.map((_,level)=>make(id,level))
+          const models=fixed?washedTiers(id,join(inputs,name+'-union.json')):ranges.map((_,level)=>make(id,level))
           if(kind==='litter'&&(id===2||id>=9)){
             const material=id===2?'verge':'maple'
             await loadMasks(dir,[[{material}]],images)

@@ -23,6 +23,7 @@ function read(dir){
   assert(p.grounded&&p.knots>1&&p.leg+1===p.knots&&p.travelM>0&&p.blocked===0,'Finish the route before comparing')
   const timing=JSON.parse(JSON.stringify(webTiming(raw)))
   assert.deepEqual(timing,r.timing,'Receipt and browser timings differ')
+  if(timing.physics)assert(!timing.physics.unsupportedSteps&&!timing.physics.blocked,'Unsupported fixed-step route')
   const samples=new Map()
   for(const [i,t] of rows.entries()){
     const last=rows[i-1]
@@ -37,9 +38,9 @@ function read(dir){
   const route=compareRoute(raw,p.travelM*.97,p.travelM*.15)
   assert(route.complete&&route.hz>0&&route.gaps.frames>8,'Insufficient route data')
   const summary={name:basename(dir),hash,verifiedHash:!!r.hash,content:key(r),package:r.package,
-    submittedHz:timing.submittedHz,intervals:timing.presentIntervals,quality:timing.quality,
+    submittedHz:timing.submittedHz,intervals:timing.presentIntervals,quality:timing.quality,render:raw.render,
     wasmBytes:timing.peakWasmCapacity,textureBytes:r.budget.texturePayloadWithCover??r.budget.cooker,route}
-  return {device,samples,summary}
+  return {device,samples,summary,physics:raw.physics}
 }
 function verify(a,b){
   for(const k of Object.keys(a.device))assert.deepEqual(a.device[k],b.device[k],'Unmatched '+k)
@@ -50,8 +51,24 @@ function verify(a,b){
     for(const k of ['eye','at','foot','metres','fov'])assert.deepEqual(x[k],y[k],'Unmatched '+k+' at tick '+tick)
     quarters[Math.min(3,Math.floor(x.metres/distance*4))]++
   }
-  assert(quarters.every(n=>n>=2),'Not enough shared ticks in each quarter of the route')
-  return quarters
+  const proof={sharedTicksByQuarter:quarters}
+  if(a.physics&&b.physics){
+    // At low frame rates runs can submit disjoint sets of ticks. Verify
+    // the whole simulated journey, up to and including arrival. Stopped
+    // tails can differ in length and never enter the timing comparison.
+    const arrival=steps=>steps.findIndex(t=>t.metres===distance)
+    const end=arrival(a.physics)
+    assert(end>0&&arrival(b.physics)===end,'Unmatched arrival tick')
+    const counts=[0,0,0,0]
+    for(let i=1;i<=end;i++){
+      assert.deepEqual(a.physics[i],b.physics[i],'Unmatched fixed step '+i)
+      counts[Math.min(3,Math.floor(a.physics[i].metres/distance*4))]++
+    }
+    assert.deepEqual(a.physics[0],b.physics[0],'Unmatched starting pose')
+    assert(counts.every(n=>n>=2),'Not enough fixed steps in each quarter of the route')
+    proof.physicsByQuarter=counts
+  }else assert(quarters.every(n=>n>=2),'Not enough shared ticks in each quarter of the route')
+  return proof
 }
 function pair(runs,fn){
   const [a,b,c,d]=runs.map(fn)
@@ -66,10 +83,11 @@ export function compareBrowser(dirs){
   assert.equal(new Set(runs.map(r=>r.hash)).size,runs.length,'Duplicate browser measurement')
   const matches=[]
   for(let i=0;i<runs.length;i++)for(let j=i+1;j<runs.length;j++)
-    matches.push({runs:[i,j],sharedTicksByQuarter:verify(inputs[i],inputs[j])})
+    matches.push({runs:[i,j],...verify(inputs[i],inputs[j])})
   const states=new Set(runs.flatMap(r=>Object.keys(r.route.states)))
-  const report={renderer:web,device:inputs[0].device,runs,matches,singleQuality:states.size===1,
-    note:'Compare on the same hardware. Moving interval covers 15–97% of travel. Gaps are in ms between browser submissions. Quality can adapt and includes scheduling effects. This does not isolate GPU time.'}
+  const profiles=new Set(runs.map(r=>r.render?.detail))
+  const report={renderer:web,device:inputs[0].device,runs,matches,singleQuality:states.size===1&&profiles.size===1,
+    note:'Compare on the same hardware. Moving interval covers 15–97% of travel. Gaps are in ms between browser submissions. Physics counts include simulated steps between submissions. Older fixed runs may lack the render percentage. Timing includes scheduling effects and does not isolate GPU time.'}
   if(runs.length===4){
     const [a,b,c,d]=runs
     if(a.content===d.content&&b.content===c.content&&a.content!==b.content){

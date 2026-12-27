@@ -4,6 +4,7 @@ import {formation,mineral,onFormation,trapping} from './formation.mjs'
 import {grow} from './plant.mjs'
 import {embed} from './embed.mjs'
 import {section} from './survey.mjs'
+import {layoutFor,treadWear} from './layout.mjs'
 
 const world={seed:94,grid:{origin:[-20,-20],step:1,width:40,length:40},
   river:{enabled:false,datum:0,course:[[-20,0],[20,0]],width:9,fall:0},
@@ -162,3 +163,54 @@ test('the last generation of herbs can change on its own',()=>{
   assert.deepEqual(rows,low(grass(0)))
 })
 
+test('gravel gathers at open verges without repeating across junctions, reversed pages or split paths',()=>{
+  const verge={id:'road',kind:'road',width:3.4,points:[[-19,0],[19,0]]}
+  const branch={id:'walk',width:2,points:[[3,0],[3,15]]}
+  const spec={...base,ground:{...base.ground,outcrops:0},forest:{spacing:3,density:0,maturity:.64},
+    floor:{density:{rock:12}}}
+  const s={...world,paths:[verge,branch]}
+  const {nearest}=layoutFor(s)
+  const make=(w,config=spec)=>grow(config,w,data,kit,[])
+  const patch=(g,box=[-18,-18,18,18])=>g.detail(box).filter(p=>p.id.startsWith('verge/'))
+  const sort=rows=>rows.sort((a,b)=>a.id.localeCompare(b.id))
+  const g=make(s),all=sort(patch(g))
+  assert(all.length>150)
+  assert.equal(new Set(all.map(p=>p.id)).size,all.length)
+  const margins=all.map(p=>nearest(p.x,p.z).edge)
+  assert(margins.every(v=>v>=-.43&&v<1.89))
+  assert(margins.some(v=>v<-.02)&&margins.some(v=>v>.42))
+  assert.deepEqual(sort([...patch(g,[.137,-18,18,18]),...patch(g,[-18,-18,.137,18])]),all)
+  const split={...verge,points:[[-19,0],[4,0],[19,0]]}
+  assert.deepEqual(sort(patch(make({...world,paths:[branch,split]}))),all)
+  assert.deepEqual(patch(make(s,{...spec,ground:{...spec.ground,sweep:0}})),[])
+  assert.deepEqual(patch(make(s,{...spec,floor:{density:{rock:0}}})),[])
+  const wear=(x,z)=>treadWear(nearest(x,z),0,0,0,0)
+  assert(wear(0,.82).wear>wear(0,0).wear)
+  assert.equal(wear(3,10).wear,1)
+  assert.equal(wear(0,-8).verge,0)
+})
+
+test('a boulder group uses the game palette, honours held trunks and reserves the actual rock footprints',()=>{
+  const stones={kind:'boulders',id:'narrows',center:[0,0],count:7,scale:1.55,radius:8,yaw:78}
+  const parcel={kind:'parcel',id:'camp',center:[4,0],size:[3,8],yaw:18}
+  const path={id:'ford',points:[[-4,-19],[-4,19]],width:1.5}
+  const terrain={...world,paths:[path],features:[stones,parcel]}
+  const forest={spacing:3,density:0,maturity:.64}
+  const held={id:'fir/1/1',asset:'fir-0',action:'keep',x:0,z:0,scale:[1,1,1],yaw:1,range:1,tone:1}
+  const spec={...base,ground:{...base.ground,outcrops:0},forest,decisions:[held]}
+  const scatter=(w=terrain,config=spec)=>grow(config,w,data,kit,[])
+  const a=scatter(),rocks=a.sites.filter(mineral)
+  assert.equal(rocks.filter(p=>!p.id.includes('/talus/')).length,7)
+  assert(rocks.length>7)
+  assert(rocks.every(p=>p.asset==='rock-0'))
+  assert.deepEqual(scatter({...terrain,features:[parcel,stones]}).sites,a.sites)
+  const {blocker}=layoutFor(terrain)
+  for(const p of formation(rocks,registry)){
+    assert.equal(blocker(p),undefined)
+    assert(Math.hypot(p.x,p.z)+p.radius<=stones.radius+.001)
+    assert(Math.hypot(p.x,p.z)>p.radius+registry['fir-0'].radius)
+  }
+  assert(a.sites.some(p=>p.id===held.id&&p.x===0&&p.z===0))
+  assert.throws(()=>scatter({...terrain,features:[{...stones,radius:1,scale:.91,count:55}]}),/fits .* of 55 boulders/)
+  assert.throws(()=>scatter(terrain,{...spec,understory:{}}),/needs rock variants/)
+})

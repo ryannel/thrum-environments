@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {enters} from './footprint.mjs'
 import {nearPlane} from './solid-view.mjs'
+import {coverage,dither,projected} from './foliage-detail.mjs'
 
 const vec=a=>new Vector3(...a)
 const cross=(a,b)=>new Vector3().crossVectors(a,b)
@@ -79,7 +80,7 @@ function planes(d,masks,eye,angle,scale){
 
 // The same submitted eye is used on both sides. Only the decision to
 // use the crown, made with the original pose and resolution, can change.
-function draw(s,eye,r,d,yaw,scale,masks,target,id,w,h,rows){
+function draw(s,eye,r,d,yaw,scale,masks,target,id,w,h,rows,lo,other=null,otherLo=1){
   const unit=eye.clone().normalize(),right=cross(Math.abs(unit.y)>.99?east:up,unit).normalize()
   const vertical=cross(unit,right)
   let l=w,t=h,end=0,base=0
@@ -106,41 +107,54 @@ function draw(s,eye,r,d,yaw,scale,masks,target,id,w,h,rows){
       if(i>end)break
       const a=(i+.5-w*.5)/s.focal,x=rx+a*s.rightX,z=rz+a*s.rightZ,p=j*w+i
       const inv=dot(unit,x,ry,z)*inverse
-      if(inv<=target.depth[p]||inv>1/nearPlane)continue
+      if(inv>1/nearPlane)continue
+      // The view-dependent atlas sample is identical in both passes.
+      // Only ownership of each pixel changes inside the blend interval.
+      const noise=lo>0||other?dither(i,j):0
+      const here=noise>=lo&&inv>target.depth[p]
+      const there=other&&noise>=otherLo&&inv>other.depth[p]
+      if(!here&&!there)continue
       if(Math.abs(dot(right,x,ry,z))>r*inv||Math.abs(dot(vertical,x,ry,z))>r*inv)continue
       layers??=planes(d,masks,eye,yaw*rad,scale)
       let cover=0
       for(const v of layers)cover+=v.weight*opacity(v,x,ry,z)
       if(cover<127.5)continue
-      target.owner[p]=id
-      target.depth[p]=inv
+      if(here){target.owner[p]=id;target.depth[p]=inv}
+      if(there){other.owner[p]=id;other.depth[p]=inv}
     }
   }
 }
 
 export function crownChanges(batches,reg,s,previous,lines,diff,change){
   const {plants,masks}=reg,{w,h,old,next,common}=diff
-  const occluders=[]
+  const occluders=[],sample={}
   for(const d of batches){
     const {pivot,height,radius}=prepare(d.table)
     const limit=height*360/Math.tan(29*rad)/d.threshold
     const [start,n]=d.bank
+    const rules=reg.tiers?.index.get(d)
     for(let j=start*7;j<(start+n)*7;j+=7){
       const x=plants[j+2],z=plants[j+4],scale=plants[j+5],y=plants[j+3]+scale*pivot
-      const selected=p=>{
+      const slot=j/7,id=slot+1
+      // The crown owns the final interval [lo, 1). A missing or
+      // fully dissolved crown has no samples in either depth buffer.
+      const lower=p=>{
+        if(rules){
+          const px=projected(p.referenceFocal,x-p.x,y-p.y,z-p.z,height,scale)
+          return coverage(rules[slot-start],slot,px,reg.tiers.cutoffs,sample)?sample.lo:1
+        }
         const depth=p.fx*(x-p.x)+p.fy*(y-p.y)+p.fz*(z-p.z)
-        return depth>.05&&depth*p.adjust/scale>=limit
+        return depth>.05&&depth*p.adjust/scale>=limit?0:1
       }
-      const active=selected(s),was=selected(previous)
-      if(!active&&!was)continue
+      const lo=lower(s),was=lower(previous)
+      if(lo===1&&was===1)continue
       const r=radius*scale
       const inside=enters(lines,x-s.x,y-s.y+(r-scale*pivot)*.5,z-s.z,r,(r+scale*pivot)*.5,r)
-      const id=j/7+1
-      if(active!==was)change(id,{mesh:'crown-'+d.species,key:d.species.split('-')[0]},null,was,false)
+      if(lo!==was)change(id,{mesh:'crown-'+d.species,key:d.species.split('-')[0]},null,was<lo,false)
       if(!inside)continue
       const eye=new Vector3(s.x-x,s.y-y,s.z-z)
-      if(active!==was)draw(s,eye,r*1.35,d,plants[j+6],scale,masks,was?old:next,id,w,h)
-      else occluders.push({eye,r,d,yaw:plants[j+6],scale})
+      if(lo!==was)draw(s,eye,r*1.35,d,plants[j+6],scale,masks,old,id,w,h,null,was,next,lo)
+      else occluders.push({eye,r,d,yaw:plants[j+6],scale,lo})
     }
   }
   if(!occluders.length)return
@@ -149,6 +163,6 @@ export function crownChanges(batches,reg,s,previous,lines,diff,change){
   for(let row=0,p=0;row<h;row++)for(let i=0;i<w;i++,p++){
     if(old.depth[p]>common.depth[p]||next.depth[p]>common.depth[p]){rows[row].push(i);covered++}
   }
-  if(covered)for(const {eye,r,d,yaw,scale} of occluders)
-    draw(s,eye,r*1.35,d,yaw,scale,masks,common,0,w,h,rows)
+  if(covered)for(const {eye,r,d,yaw,scale,lo} of occluders)
+    draw(s,eye,r*1.35,d,yaw,scale,masks,common,0,w,h,rows,lo)
 }

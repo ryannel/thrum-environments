@@ -1,3 +1,4 @@
+import {layoutFor} from './layout.mjs'
 // Locations for the game's own prefabs and spawn points, in metres.
 // The world can say where there is room for a herd to drink. The game
 // owns the animals, their behaviour, persistence and navigation.
@@ -128,7 +129,9 @@ function tryForm(env,blocks,spec,conditions){
     if(flooded)return 'water'
     if(reason)return reason
     const n=Math.hypot(dx,1,dz)
+    const route=face==='trail'&&world.paths?.length?layoutFor(world).nearest(x,z):null
     const heading=face==='parent'?Math.atan2(parent.x-x,z-parent.z):face==='downhill'?Math.atan2(-dx,dz):
+      route&&(world.trail.enabled===false||route.edge<Math.abs(row.path-x)-world.trail.width/2)?Math.atan2(route.x-x,z-route.z):
       face==='water'||face==='trail'?Math.sign((face==='water'?row.center:row.path)-x)*Math.PI/2:
         random(world.seed,id,'face')(-Math.PI,Math.PI)
     const candidate={id,x,z,y:rounded(y),normal:[-dx/n,1/n,-dz/n].map(x=>rounded(x,6)),

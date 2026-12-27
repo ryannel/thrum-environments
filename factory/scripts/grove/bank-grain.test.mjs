@@ -1,13 +1,35 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {coverTextureBytes,gradeGrain,scatterLayer} from './bank-grain.mjs'
+import {coverTextureBytes,gradeGrain,plannedCoverBytes,scatterLayer} from './bank-grain.mjs'
+import {allocation} from './plates.mjs'
+import {mkdtempSync,rmdirSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 
-test('the browser reserves both mip chains and the white fallback even when the field is empty',()=>{
+test('projections reserve both mip chains and the white fallback even when the field is empty',()=>{
   assert.equal(coverTextureBytes(),0)
+  assert.equal(plannedCoverBytes(),0)
   for(const [side,total] of [[64,43692],[128,174764],[256,699052]]){
     assert.equal(coverTextureBytes({grain:Buffer.alloc(side*side)}),total)
+    assert.equal(plannedCoverBytes({product:{layer:{pages:[{counts:[1]}]}}},{grainSize:side}),total)
   }
   assert.throws(()=>coverTextureBytes({grain:[]}),/Unsupported/)
+})
+
+test('only admitted stone pages reserve the large chart before allocating ground mips',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'ground-'))
+  t.after(()=>rmdirSync(dir))
+  const layer={pages:[{counts:[0,80]}]}
+  const cover=()=>plannedCoverBytes({product:{layer}})
+  assert.equal(cover(),43692)
+  const empty=await allocation(dir,{textureMiB:1})
+  layer.pages.push({counts:[1,0]})
+  const withStones=await allocation(dir,{textureMiB:1,cover:cover()})
+  assert.equal(withStones.cover,699052)
+  assert.equal(withStones.reserved-empty.reserved,withStones.cover)
+  assert.equal(empty.pixels-withStones.pixels,withStones.cover*.75)
+  await assert.rejects(allocation(dir,{textureMiB:.7,cover:cover()}),e=>
+    e.diagnostic.code==='BUDGET_TEXTURE'&&e.diagnostic.actual===withStones.reserved+65536)
 })
 
 test('shingle follows its parent mineral and spends memory only on admitted stones',async()=>{

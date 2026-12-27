@@ -7,12 +7,15 @@ import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {dependencies} from './deps.mjs'
+import {starters,starterFiles} from './starters.mjs'
 import {repo,tools,family,sourceIndex,fileHash,sha,save,stamp,json} from './files.mjs'
 const dist=join(tools,'distribution')
 const own=join(repo,'skills')
 const text=file=>readFileSync(file,'utf8')
 const pretty=data=>JSON.stringify(data,null,2)+'\n'
-const named=(root,re)=>readdirSync(root).sort().filter(f=>!f.startsWith('.')&&re.test(f))
+// Workspace tests can use development packages and reference images that
+// aren't part of the portable game's dependency graph.
+const named=(root,re)=>readdirSync(root).sort().filter(f=>!f.startsWith('.')&&!f.endsWith('.test.mjs')&&re.test(f))
 
 export function bundle(out,sample=join(repo,'examples'),archive=true){
   mkdirSync(out,{recursive:true})
@@ -37,6 +40,7 @@ export function bundle(out,sample=join(repo,'examples'),archive=true){
     add('runtime','factory/package-lock.json',pretty(lock))
     folder(tools,/^(?!bundle\.mjs$).+\.(mjs|py|gd|md)$/)
     folder(join(tools,'species'),/\.mjs$/)
+    folder(join(tools,'props'),/\.mjs$/)
     local('factory/scripts/grove/distribution/archive.py')
     folder(join(tools,'integration'),/\.(mjs|json|rs|in)$/)
     folder(join(tools,'integration/host'),/\.(gd|godot|tscn|md)$/)
@@ -56,12 +60,15 @@ export function bundle(out,sample=join(repo,'examples'),archive=true){
       assert(/^[a-z0-9._-]+\.(png|glb|json)$/.test(src),'Unexpected retained source '+src)
       local('factory/environments/grove/sources/'+src)
     }
-    for(const file of ['grove.json',...['stand','stand-trial','river-bend.thrum','cinder.thrum','river-bend.godot','cinder.godot','world','habitat','cinder','cinder-trial','cinder-terrain'].map(k=>'world/'+k+'.json')]){
-      copy('runtime','examples/'+file,join(sample,file))
+    copy('runtime','examples/grove.json',join(sample,'grove.json'))
+    for(const id of Object.keys(starters))for(const {from,source,optional} of starterFiles(id)){
+      if(source){assert(entries[source],'Missing starter ingredient '+source);continue}
+      // A caller can supply the original showcase data. Only ship the
+      // reviewed starter modules from this repository.
+      const file=join(starters[id].local?join(repo,'examples'):sample,from)
+      if(optional&&!existsSync(file))continue
+      copy('runtime','examples/'+from,file)
     }
-    // Only the sample's explicit composition choice travels with a kit.
-    const tree='world/river-bend.choices.json'
-    if(existsSync(join(sample,tree)))copy('runtime','examples/'+tree,join(sample,tree))
     copy('game','tools/grove.mjs',join(dist,'entry.mjs'))
     copy('game','.grove/guide.md',join(tools,'README.md'))
     add('game','.grove/.gdignore','')
@@ -69,7 +76,15 @@ export function bundle(out,sample=join(repo,'examples'),archive=true){
     for(const skill of ['build-game-world','build-asset-family','review-game-asset']){
       const prefix='.agents/skills/'+skill+'/'
       const dir=join(own,skill)
+      // Links inside an installed skill must resolve in the receiving
+      // game even when it has no docs directory or network connection.
+      const guide='../../../.grove/guide.md'
+      const topic=skill==='review-game-asset'?'inspect-an-asset-offline':
+        skill==='build-asset-family'?'grow-a-game-local-species':'share-a-biome-and-its-materials'
       const instructions=text(join(dir,'SKILL.md'))
+        .replaceAll('../../factory/scripts/grove/README.md',guide)
+        .replaceAll('../../docs/extending.md',guide+'#'+topic)
+        .replaceAll('[docs/references/](../../docs/references/README.md)','[your references]('+guide+'#sources-and-review-intent)')
       add('game',prefix+'SKILL.md',instructions)
       copy('game',prefix+'agents/openai.yaml',join(dir,'agents/openai.yaml'))
       const ref=skill==='build-game-world'?'references/game.md':'references/tools.md'

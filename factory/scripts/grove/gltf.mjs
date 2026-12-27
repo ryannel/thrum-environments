@@ -3,43 +3,11 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {save} from './files.mjs'
 import {Vector3,Box3} from 'three'
-import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
+import {botanicalSurface} from './species-registry.mjs'
 
 const surfaces={fork:'fork',basalt:'basalt',riverstone:'alluvium',drift:'drift',heartwood:'heartwood',wax:'wax',stipe:'stipe',lamella:'lamella',pileus:'pileus',bark:'bark',pnwbark:'pnw-bark',stone:'gneiss',windbreak:'windbreak',loam:'duff',moss:'moss',gravel:'gravel'}
 const cutouts={underleaf:'underleaf',sward:'sward',maple:'maple',maplefall:'maplefall',willow:'willow',willowfall:'willowfall',salal:'salal',fir:'fir',fern:'sword',verge:'verge',vista:'vista',pnwleaves:'pnw-leaves',pnwforbs:'pnw-forbs'}
-function matchesCutoutGroup(groupId,group,material){
-  return !!group?.cutout&&(group.material===material||group.file.replace(/\.cutout\.png$/,'')===material||groupId===material)
-}
-function describeDynamicCutout(material){
-  let sp=null,group=null
-  for(const candidate of Object.values(SPECIES)){
-    if(candidate.foliageMat!==material&&candidate.accentMat!==material)continue
-    sp=candidate
-    for(const id of candidate.atlas??[]){
-      const g=ATLAS_GROUPS[id]
-      if(matchesCutoutGroup(id,g,material)){group=g;break}
-    }
-    if(!group){
-      for(const [id,g] of Object.entries(ATLAS_GROUPS)){
-        if(matchesCutoutGroup(id,g,material)){group=g;break}
-      }
-    }
-    if(!group){
-      const primary=ATLAS_GROUPS[candidate.atlas?.[0]]
-      if(primary?.cutout)group=primary
-    }
-    if(group)break
-  }
-  if(!group){
-    for(const [id,g] of Object.entries(ATLAS_GROUPS)){
-      if(matchesCutoutGroup(id,g,material)){group=g;break}
-    }
-  }
-  if(!group)return null
-  const rough=(material===sp?.accentMat?(sp.roughness?.accent??sp.roughness?.foliage):sp?.roughness?.foliage)??group.rough??.84
-  return {base:group.file,sides:true,mask:true,rough}
-}
-export function describe(material){
+export function findMaterial(material){
   const id=surfaces[material]
   if(id)return {base:id+'.jpg',normal:id+'.normal.jpg',orm:id+'.orm.jpg',sides:material==='bark',rough:1}
   if(cutouts[material])return {base:cutouts[material]+'.cutout.png',sides:true,mask:true,rough:.84}
@@ -52,9 +20,16 @@ export function describe(material){
   if(material==='blade')return {sides:true,rough:.88}
   if(material==='sorrel')return {base:'oxalis.png',sides:true,rough:.73}
   if(material==='petal')return {base:'florets.png',sides:true,rough:.68}
-  const dynamic=describeDynamicCutout(material)
-  if(dynamic)return dynamic
-  throw Error('Missing material '+material)
+  const dynamic=botanicalSurface(material)
+  if(!dynamic)return
+  const {species:sp,group}=dynamic
+  const rough=(material===sp?.accentMat?(sp.roughness?.accent??sp.roughness?.foliage):sp?.roughness?.foliage)??group.rough??.84
+  return {base:group.file,sides:true,mask:group.cutout,rough}
+}
+export function describe(material){
+  const info=findMaterial(material)
+  if(!info)throw Error('Missing material '+material)
+  return info
 }
 const dim={POSITION:3,NORMAL:3,TEXCOORD_0:2,COLOR_0:4,TANGENT:4,_WIND:4,indices:1}
 const ctype={Float32Array:5126,Uint32Array:5125,Uint16Array:5123,Uint8Array:5121}
@@ -157,9 +132,12 @@ export class Document{
   // With textureDir, embed textures in a self-contained glb. Without it, external
   // URIs remain beside the mesh for authoring/cooking as independent products.
   glb(file,textureDir){
-    if(textureDir)for(const image of this.g.images){
+    writeFileSync(file,this.binary(textureDir?name=>readFileSync(join(textureDir,name)):null))
+  }
+  binary(imageBytes){
+    if(imageBytes)for(const image of this.g.images){
       image.mimeType=image.uri.endsWith('.png')?'image/png':'image/jpeg'
-      image.bufferView=this.bytes(readFileSync(join(textureDir,image.uri)))
+      image.bufferView=this.bytes(imageBytes(image.uri))
       delete image.uri
     }
     for(const field of ['images','textures'])if(!this.g[field].length)delete this.g[field]
@@ -169,7 +147,7 @@ export class Document{
     header.write('glTF');header.writeUInt32LE(2,4);header.writeUInt32LE(total,8)
     header.writeUInt32LE(padded(doc.length),12);header.write('JSON',16)
     bin.writeUInt32LE(this.size);bin.write('BIN\0',4)
-    writeFileSync(file,Buffer.concat([header,doc,Buffer.alloc(padded(doc.length)-doc.length,32),bin,...this.chunks]))
+    return Buffer.concat([header,doc,Buffer.alloc(padded(doc.length)-doc.length,32),bin,...this.chunks])
   }
 }
 

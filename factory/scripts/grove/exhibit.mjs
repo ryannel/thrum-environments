@@ -17,6 +17,7 @@ import {floorAt} from './reach.mjs'
 import {rootBed} from './land.mjs'
 import {outcrops,stonePlate} from './escarpment.mjs'
 import {apron} from './apron.mjs'
+import {uplands} from './uplands.mjs'
 import {publishOpenings} from './aperture.mjs'
 import {growInSitu} from './in-situ.mjs'
 import {splitBanks} from './light-banks.mjs'
@@ -25,18 +26,21 @@ import {mineralFooting} from './mineral-footing.mjs'
 import {stoneDetail} from './mineral.mjs'
 import {motionMasks} from './wind.mjs'
 import {harmonise} from './throat.mjs'
-import {current,balance} from './current.mjs'
-import {obstructions} from './wake.mjs'
+import {driveWater} from './wake.mjs'
 import {makeScatter,patchContacts} from './scatter.mjs'
+import {plannedCoverBytes} from './bank-grain.mjs'
 import {nav,support} from './walk.mjs'
+import {shot} from './survey-camera.mjs'
+export {shot}
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import sharp from 'sharp'
 import {json,save,tools,fileHash,stamp,sha} from './files.mjs'
 import {read,asModel} from './read.mjs'
 import {Document} from './gltf.mjs'
 import {section,sample} from './survey.mjs'
 import {mineralSurvey} from './portable.mjs'
-import {groundTiles,allocation,surfaceDetail,exposedFace} from './plates.mjs'
+import {groundTiles,groundTint,allocation,surfaceDetail,exposedFace} from './plates.mjs'
 import {noise,ramp,clamp,mix} from './math.mjs'
 import {cook} from './thrum.mjs'
 import {sectors} from './hills.mjs'
@@ -58,7 +62,7 @@ export function foliageTransmissions(){
   for(const sp of Object.values(SPECIES)){
     for(const groupId of sp.atlas??[]){
       const group=ATLAS_GROUPS[groupId]
-      if(!group?.cutout)continue
+      if(!group?.cutout&&!group?.source)continue
       const key=identify(group.file)
       if(Object.hasOwn(defaultFoliageTransmission,key))continue
       const tr=group.transmission??sp.transmission
@@ -66,7 +70,7 @@ export function foliageTransmissions(){
     }
   }
   for(const group of Object.values(ATLAS_GROUPS)){
-    if(!group?.cutout||!group.transmission)continue
+    if((!group?.cutout&&!group?.source)||!group.transmission)continue
     const key=identify(group.file)
     if(!Object.hasOwn(map,key))map[key]=group.transmission
   }
@@ -74,7 +78,6 @@ export function foliageTransmissions(){
 }
 
 const fileHead=dir=>execFileSync(resolve(process.env.THRUM_COOK),['read-publication',dir],{encoding:'utf8'}).trim().split(/\s+/)[1]
-const DEG=Math.PI/180
 export function surfaceNormals(positions,indices){
   const n=positions.length,N=new Float32Array(n)
   for(let i=0;i<indices.length;i+=3){
@@ -118,13 +121,6 @@ function grid(name,dir,[a,b,c,d],step,height,repeat,gutter=0){
     if(i&&j){idx.set([t-nx-1,t-1,t,t-nx-1,t,t-nx],k);k+=6}
   }
   return mesh(name,dir,pos,idx,uv,normals)
-}
-export function shot(view,source){
-  const {name,x,z,height,yaw,pitch}=view
-  const y=view.eyeY??(source.ground(x,z)+height)
-  assert([x,y,z,yaw,pitch].every(Number.isFinite),'Specify a finite camera for '+name)
-  const az=yaw*DEG,el=pitch*DEG
-  return {name,eye:[x,y,z],at:[x+Math.sin(az)*Math.cos(el),y+Math.sin(el),z-Math.cos(az)*Math.cos(el)],fov:view.fov??58}
 }
 function tone(model,id,material){
   const c=model.parts.find(q=>q.material===material).attributes.COLOR_0
@@ -197,16 +193,27 @@ export function bed(source,file,bounds,step){
     if(data[a]<data[a+1]){wet=true;break}
   }
   if(!wet)return null
-  const velocity=current(data,nx,nz,step,source.scene.world.river)
   const power=new Float32Array(nx*nz)
-  const wake=obstructions(data,nx,nz,step,[a,b],source.scene.solids,null,power)
-  const flow=balance(data,nx,nz,step,velocity.targetM3s,2)
+  const {velocity,wake,flow}=driveWater(data,nx,nz,step,[a,b],source.scene.world,source.scene.solids,{power,guard:2})
   const breaking=[]
   for(let i=0;i<power.length;i++){
     if(power[i]>=.5)breaking.push([i,Math.round(power[i])])
   }
   writeFileSync(file,Buffer.from(data.buffer))
   return {file:basename(file),origin:[a,b],step,size:[nx,nz],velocity,wake,flow,breaking,fall:source.scene.world.river.fall}
+}
+// With no water chart, sample the same terrain used to seat objects. The
+// atmosphere needs a broad datum for pooling, independent of fine foliage.
+export function weatherGround({origin,width,length},height){
+  const step=Math.max(2,Math.ceil(Math.max(width,length)/128))
+  const size=[Math.ceil(width/step)+1,Math.ceil(length/step)+1]
+  const heights=[]
+  for(let j=0;j<size[1];j++)for(let i=0;i<size[0];i++){
+    const h=height(origin[0]+Math.min(width,i*step),origin[1]+Math.min(length,j*step))
+    assert(Number.isFinite(h),'Expected a finite terrain sample for dry weather')
+    heights.push(Math.round(h*100)/100)
+  }
+  return {origin,step,size,heights}
 }
 export async function projection(products,delivery,dest,settings={}){
   const id=delivery.descriptor.id
@@ -239,6 +246,9 @@ export async function projection(products,delivery,dest,settings={}){
   const textureMiB=Math.min(profiles[device].textureMiB,settings.textureMiB??Infinity)
   assert(Number.isFinite(textureMiB)&&textureMiB>0)
   const key=stamp([delivery.descriptor,limits,selected,options,textureMiB,bindings.hashes,fileHash(resolve(process.env.THRUM_COOK)),
+    fileHash(join(tools,'plant-contact.mjs')),fileHash(join(tools,'bank-grain.mjs')),fileHash(join(tools,'survey-camera.mjs')),
+    ...(bindings.embeds?[bindings.embeds]:[]),
+    ...(settings.uplands!==undefined?['uplands.mjs','mountain-chart.mjs'].map(k=>fileHash(join(tools,k))):[]),
     ...[...(settings.surround?['surround.mjs']:[]),...(settings.escarpment?['escarpment.mjs','jointing.mjs','bedrock.mjs','plate-plan.mjs','mesh-contact.mjs']:[]),...(settings.inSitu?['in-situ.mjs']:[]),'exhibit.mjs','projection-store.mjs','mineral.mjs','scatter.mjs','meadow.mjs','stone-hull.mjs','land.mjs','formation.mjs','mineral-footing.mjs','neighbours.mjs','zones.mjs','reach.mjs','math.mjs','../world/terrain.mjs','impostor.mjs','crown-tiles.mjs','woodline.mjs','cohorts.mjs','plates.mjs','walk.mjs','banks.mjs','balance.mjs','twig-batches.mjs','cane-contact.mjs','slope-batches.mjs','ecology.mjs','holdfast.mjs','mesh.mjs','substrate.mjs','inclination.mjs','lens.mjs','integration/root-clearance.mjs','rigid.mjs','surface-tier.mjs','scarp-tier.mjs','burial.mjs','hills.mjs','apron.mjs','drape.mjs','litter-support.mjs','clast.mjs','spatial-batches.mjs','shed.mjs','wind.mjs','throat.mjs','pigment.mjs','cuticle.mjs','current.mjs','wake.mjs','wood.mjs','buttress.mjs','materials.mjs','fracture.mjs','joint-face.mjs','portable.mjs','occlusion.mjs','contact-rim.mjs','aperture.mjs','aperture-mask.mjs','light-banks.mjs','grounding.mjs','emergence.mjs','foot.mjs','../../viewers/grove/ridges.js','read.mjs','thrum.mjs'].map(k=>fileHash(join(tools,k)))])
   const destination=join(dest,id+'-'+key)
   return publishProjection(destination,!!settings.final,fileHead,async dir=>{
@@ -340,15 +350,30 @@ export async function projection(products,delivery,dest,settings={}){
       triangles+=total
       stats.construction={draws:structures.length,triangles:total,lots:bindings.civil.lots}
     }
-    const horizon=name=>({...base(name,'gneiss',scene.canopy==='fir'?[.24,.301,.256,1]:[.318,.382,.378,1],.936),
+    if(bindings.embeds){
+      const {draws:props,triangles:total,meshCount,placements}=bindings.embeds
+      floor.push(...props)
+      triangles+=total
+      stats.embeds={draws:props.length,triangles:total,meshCount,placements}
+    }
+    const landscape=settings.uplands===undefined?null:await uplands({
+      world,kit:source.kit,outer,range:ridgeline,bounds,dir:now,normals:surfaceNormals,options:settings.uplands,
+      heights:source.data.h,tint:groundTint(!!settings.fineSoil)})
+    if(landscape){
+      stats.uplands=landscape.stats
+      source.uplands=landscape.blend
+      source.snowLight=landscape.light
+    }
+    const horizon=name=>landscape?{...base(name,'uplands',landscape.light.tint,.926),
+      normal:'gneiss-normal',relief:[2.78,.41]}:({...base(name,'gneiss',scene.canopy==='fir'?[.24,.301,.256,1]:[.318,.382,.378,1],.936),
       normal:'gneiss-normal',relief:[2.78,.53]})
     if(outer){
       stats.apron=outer.stats
       const publish=(name,...args)=>{
         triangles+=mesh(name,now,...args)
-        floor.push(settings.surround?horizon(name):{...base(name,'gneiss',scene.canopy==='fir'?[.14,.18,.17,1]:[.36,.41,.38,1],.932),normal:'gneiss-normal',relief:[2.78,.53]})
+        floor.push(landscape||settings.surround?horizon(name):{...base(name,'gneiss',scene.canopy==='fir'?[.14,.18,.17,1]:[.36,.41,.38,1],.932),normal:'gneiss-normal',relief:[2.78,.53]})
       }
-      const {positions:p,indices:i}=outer,uv=new Float32Array(outer.uv)
+      const {positions:p,indices:i}=outer,uv=landscape?.chart.apron??new Float32Array(outer.uv)
       if(settings.staticDetail?.surveyError&&settings.staticDetail.extraMiB!==0){
         const n=surfaceNormals(p,i)
         for(const [j,ids] of sectors(p,i,limits,12).entries())publish('far-survey-'+j,...gather(p,uv,n,ids).args)
@@ -360,10 +385,10 @@ export async function projection(products,delivery,dest,settings={}){
       floor.push(settings.surround?horizon(name):{...base(name,'gneiss',scene.canopy==='fir'?[.14,.18,.17,1]:[.36,.41,.38,1],.932),normal:'gneiss-normal',relief:[2.78,.53]})
     }
     const {pos,indices}=ridgeline
-    const distantUV=settings.surround?Float32Array.from({length:pos.length*2/3},(_,i)=>pos[3*Math.floor(i/2)+2*(i%2)]/3.8):null
+    const distantUV=landscape?.chart.ridges??(settings.surround?Float32Array.from({length:pos.length*2/3},(_,i)=>pos[3*Math.floor(i/2)+2*(i%2)]/3.8):null)
     const ridge=(name,...args)=>{
       triangles+=mesh(name,now,...args)
-      floor.push(settings.surround?horizon(name):scene.hinterland?base(name,'ivory',[.071,.081,.099,1],.937):
+      floor.push(landscape||settings.surround?horizon(name):scene.hinterland?base(name,'ivory',[.071,.081,.099,1],.937):
         base(name,'gneiss',[.38,.49,.58,1],.935))
     }
     if(settings.staticDetail?.ridgeError&&settings.staticDetail.extraMiB!==0){
@@ -440,7 +465,7 @@ export async function projection(products,delivery,dest,settings={}){
     const boundTextures=new Set(fine?['fine-soil']:['gravel-normal','duff-normal','gneiss-normal'])
     for(const d of [...floor,...draws]){
       if(crowns&&d.bank&&d.color==='vista'&&crowns.tables[canopyId(d.mesh)])continue
-      for(const id of [d.color,d.normal,d.mask])if(id)boundTextures.add(id)
+      for(const id of [d.color,d.normal,d.mask,d.orm,d.emissive])if(id)boundTextures.add(id)
     }
     if(crowns){
       for(const table of Object.values(crowns.tables)){
@@ -452,7 +477,7 @@ export async function projection(products,delivery,dest,settings={}){
     for(const name of readdirSync(now)){
       if(/\.(png|jpg)$/.test(name)&&!boundTextures.has(identify(name)))unlinkSync(join(now,name))
     }
-    const textures=await allocation(now,{textureMiB},settings.pixels)
+    const textures=await allocation(now,{textureMiB,cover:plannedCoverBytes(cover,settings.scatter)},settings.pixels)
     const surface=await groundTiles({source,dir:now,centres,relief,grid,bounds,pixels:textures.pixels,limits,packed:!!fine,stone:fine?.stone})
     triangles+=surface.triangles
     floor.push(...surface.draws)
@@ -474,9 +499,17 @@ export async function projection(products,delivery,dest,settings={}){
     const args={dir,expected,textureCount,meshCount}
     const publication=cook(args,resolve(process.env.THRUM_COOK),!!settings.final,join(dest,'..'))
     textures.payload=publication.profiles.ASTC4x4.payload
-    assert(textures.payload<=textures.limit,'Expanded study exceeds the receiving game texture budget')
+    textures.total=textures.payload+textures.cover
+    requireValue(textures.total<=textures.limit,'Expanded study exceeds the receiving game texture budget','BUDGET_TEXTURE',
+      'projection/textureMiB',textures.total,textures.limit,'Reduce texture sizes or narrow the projected area.',{unit:'bytes'})
     const config={crowns,fineSoil:!!fine,construction:scene.construction,extent:[1280,720],fps:30,settle:20,interval:12,
       temporal:'taau',sun:[(scene.sky.azimuth+360)%360,scene.sky.altitude],exposure:.17,shots,draws:[...floor,...draws],water}
+    if(bindings.embeds?.lights?.length){
+      config.lights=bindings.embeds.lights
+      stats.embeds.lights=config.lights.length
+    }
+    if(landscape)config.uplands={bands:landscape.bands}
+    if(!water)config.weatherGround=weatherGround(world.grid,seat)
     save(join(dir,'probe.json'),config)
     const receipts=Object.fromEntries(['probe.json','walk.json','floor.f32','plants.bin',...(stats.leafFall.leaves?['drifts.json']:[]),settings.final?'final-publication.json':'publication.json',...(water?['water.bin']:[]),...(settings.scatter?.needles?['needles.bin']:[]),...(groundCover?['habitat.json','habitat.rgba']:[]),...(gaps?['openings.linear.png']:[])].map(file=>[file,fileHash(join(dir,file))]))
     return {source:delivery.descriptor,openings:gaps?{encoding:gaps.encoding,...gaps.stats}:undefined,publication,settings:{far,bounds,limits,textureMiB},textures,fine,stones,stats,triangles,water,motion,tiles:surface.tiles,receipts}

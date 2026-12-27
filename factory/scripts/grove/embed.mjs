@@ -1,3 +1,4 @@
+import {layoutFor,hasLayout,treadWear} from './layout.mjs'
 import assert from 'node:assert/strict'
 import {forestFloor} from './forest-floor.mjs'
 import {mineral} from './formation.mjs'
@@ -71,6 +72,7 @@ export function embed(spec,world,kit,sites,coarse,core,context){
     }
   }
   let max=0,min=0,sum=0,center=0,samples=0
+  const layout=hasLayout(world)?layoutFor(world):null
   const weathering=clamp(spec.ground.weathering??0)
   const joints=!spec.ground.locked&&cleavage(world,spec.strata)
   const fracture=spec.ground.jointing&&!spec.ground.locked?weatheredBed(spec.seed,spec.ground.jointing):null
@@ -89,8 +91,14 @@ export function embed(spec,world,kit,sites,coarse,core,context){
       const grain=noise(x*4.38,z*4.47,1101)-.5
       const d=Math.abs(x-row.path-wander-meander+.15*fine)
       const ribs=weathering*(.23*crease+.086*grain-.15*fine)
-      const print=1-ramp(half*.29,half*1.49,d+ribs)
-      const verge=1-ramp(.42,1.64-weathering*.31,d+.64*ribs)
+      let print=1-ramp(half*.29,half*1.49,d+ribs)
+      let verge=1-ramp(.42,1.64-weathering*.31,d+.64*ribs)
+      const route=layout?.nearest(x,z,true)
+      if(route){
+        const tread=treadWear(route,macro,crease,fine,grain)
+        print=Math.max(print,tread.wear)
+        verge=Math.max(verge,tread.verge)
+      }
       const water=ramp(-.19,.18,y)
       const shore=(1-ramp(.29,1.21,y))
       const waves=noise(x*1.72+.44*crease,z*.54+macro,811)-.5
@@ -110,7 +118,7 @@ export function embed(spec,world,kit,sites,coarse,core,context){
         }
       }
       const substrate=mix(mix(terrain,silt,shore),path,verge)+cut
-      const weight=spec.ground.locked?0:fade*(.41+.59*water)*(.38+.62*ramp(-.015,.145,Math.abs(y)))
+      const weight=spec.ground.locked?0:fade*(1-(layout?.cover(x,z,1/k).level??0))*(.41+.59*water)*(.38+.62*ramp(-.015,.145,Math.abs(y)))
       rockBed[o]=original+(substrate+bankShape*(1-.89*print))*weight
       // Thin the younger mantle on the exposed core of an outcrop.
       const surface=clamp(bankShape+humus[o]*(1-.86*drift[o]),-.092,.36)
@@ -120,7 +128,7 @@ export function embed(spec,world,kit,sites,coarse,core,context){
       if(x>=left&&z>=top&&(x<right||x===ax+width)&&(z<bottom||z===az+length)){
         samples++
         max=Math.max(max,offset);min=Math.min(min,offset);sum+=Math.abs(offset)
-        if(Math.abs(x-row.path)<.35)center=Math.max(center,Math.abs(offset))
+        if(Math.abs(x-row.path)<.35||route&&route.edge+route.path.width/2<.35)center=Math.max(center,Math.abs(offset))
       }
       const decay=context?.at(x,z,3)??0,wet=context?.at(x,z,0)??.5
       // The material at distance inherits the same colonies as the live
@@ -156,7 +164,7 @@ export function embed(spec,world,kit,sites,coarse,core,context){
       const x=p.x+d*Math.cos(a),z=p.z+d*Math.sin(a)
       if(x<=ax||x>=ax+width||z<=az||z>=az+length||x<x0||x>x1||z<z0||z>z1)continue
       const row=section(world,z)
-      if(Math.abs(x-row.path)<.66||ground(x,z)-row.stage<-.11)continue
+      if(Math.abs(x-row.path)<.66||layout&&(!layout.cover(x,z).floor||layout.nearest(x,z,true)?.edge<0)||ground(x,z)-row.stage<-.11)continue
       const kind=wood&&forest&&f()<.52?'litter':wood&&f()<.43?'tuft':'rock'
       const ids=kind==='rock'&&gravel?.length?gravel:
         kind==='litter'&&spec.understory.maple&&!p.asset.startsWith('maple-')?evergreen:spec.understory[kind]

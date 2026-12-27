@@ -1,3 +1,12 @@
+import {pathProfiles,waterProfiles} from './path-profile.mjs'
+import {hasLayout,layoutFor} from './layout.mjs'
+import {bearing,wallBodies,foundationDistance} from './foundation.mjs'
+import {measurePads} from './support.mjs'
+import {verifyLine} from './line-seat.mjs'
+import {checkWalkway,checkPiles} from './walkway-check.mjs'
+import {lineConflict} from './line-clearance.mjs'
+import {distanceTo} from '../world/habitat.mjs'
+import {rigidProp} from './prop-fit.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -99,6 +108,10 @@ export function census(source,{full=true}={}){
   const cells=Array.from({length:cols*rows},(_,i)=>({cell:[i%cols,Math.floor(i/cols)],instances:0,shapes:0,bytes:0,examples:[]}))
   const keys=new BigUint64Array(siteReport.instances)
   const counts={},populations={},solids=[]
+  const design=hasLayout(world)?layoutFor(world):null
+  const groups=new Map(design?.sites.filter(f=>f.kind==='boulders').map(f=>[f.id,{...f,placed:0,talus:0}]))
+  const foundations=new Map(design?.embeds.map(f=>[f.id,{f,collar:{},skirt:{blocks:0,fragments:0}}]))
+  const abutments=new Map(design?.lines.filter(f=>f.wall).map(f=>[f.id,{f,collar:{}}]))
   let next=0,shapes=0,samples=0,maxError=0
   const cell=(x,z)=>cells[Math.floor((z-az)/edge)*cols+Math.floor((x-ax)/edge)]
   const {check,probes,fits}=supportCheck(source)
@@ -109,6 +122,31 @@ export function census(source,{full=true}={}){
     if(c.examples.length<3)c.examples.push({name,id})
     counts[kind]=(counts[kind]||0)+1
     populations[name]=(populations[name]||0)+1
+    if(id.startsWith('abutment/')){
+      const [,owner,index]=id.split('/'),group=abutments.get(owner)
+      const body=group?.f.bodies[index],d=body&&distanceTo(body,x,z)
+      assert(d>0&&d<=2.001,'Misplaced wall cover '+id)
+      group.collar[kind]=(group.collar[kind]??0)+1
+    }
+    if(foundations.size&&id.startsWith('collar/')){
+      const {f,collar}=foundations.get(id.split('/')[1])
+      const d=foundationDistance(f,x,z)
+      assert(d>0&&d<=1.05,'Misplaced foundation cover '+id)
+      collar[kind]=(collar[kind]??0)+1
+    }
+    if(id.startsWith('scree/foundation/')){
+      const {f,skirt}=foundations.get(id.split('/')[2])??{}
+      assert(f&&f.talus!==0&&kind==='rock'&&foundationDistance(f,x,z)>0,'Misplaced bank stone '+id)
+      if(id.includes('/toe/'))skirt.fragments++
+      else skirt.blocks++
+    }
+    if(groups.size&&id.startsWith('scree/boulders/')){
+      const [,,key,,part]=id.split('/')
+      const f=groups.get(key)
+      assert(f&&kind==='rock'&&Math.hypot(x-f.center[0],z-f.center[1])<=f.radius,'Misplaced boulder '+id)
+      if(part==null)f.placed++
+      else f.talus++
+    }
     keys[next++]=bits
     if(full&&BigInt(instanceKey(id))!==bits)throw Error('Incorrect placement ID '+id)
   }
@@ -134,6 +172,10 @@ export function census(source,{full=true}={}){
       const [x,z]=s.root??[s.x,s.z]
       assert(s.radius>0&&Number.isFinite(s.radius)&&s.id&&[s.x,s.z,s.endX??s.x,s.endZ??s.z,x,z].every(Number.isFinite)
         &&x>=ax&&z>=az&&x<ax+width&&z<az+length&&cellKey(...cellAt(layout,x,z))===key,'Collision '+s.id)
+      if(design){
+        const hit=design.blocker(s)
+        assert(!hit,'Solid '+s.id+' blocks layout '+hit)
+      }
       solids.push(s)
       cell(x,z).shapes++;shapes++
     }
@@ -159,30 +201,110 @@ export function census(source,{full=true}={}){
   keys.sort()
   for(let i=1;i<keys.length;i++)assert(keys[i]!==keys[i-1],'Duplicate instance key '+keys[i])
   const peak=Object.fromEntries(['instances','shapes','bytes'].map(k=>[k,highest(cells,k)]))
-  return {stand:standReview(source,solids),edge,cells:cells.length,peak,shapes,count:next,counts,populations,fits,samples,maxError,verifiedAllKeys:full}
+  const boulders=[]
+  for(const {id,count,placed,talus} of groups.values()){
+    assert.equal(placed,count,'Lost boulders from '+id)
+    boulders.push({id,placed,talus})
+  }
+  const rails=new Map(solids.filter(s=>s.asset==='rail'||s.asset==='post'||s.asset==='panel').map(p=>[p.id,p]))
+  for(const f of design?.walkways??[])for(const edge of f.guards?.bodies??[]){
+    assert.deepEqual(rails.get(edge.id),edge,'Missing walkway guard '+edge.id)
+    rails.delete(edge.id)
+  }
+  for(const line of design?.lines??[])for(const body of line.bodies){
+    assert.deepEqual(rails.get(body.id),body,'Missing or changed line collision '+body.id)
+    assert(!lineConflict(world,design,body),'Line blocks a route '+body.id)
+    rails.delete(body.id)
+  }
+  assert.equal(rails.size,0,'Unexpected line collision')
+  const embeds=[]
+  if(foundations.size){
+    const walls=new Map(solids.filter(s=>s.asset==='wall').map(s=>[s.id,s]))
+    for(const [id,{f,collar,skirt}] of foundations){
+      for(const wall of wallBodies(f)){
+        assert.deepEqual(walls.get(wall.id),wall,'Missing or changed wall '+wall.id)
+        walls.delete(wall.id)
+      }
+      const level=source.ground(...f.center)
+      const support=bearing(f,source.ground,level,world.grid,1/scene.ground.step)
+      embeds.push({id,level,collar,skirt,checks:support.checks.length,maxError:support.maxError,
+        ...(support.terraces?{terraces:support.terraces}:{})})
+    }
+    assert.equal(walls.size,0,'Unexpected walls in the delivered collision pages')
+  }
+  return {stand:standReview(source,solids),edge,cells:cells.length,peak,shapes,count:next,counts,populations,fits,samples,maxError,verifiedAllKeys:full,
+    ...(embeds.length?{embeds}:{}),
+    ...(abutments.size?{wallCover:Object.fromEntries([...abutments].map(([key,v])=>[key,v.collar]))}:{}),
+    ...(boulders.length?{boulders}:{})}
 }
 export function preflight(out,id,{full=true,format='blocks'}={}){
   const s=read(out,id,[0,0,0,0]),area=verify(s.area),{scene,descriptor,siteReport,kitReport}=s
   assert.equal(area.key,descriptor.area)
   assert.equal(siteReport.heights,area.files['heights.f32'])
   const settings=json(join(s.site,'inputs.json'))
+  const grading=settings.spec.grading
+  if(grading)assert.equal(grading.result,siteReport.heights,'The graded elevations differ from the design')
+  const original=grading?.source??siteReport.heights
   if(settings.spec.course){
     assert(settings.spec.construction&&scene.construction===settings.spec.construction,'Missing engineered surface')
     assert.equal(settings.spec.graded,siteReport.heights,'The graded elevations differ from the design')
-  }else if(settings.spec.surface)assert.equal(settings.spec.surface.sha256,siteReport.heights)
+  }else if(settings.spec.surface)assert.equal(settings.spec.surface.sha256,original)
   else {
     const {shallows,strata,geology}=settings.spec
     if(shallows){
       assert.deepEqual(scene.shallows,shallows,'The bed recipe differs from the delivered shallows')
-      assert.equal(shallows.result,siteReport.heights,'The riverbed differs from the declared shoal result')
+      assert.equal(shallows.result,original,'The riverbed differs from the declared shoal result')
     }
-    if(strata)assert.equal(geology.result,shallows?.source??siteReport.heights,'The relief differs from the declared erosion result')
+    if(strata)assert.equal(geology.result,shallows?.source??original,'The relief differs from the declared erosion result')
   }
   const choices=verifyChoices(s,settings.spec.decisions)
   const metrics=census(s,{full})
   const textures=Object.entries(s.maps.textures).map(([name,map])=>({name,...map}))
   const works=assemblyFor(s)
   let structureBytes=0,structureTriangles=0
+  const {lines,walkways}=hasLayout(scene.world)?layoutFor(scene.world):{lines:[],walkways:[]}
+  if(metrics.embeds||lines.length||walkways.length){
+    assert(scene.embeds&&scene.embeds===settings.embeds,'Missing structure inputs')
+    const {assets,images,placements}=json(join(s.site,'embeds.json'))
+    const buildings=placements.filter(p=>!p.line&&p.kind!=='walkway')
+    assert.equal(buildings.length,metrics.embeds?.length??0)
+    assert(placements.every(p=>assets[p.asset]),'Unregistered game mesh')
+    const shapes=new Map(placements.map(p=>[scene.game?.engine==='thrum'?rigidProp(p).key:p.asset,assets[p.asset]]))
+    for(const {file,sha256,meshBytes,triangles} of shapes.values()){
+      assert.equal(siteReport.files[file],sha256,'Changed game mesh '+file)
+      structureBytes+=meshBytes
+      structureTriangles+=triangles
+    }
+    for(const [i,p] of buildings.entries()){
+      const entry=metrics.embeds[i]
+      assert.equal(p.id,entry.id)
+      assert.equal(p.level,entry.level)
+      assert.deepEqual(p.support.terraces,entry.terraces,'Changed terrace support on '+p.id)
+      assert(p.support.maxError<=.001&&p.contact.feet>0&&assets[p.asset],'Invalid support on '+p.id)
+      entry.maxError=Math.max(entry.maxError,p.support.maxError)
+      Object.assign(entry,p.contact)
+    }
+    if(lines.length)metrics.lines=lines.map(f=>verifyLine(f,placements.filter(p=>p.line===f.id),
+      s.ground,scene.world.grid,1/scene.ground.step))
+    if(walkways.length)metrics.walkways=walkways.map(f=>{
+      const p=placements.find(q=>q.kind==='walkway'&&q.id===f.id)
+      assert(p&&p.support.maxError<=.001,f.id+' is missing or has an uneven walking surface')
+      assert.deepEqual(p.runs,f.runs,'Changed walkway profile '+f.id)
+      const [x,z]=f.points[0],pivot=assets[p.asset].pivot
+      assert(p.piles.length>=4&&p.piles.length%2===0,f.id+' needs pairs of supports')
+      for(const [i,v] of [x,0,z].entries()){
+        assert(Math.abs(p.matrix[3][i]-v)<1e-6&&Math.abs(p.at[i]-pivot[i]-v)<1e-6,
+          f.id+' walkway moved away from its supports')
+      }
+      const resolution=1/scene.ground.step
+      const support={...checkWalkway(f,scene.world,s.ground,scene.game?.player,resolution),
+        ...checkPiles(f.id,p.piles,scene.world.grid,s.ground,resolution),maxError:p.support.maxError}
+      assert.deepEqual(p.support,support,'Changed support on '+f.id)
+      return support
+    })
+    assert.equal(placements.length,buildings.length+walkways.length+(metrics.lines??[]).reduce((n,f)=>n+f.posts+f.rails+(f.panels??0),0))
+    for(const [name,map] of Object.entries(images))textures.push({name,...map})
+  }
   for(const model of works?.models??[])for(const surface of model.parts()){
     // The Godot adapter widens indices and stores four extra bytes per vertex.
     structureBytes+=surface.count*40+surface.i.length*4
@@ -199,8 +321,25 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     ...metrics,surface,stitching:stitching(),pages:Object.keys(scene.layout.index).length,
     packedBytes:siteReport.packedBytes,roamMetres:scene.roam?.metres,checkedCanopy:scene.roam?.checkedCanopy,
     description:'Compressed profile and cold upload frames are estimates. The payload excludes runtime overhead and local root attachments.'}
+  if(grading)result.earthwork=grading.earthwork
+  if(settings.spec.geology?.incision)result.incision=settings.spec.geology.incision
+  if(scene.world.features?.length){
+    const pads=measurePads(layoutFor(scene.world).footprints,scene.world.grid,
+      (x,z)=>sample(s.data,scene.world,x,z),s.ground,settings.spec.ground.resolution)
+    if(pads.length)result.pads=pads
+  }
+  if(scene.world.features?.length&&layoutFor(scene.world).water.length){
+    result.waterProfiles=waterProfiles(scene.world,s.data,{height:s.ground,resolution:settings.spec.ground.resolution})
+  }
+  if(scene.world.paths?.length){
+    result.paths=pathProfiles(scene.world,s.data,scene.game?.player,{
+      includeTrail:false,height:s.ground,resolution:settings.spec.ground.resolution
+    }).map(p=>p.summary)
+  }
   if(scene.game?.delivery)result.budget=budget(result,scene.game.delivery,format)
-  result.ok=(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
+  result.ok=!result.paths?.some(p=>p.issues.length)&&!result.waterProfiles?.some(p=>!p.wet)
+    &&!result.pads?.some(p=>p.maxError>.001)
+    &&(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
     &&!metrics.stand?.collisions&&!metrics.stand?.overLimit
   return result
 }

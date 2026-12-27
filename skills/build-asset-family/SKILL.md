@@ -11,6 +11,14 @@ Choose the approach. Use judgment for art direction and scripts for repetition. 
 
 Thrum comes first. Keep sources portable. Show how the family looks and performs from the player's perspective.
 
+Check `doctor` and `list` for existing game extensions. For reusable ground art, [pin a named material](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) in `world/materials`. Inspect the layer on two slopes and confirm that a paint edit preserves placements.
+
+Use [`craft`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) to prepare a square four-organ study, inspect a tile under opposing lights or test a prop before embedding it. Check the exported levels and support, then keep the selected sheets alongside a representative player view. Private iteration needs no release record. Never infer a licence from a filename or an image generator.
+
+For [stone and timber](../../factory/scripts/grove/README.md#take-a-rock-or-fallen-log), take the shared collection with `stamp rock` or one form with `stamp windthrow 5`. Keep the licence. Use `craft family` to examine the packed outputs and their change of detail.
+
+For [stock trail props](../../factory/scripts/grove/README.md#take-a-trail-prop), use `prop <id>` for a standalone product. Review its six panels, inspect all three levels and [both silhouette changes](../../factory/scripts/grove/README.md#compare-prop-levels) and check the licence. Use `--as name` only to add a game-owned copy.
+
 ## AAA botanical craft standards
 
 Match or beat the repository's gold-standard assets (`salal`, `maple`, `flower`, `fir`) before scaling any new family into a world:

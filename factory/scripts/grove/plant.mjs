@@ -1,7 +1,12 @@
+import {trailEdge,layoutFor,hasLayout,featureDistance} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
+import {collar,wallCollar} from './collar.mjs'
 import {random,noise,rounded,seed,ramp,mix,TAU,clamp} from './math.mjs'
 import {strandline} from './strandline.mjs'
 import {planPlates} from './plate-plan.mjs'
 import {formation,mineral} from './formation.mjs'
+import {outcrop} from './outcrop.mjs'
+import {bankTalus} from './bank-talus.mjs'
 import {seedbed} from './land.mjs'
 import {clastPacking} from './stone-hull.mjs'
 import {armour,exposedSize} from './shoal.mjs'
@@ -48,7 +53,13 @@ export function grow(spec,world,data,kit,logs,works){
   const {grid:{origin:[x0,z0],width,length,step}}=world
   const ground=(x,z)=>sample(data,world,x,z)
   const forms=Object.fromEntries(Object.entries(kit.registry).filter(([,e])=>e.canopy))
+  const layout=hasLayout(world)?layoutFor(world):null
   const art=artDirection(spec.zones)
+  if(layout?.sites.some(f=>f.kind==='meadow')){
+    const density=art.density
+    art.density=(kind,x,z)=>density(kind,x,z)*(1+layout.cover(x,z).meadow*
+      (kind==='tuft'||kind==='flower'?.55:kind==='salal'||kind==='willow'?-.85:0))
+  }
   const storm=disturbance(treeSeed,forest.disturbance)
   const sites=[],solids=[]
   const map=[x0,z0,x0+width,z0+length]
@@ -58,7 +69,7 @@ export function grow(spec,world,data,kit,logs,works){
   const grid=new Map(),crowns=new Map()
   const bank=(x,z)=>{
     const y=ground(x,z),row=section(world,z)
-    const clearance=Math.abs(x-row.path)-world.trail.width*.5
+    const clearance=trailEdge(world,row,x,z,true)
     const dy=y-row.stage
     const dx=(ground(x+.5,z)-ground(x-.5,z)),dz=(ground(x,z+.5)-ground(x,z-.5))
     const slope=Math.hypot(dx,dz)
@@ -75,7 +86,8 @@ export function grow(spec,world,data,kit,logs,works){
     return false
   }
   // An optional art exclusion has no dependency on observers or routes.
-  const hero=(x,z,r)=>works?.blocked(x,z,r)||(spec.reserved||[]).some(([a,b,radius])=>Math.hypot(x-a,z-b)<r+radius)
+  const hero=(x,z,r)=>works?.blocked(x,z,r)||layout?.reserved(x,z,r)||
+    (spec.reserved||[]).some(([a,b,radius])=>Math.hypot(x-a,z-b)<r+radius)
   function obstacle(p){
     solids.push(p)
     const {x,z,endX=x,endZ=z,radius}=p
@@ -103,7 +115,7 @@ export function grow(spec,world,data,kit,logs,works){
   // A nominal crown radius describes growth. Use the actual swept
   // silhouettes and a small sway allowance at rigid walls and ceilings.
   const extent=new Map()
-  if(works)for(const [id,e] of Object.entries(kit.registry)){
+  if(works||layout?.embeds.length||layout?.lines.length||layout?.walkways.length)for(const [id,e] of Object.entries(kit.registry)){
     let span=0
     for(const {bounds:[a,b]} of e.levels){
       const x=Math.max(Math.abs(a[0]),Math.abs(b[0])),z=Math.max(Math.abs(a[2]),Math.abs(b[2]))
@@ -119,6 +131,33 @@ export function grow(spec,world,data,kit,logs,works){
     assert(kit.registry[asset],asset)
     if(!owned(q.x,q.z,owner)||!owned(q.x,q.z,map))return
     const info=kit.registry[asset]
+    if(layout){
+      const tree=info.canopy||asset.startsWith('maple-')||SPECIES[asset.split('-')[0]]?.layer==='tree'
+      const radius=tree?info.radius*s*1.16:asset.startsWith('rock')?s*.72:asset.startsWith('column')?s*.89:asset.startsWith('stump')?s*.4:0
+      const authored=held.has(id)||spec.anchors?.some(a=>id===a[0])
+      const route=layout.nearest(q.x,q.z,true)
+      // Only fine grit, leaf litter and short fringe growth can overlap
+      // the worn margin. Keep an uninterrupted strip through a junction.
+      const reach=options.swept&&(s<.06||asset.startsWith('litter-'))?.43:asset.startsWith('tuft-')?.14:0
+      const cover=layout.cover(q.x,q.z)
+      // Keep the full foliage silhouette clear of walls and aprons, even
+      // for small species which have no player collision volume.
+      const spread=(extent.get(asset)??0)*Math.max(s,sz)
+      const conflict=layout.embeds.find(f=>featureDistance(f,q.x,q.z)<=spread)?.id??
+        layout.lineHit?.({x:q.x,z:q.z,radius:spread})
+      if(conflict){
+        assert(!authored,conflict+' conflicts with authored placement '+id+' at ['+q.x+', '+q.z+
+          ']. Leave '+Math.ceil(spread*100)/100+' m for the full silhouette.')
+        return
+      }
+      if(route&&route.edge<radius-Math.min(reach,route.path.width/2-.35)||!cover.floor||
+        radius>0&&layout.reserved(q.x,q.z,radius)){
+        assert(!authored,'Layout conflicts with authored placement '+id)
+        return
+      }
+      const weight=tree?cover.canopy:cover.floor
+      if(!authored&&!options.collar&&weight<1&&random(spec.seed,'feature',id)()>=weight)return
+    }
     if(works&&works.blocked(q.x,q.z,Math.max(.15,info.canopy?info.reach*s:Math.max(s,sz)),.15+extent.get(asset)*Math.max(s,sz))){
       assert(!held.has(id)&&!spec.anchors?.some(a=>id===a[0]),'Authored plant conflicts with construction '+id)
       return
@@ -157,6 +196,10 @@ export function grow(spec,world,data,kit,logs,works){
       const samples=Math.ceil(Math.hypot(x-endX,z-endZ))+1
       for(let j=0;j<=samples;j++)assert(!works.blocked(mix(x,endX,j/samples),mix(z,endZ,j/samples),radius+.5),'Construction conflicts with '+id)
     }
+    if(layout){
+      const hit=layout.blocker({x,z,endX,endZ,radius})
+      assert(!hit,'Layout '+hit+' conflicts with log '+id)
+    }
     obstacle({id,x,z,endX,endZ,radius,asset:'fall'})
   }
   function anchors(stone,land){
@@ -175,6 +218,9 @@ export function grow(spec,world,data,kit,logs,works){
       assert(plant(id,asset,x,z,s,yaw,{range:info.canopy?Math.sqrt(s):1}),'Anchor outside map '+id)
     }
   }
+  for(const f of layout?.embeds??[])for(const wall of wallBodies(f))obstacle(wall)
+  for(const f of layout?.lines??[])for(const body of f.bodies)obstacle(body)
+  for(const f of layout?.walkways??[])for(const edge of f.guards?.bodies??[])obstacle(edge)
   anchors(true)
   const bed=spec.ground
   const jointing=bed?.jointing?exposure(spec.seed,bed.jointing):null
@@ -533,6 +579,26 @@ export function grow(spec,world,data,kit,logs,works){
       plant(id,kind+'-'+choice,x,z,size,yaw,{y:y+offset,tone,sy:sy*size,sz:sz*size,range,tilt})
     })
   }
+  // Deliberate stones have priority over procedural scree and columns.
+  // Respect held trunks before they enter the competition field.
+  if(layout?.sites.some(f=>f.kind==='boulders'||f.kind==='embed'&&f.talus!==0)){
+    const saved=[]
+    function protect(asset,x,z,scale){
+      const e=kit.registry[asset]
+      assert(e,'Missing held asset '+asset)
+      saved.push({x,z,r:(e.radius??.55)*scale*(e.canopy?1.16:1)+.09})
+    }
+    for(const p of spec.decisions??[])if(p.action==='keep')protect(p.asset,p.x,p.z,p.scale[0])
+    for(const [,asset,x,z,s] of spec.anchors??[])protect(asset,x,z,s)
+    const free=(x,z,r)=>x-r>x0&&x+r<x0+width&&z-r>z0&&z+r<z0+length&&
+      !hero(x,z,r)&&nearest(x,z)>r&&art.density('rock',x,z)>0&&
+      !saved.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r)
+    for(const f of layout.sites)if(f.kind==='boulders')
+      outcrop(f,{seed:spec.seed,registry:kit.registry,variants:understory.rock,bank,free,place:plant})
+    if(floor.density.rock)for(const f of layout.embeds)
+      bankTalus(f,{seed:spec.seed,registry:kit.registry,variants:understory.rock,bank,free,place:plant,
+        density:(x,z)=>art.density('rock',x,z)*Math.min(1,floor.density.rock)})
+  }
   // The rock predates this forest. Establish columnar bedrock, then
   // talus and alluvial deposits, before a seed can claim a location.
   sow('column',map)
@@ -634,7 +700,7 @@ export function grow(spec,world,data,kit,logs,works){
     if(maple){savedMaples.push(q);sites.pop()}
   }
   const recruitment=cohorts(treeSeed,forest.spacing,forest.cohorts)
-  candidates([[x0+2,z0+2,x0+width-2,z0+length-2]],forest.spacing,treeSeed,canopy,({id,x,z,r,rank})=>{
+  if(canopy)candidates([[x0+2,z0+2,x0+width-2,z0+length-2]],forest.spacing,treeSeed,canopy,({id,x,z,r,rank})=>{
     if(held.has(id))return
     const {dy,slope,clearance}=bank(x,z)
     if(dy<.49||slope>1.91||clearance<.96||hero(x,z,2))return
@@ -794,12 +860,42 @@ export function grow(spec,world,data,kit,logs,works){
   // Stable transverse rows and overlapping source halos conserve clusters
   // when an edge changes page or the build order is reversed.
   function drift(bounds){
-    if(!(bed?.sweep>0))return
     const [l,t,right,b]=bounds
     const step=.37,half=world.trail.width/2
     const sideCount=Math.ceil((half+1.24)/step)
     const leaves=residue
-    for(let i=Math.floor((t-.8)/step);i*step<b+.8;i++){
+    function pocket(key,r,x,z,margin,strength,bearing){
+      const patch=ramp(.27,.73,field(spec.seed+477,1.46,x,z)+.19*noise(x*5,z*5,711)-.093)
+      const fringe=1-ramp(.021,.89,Math.abs(margin+.175+.34*(patch-.5)))
+      if(r()>=strength*(.083+fringe*.51)*(.27+1.02*patch))return
+      const count=Math.floor(r(2,7+5*fringe))
+      const scatter=r(-1.6,-1.03)+bearing
+      const bankSide=margin>-.57+.19*(bed.weathering??0)*(patch-.6)
+      const source=leaves?.length&&r()<.49+.24*fringe
+      for(let k=0;k<count;k++){
+        const id=key+'/'+k,f=random(spec.seed,id)
+        const axis=scatter+f(-.92,.92)+(k%2?Math.PI:0)
+        const distance=k?f(.04,.64)*f(.27,1):0
+        const a=x+Math.cos(axis)*distance,c=z+Math.sin(axis)*distance
+        if(!owned(a,c,bounds)||!owned(a,c,map))continue
+        const h=bank(a,c)
+        if(h.slope>.74||h.dy<.037||nearest(a,c)<.061)continue
+        const litter=source&&f()<.79
+        const kind=litter?'litter':'rock',ids=litter?leaves:gravel
+        if(!ids.length||!floor.density[kind]||f()>art.density(kind,a,c))continue
+        let idx=ids[Math.floor(f()*ids.length)]
+        if(litter&&ids.includes(5)&&f()<.53)idx=5
+        const large=k===0&&bankSide
+        const size=1+(bed.weathering??0)*(bankSide?.28:.34)
+        const s=litter?f(.47,1.28)*(bankSide?1:.66)*size:f(.014,.047)*(large?2.36:1.04)*size
+        const sy=litter?s:s*f(.61,.97)
+        const y=h.y+(litter?(idx===5?.0008:-.001):s*f(-.146,-.01))
+        const range=litter?.9:clamp(.05+s*1.78,.112,.44)
+        plant(id,kind+'-'+idx,a,c,s,axis+f(-.63,.67),{y,sy,sz:s*f(.86,1.19),tone:f(.61,1.24),range,
+          swept:true,tilt:[-h.dz,h.dx]})
+      }
+    }
+    if(bed?.sweep>0)for(let i=Math.floor((t-.8)/step);i*step<b+.8;i++){
       const centre=section(world,i*step).path
       if(centre<l-half-3||centre>right+half+3)continue
       for(let j=-sideCount;j<sideCount;j++){
@@ -807,40 +903,29 @@ export function grow(spec,world,data,kit,logs,works){
         const r=random(spec.seed,key),z=(i+r())*step
         const x=section(world,z).path+(j+r())*step
         const margin=Math.abs(x-section(world,z).path)-half
-        const patch=ramp(.27,.73,field(spec.seed+477,1.46,x,z)+.19*noise(x*5,z*5,711)-.093)
-        const fringe=1-ramp(.021,.89,Math.abs(margin+.175+.34*(patch-.5)))
-        if(r()>=bed.sweep*(.083+fringe*.51)*(.27+1.02*patch))continue
-        const count=Math.floor(r(2,7+5*fringe))
-        const scatter=r(-1.6,-1.03)
-        const bankSide=margin>-.57+.19*(bed.weathering??0)*(patch-.6)
-        const source=leaves?.length&&r()<.49+.24*fringe
-        for(let k=0;k<count;k++){
-          const id=key+'/'+k,f=random(spec.seed,id)
-          const axis=scatter+f(-.92,.92)+(k%2?Math.PI:0)
-          const distance=k?f(.04,.64)*f(.27,1):0
-          const a=x+Math.cos(axis)*distance,c=z+Math.sin(axis)*distance
-          if(!owned(a,c,bounds)||!owned(a,c,map))continue
-          const h=bank(a,c)
-          if(h.slope>.74||h.dy<.037||nearest(a,c)<.061)continue
-          const litter=source&&f()<.79
-          const kind=litter?'litter':'rock',ids=litter?leaves:gravel
-          if(!ids.length||!floor.density[kind]||f()>art.density(kind,a,c))continue
-          let idx=ids[Math.floor(f()*ids.length)]
-          if(litter&&ids.includes(5)&&f()<.53)idx=5
-          const large=k===0&&bankSide
-          const size=1+(bed.weathering??0)*(bankSide?.28:.34)
-          const s=litter?f(.47,1.28)*(bankSide?1:.66)*size:f(.014,.047)*(large?2.36:1.04)*size
-          const sy=litter?s:s*f(.61,.97)
-          const y=h.y+(litter?(idx===5?.0008:-.001):s*f(-.146,-.01))
-          const range=litter?.9:clamp(.05+s*1.78,.112,.44)
-          plant(id,kind+'-'+idx,a,c,s,axis+f(-.63,.67),{y,sy,sz:s*f(.86,1.19),tone:f(.61,1.24),range,
-            tilt:[-h.dz,h.dx]})
-        }
+        pocket(key,r,x,z,margin,bed.sweep,0)
       }
     }
+    const strength=bed?.sweep??.74
+    if(!layout?.routes.length||!(strength>0)||!gravel.length&&!leaves?.length)return
+    const windows=layout.windows([l-.8,t-.8,right+.8,b+.8])
+    candidates(windows,step,spec.seed,'verge',({id,r,x,z})=>{
+      const hit=layout.nearest(x,z,true)
+      if(!hit||hit.edge<-.69||hit.edge>1.24)return
+      if(world.trail.enabled!==false&&Math.abs(x-section(world,z).path)-half<hit.edge)return
+      const {dx,dz}=hit.segment
+      const sign=dx<0||dx===0&&dz<0?-1:1
+      pocket(id,r,x,z,hit.edge,strength,Math.atan2(sign*dx,sign*-dz))
+    })
   }
+  const walls=layout?.lines.filter(f=>f.wall)??[]
+  const dressing={seed:floorSeed,stock:{...understory,rock:gravel,litter:residue},bank,put:plant,
+    density:(kind,x,z)=>art.density(kind,x,z)*Math.min(1,floor.density[kind]??0),
+    margin:asset=>extent.get(asset),soil:context.land.at}
   const detail=bounds=>{
     output=[];owner=bounds;crowns.clear()
+    for(const f of layout?.embeds??[])collar(f,bounds,dressing)
+    for(const f of walls)wallCollar(f,bounds,dressing)
     drift(bounds)
     if(bed?.wrack!=null&&floor.density.litter&&world.river.enabled!==false){
       strandline({
@@ -855,5 +940,5 @@ export function grow(spec,world,data,kit,logs,works){
     for(const kind of ['rock','willow','salal','fern','flower','glass','tuft','litter','sorrel',...extraFloor])sow(kind,bounds)
     return output
   }
-  return {sites,solids,detail,context,works}
+  return {sites,solids,detail,context,works,terrain:data}
 }

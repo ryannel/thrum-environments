@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-8 of 10 modules done · 1 in progress · 1 to come
+9 of 10 modules done · 0 in progress · 1 to come
 
 ### Needs you now
 
@@ -18,10 +18,11 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 ### Now and next
 
-- Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft (BLEEDINGHEART WP1): Ready for Review · [plan](BLEEDINGHEART/PLAN.md)
+- Prove full 21-species River Bend and Cinder Reach on Thrum Metal (PNW-INTEGRATION WP1): Not Started · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
 
+- Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft (BLEEDINGHEART WP1), 27 Dec · [review](../../.orchestrate/evidence/BLEEDINGHEART/WP1-review.md)
 - Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft (HEMLOCK WP1), 27 Dec · [review](../../.orchestrate/evidence/HEMLOCK/WP1-review.md)
 - Upgrade Red alder (Alnus rubra) to AAA botanical craft (ALDER WP1), 27 Dec · [review](../../.orchestrate/evidence/ALDER/WP1-review.md)
 - Upgrade Western redcedar (Thuja plicata) to AAA botanical craft (CEDAR WP1), 27 Dec · [review](../../.orchestrate/evidence/CEDAR/WP1-review.md)
@@ -41,7 +42,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 4 | ALDER | Red alder tree reads as pale lenticel-barked multi-order branching with photographic serrated leaves and woody catkins/cones | SPECIES-PIPELINE | Done 27 Dec |
 | 5 | CEDAR | Western redcedar reads as fluted cinnamon-barked trunks with collared drooping boughs and lush braided photographic scale foliage | SPECIES-PIPELINE | Done 27 Dec |
 | 6 | HEMLOCK | Western hemlock reads as scaly dark-barked trunks with a nodding leader and feathery flat-ranked needle sprays | SPECIES-PIPELINE | Done 27 Dec |
-| 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | WP1 of 1 · Ready for Review |
+| 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Done 27 Dec |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Done 26 Dec |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Done 26 Dec |
-| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Waiting: On Dependency, BLEEDINGHEART:WP1 |
+| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | WP1 of 1 · Not Started |

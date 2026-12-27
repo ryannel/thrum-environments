@@ -14,6 +14,8 @@ When several worlds share terrain, [add a layout to just one world](../factory/s
 
 For a game-owned species, follow [Grow a game-local species](../factory/scripts/grove/README.md#grow-a-game-local-species). [The loader](../factory/scripts/grove/game-species.mjs) imports only requested modules into a registry scoped to the current asynchronous build. Run `node factory/scripts/grove/verify-species.mjs <id> --game <game-root> --out <review-dir>` for a local model. Keep the source in the game. A template can share stock art and geometry. Game-owned images need their own provenance before any public release.
 
+[Understory contact shading](../factory/scripts/grove/plant-contact.mjs) uses the exported LOD 0 triangles and alpha masks. It samples 24 sky directions once per form and bakes the result into existing Thrum and portable ground textures. Keep buried roots below local Y zero. Check the lowest branches under bright side light. [The regression tests](../factory/scripts/grove/plant-contact.test.mjs) cover transparent holes, overlapping foliage, placement transforms and terrain tile seams.
+
 Every species owns one self-contained module under `factory/scripts/grove/species/<id>.mjs` and is exported from `factory/scripts/grove/species/index.mjs`. Use [salmonberry.mjs](../factory/scripts/grove/species/salmonberry.mjs) as the reference example.
 
 1. **Create `factory/scripts/grove/species/<id>.mjs`** exporting:

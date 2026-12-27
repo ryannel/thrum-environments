@@ -16,6 +16,7 @@ import {Document} from './gltf.mjs'
 import {inspect} from './catalog.mjs'
 import {openness} from './aperture.mjs'
 import {localContact,continuousCover} from './occlusion.mjs'
+import {plantContacts} from './plant-contact.mjs'
 import {section,sample} from './survey.mjs'
 import {jointFace} from './joint-face.mjs'
 import {landReader} from './land.mjs'
@@ -103,7 +104,7 @@ export async function bake(source,dir,side,options={}){
   const needles=basalt?await texture('gneiss'):source.maps.textures['needles.jpg']?await texture('needles'):null
   const albedo=Buffer.alloc(side*side*3),normal=colorOnly?null:Buffer.alloc(side*side*3),orm=colorOnly?null:Buffer.alloc(side*side*3)
   const {height,cover}=localSurface(source)
-  const near=localContact(source,side,gutter)
+  const near=localContact(source,side,gutter,await plantContacts(source,cache))
   const seams=source.scarp&&ledge&&jointFace(source.plates,source.scene.patch)
   const at=i=>(i+.5-gutter)/(side-2*gutter)
   for(let j=0;j<side;j++){

@@ -6,13 +6,14 @@ import {clamp} from './math.mjs'
 import {rimShade} from './contact-rim.mjs'
 import {layoutFor} from './layout.mjs'
 import {wallBodies} from './foundation.mjs'
+import {printPlant} from './plant-contact.mjs'
 import {distanceTo} from '../world/habitat.mjs'
 const footprints={
   maple:[.57,.71],willow:[.46,.65],tuft:[.131,.155],glass:[.216,.48],fern:[.198,.61],salal:[.244,.51],
   sorrel:[.121,.42],flower:[.13,.53],litter:[.101,.34],
   stump:[.626,.77],column:[1.21,.86],rock:[1.43,.88]
 }
-export function localContact(source,side,gutter=0){
+export function localContact(source,side,gutter=0,plants){
   const [x0,z0,x1,z1]=source.scene.patch
   const dx=(side-2*gutter)/(x1-x0),dz=(side-2*gutter)/(z1-z0)
   const data=new Float32Array(side*side).fill(1)
@@ -94,6 +95,11 @@ export function localContact(source,side,gutter=0){
       spot(ox+dx*.42,oz+dz*.42,.105*extent,.58)
       spot(ox+dx*1.21,oz+dz*1.21,.118*extent,.68)
       spot(ox+dx*2.15,oz+dz*2.15,.087*extent,.54)
+      continue
+    }
+    const plant=plants?.get(asset)
+    if(plant){
+      printPlant(data,side,dx,dz,(x-x0)*dx+gutter-.5,(z-z0)*dz+gutter-.5,p,plant)
       continue
     }
     const contact=footprints[asset.split('-')[0]]

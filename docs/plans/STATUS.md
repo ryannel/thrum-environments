@@ -19,7 +19,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 ### Now and next
 
 - Upgrade Lady fern (Athyrium filix-femina) to AAA botanical craft (LADYFERN WP1): Not Started · [plan](LADYFERN/PLAN.md)
-- DEERFERN's design: Design Ready for Review · [design](DEERFERN/DESIGN.md) · [plan](DEERFERN/PLAN.md)
+- Upgrade Deer fern (Struthiopteris spicant) to AAA botanical craft (DEERFERN WP1): Not Started · [plan](DEERFERN/PLAN.md)
 - Upgrade Red-belted bracket fungus (Fomitopsis pinicola) to AAA mycological craft (POLYPORE WP1): Not Started · [plan](POLYPORE/PLAN.md)
 - Upgrade Forest cushion moss (Hylocomium splendens) to AAA bryophyte craft (CUSHIONMOSS WP1): Not Started · [plan](CUSHIONMOSS/PLAN.md)
 
@@ -50,7 +50,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Done 26 Dec |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Done 26 Dec |
 | 10 | LADYFERN | Lady fern reads as arching bright yellow-green lacy doubly-pinnate fronds on slender 3D stipes from a dark scaly rhizome crown | SPECIES-PIPELINE | WP1 of 1 · Not Started |
-| 11 | DEERFERN | Deer fern reads as a spreading evergreen rosette of glossy ladder-pinnate sterile fronds surrounding tall erect spore-bearing fertile fronds | SPECIES-PIPELINE | Design Ready for Review |
+| 11 | DEERFERN | Deer fern reads as a spreading evergreen rosette of glossy ladder-pinnate sterile fronds surrounding tall erect spore-bearing fertile fronds | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 12 | POLYPORE | Red-belted bracket fungus reads as sculpted 3D tiered hoof shelves with a dark crust, lacquer-red belt, white growing rim, and pored underside | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 13 | CUSHIONMOSS | Forest cushion moss reads as velvety multi-layered bryophyte cushions with 3D feathery gametophyte tufts and upright sporophytes | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | Waiting: On Dependency, LADYFERN:WP1, DEERFERN:WP1, POLYPORE:WP1, CUSHIONMOSS:WP1 |

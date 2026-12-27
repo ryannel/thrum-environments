@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
-import {json,save,sha,sources} from './files.mjs'
+import {json,save,sources} from './files.mjs'
 import {inspect} from './catalog.mjs'
 import {ATLAS_GROUPS} from './species-registry.mjs'
 import {optimizeLosslessPng,speciesFingerprint} from './thrum-assets.mjs'
-import {installKit,kitFiles} from './kit-library.mjs'
+import {installKit,kitFiles,kitFingerprint} from './kit-library.mjs'
 import {verifyAsset} from './verify-asset.mjs'
+import {makeStockProp} from './props/stock.mjs'
 
 // Copy the actual interchange which passed verification, with one selectable
 // scene per level so a glTF viewer never piles all variants on top of a tree.
@@ -54,6 +55,7 @@ function notice(pack,provenance){
 }
 
 export async function publishAsset(kind,id,assetsRoot,{game,source,panelSize=512,maxDetached}={}){
+  if(game!==undefined)assert(typeof game==='string'&&game.trim(),'Supply an explicit game directory')
   if(maxDetached!==undefined)assert(Number.isFinite(maxDetached)&&maxDetached>=0&&maxDetached<=.05,
     'Use a maximum detached fraction of 0.05 or less for a shared release')
   const work=mkdtempSync(join(tmpdir(),'grove-release-'))
@@ -61,18 +63,21 @@ export async function publishAsset(kind,id,assetsRoot,{game,source,panelSize=512
   try{
     const pack=join(work,'kit')
     mkdirSync(join(pack,'textures'),{recursive:true})
+    const stock=kind==='prop'&&!game?await makeStockProp(root,id):null
     let mesh
     const {report,directory}=await verifyAsset(root,kind,id,{
       outDir:join(work,'review'),source,panelSize,maxDetached,
       exportMesh:async data=>{mesh=await meshKit(pack,id,data)}
     })
-    const {provenance,label=id,sheets}=report
+    const {label=id,sheets}=report
+    const provenance=stock?{license:'MIT',stock:stock.stock}:report.provenance
     assert.equal(provenance.license,'MIT','Missing release record '+provenance.missing)
     const misses=sheets.flatMap(s=>s.misses??[])
     assert.equal(misses.length,0,'Resolve missed inspection cameras before publishing '+id+': '+misses.join(', '))
     if(kind==='prop'){
       const {releaseProp}=await import('./release-prop.mjs')
       mesh=await releaseProp(root,pack,report)
+      if(stock)mesh.generator=stock.generator
     }
     if(mesh){
       const check=await inspect(join(pack,id+'.gltf'))
@@ -87,7 +92,7 @@ export async function publishAsset(kind,id,assetsRoot,{game,source,panelSize=512
     const manifest={schema:1,license:'MIT',kind,id,label,rights,
       ...(mesh.textures?{widths:report.widths}:{units:'metres',up:'+Y'}),
       ...mesh,stats:report.variants,continuity:report.continuity,
-      fingerprint:mesh.fingerprint??sha(JSON.stringify({kind,id,rights,mesh,files})).slice(0,24),files}
+      fingerprint:mesh.fingerprint??kitFingerprint(kind,id,rights,mesh,files),files}
     save(join(pack,'manifest.json'),manifest)
     return installKit(assetsRoot,pack)
   }finally{rmSync(work,{recursive:true,force:true})}

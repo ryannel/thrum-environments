@@ -17,6 +17,8 @@ Review roughness, normal direction and emission under the fixed studio lights. F
 
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
+Compare [stock props](../../factory/scripts/grove/README.md#take-a-trail-prop) across the recommended distances. Check the installed GLBs with `craft prop <name>`, including the far silhouette and the position of each light. A stock name alone cannot establish the rights to a game copy.
+
 ## Compare side-by-side against a gold-standard asset
 
 Always render the candidate in the same inspection camera beside the closest existing gold-standard asset (`salal` for shrubs, `maple` or `fir` for trees, `flower` for blossoms/forbs). If the candidate looks visibly flatter, sparser, more geometric or more synthetic than the reference at the same distance, fail it and name the exact gap.

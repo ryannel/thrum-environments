@@ -11,6 +11,8 @@ import {decodeProp,propMaterial} from './prop.mjs'
 import {attachPoints} from './prop-light.mjs'
 import {basis} from './basis.mjs'
 import {finish} from './geometry-finish.mjs'
+import {json} from './files.mjs'
+import {propLevel} from './prop-level.mjs'
 
 // Retain the exact positions of steps, joints and feet. Signed normalised
 // directions halve the normal and tangent cost and keep 4-byte alignment.
@@ -46,7 +48,7 @@ export async function releaseProp(game,pack,{id,levels}){
       }
       return doc.texture('textures/'+file)
     }
-    const parts=model.geometry.map(({slot,indices,attributes:a})=>{
+    const parts=model.geometry.map(({slot,indices,hasUV,attributes:a})=>{
       const paint=model.paints.get(slot),sides=model.sided.has(slot)
       const mapped=model.textured.has(slot),key=JSON.stringify([paint,sides,mapped])
       if(!materials.has(key)){
@@ -56,7 +58,9 @@ export async function releaseProp(game,pack,{id,levels}){
         materials.set(key,name)
       }
       const attributes={POSITION:a.POSITION,NORMAL:a.NORMAL}
-      if(mapped)attributes.TEXCOORD_0=a.TEXCOORD_0
+      // Keep authored coordinates on plain metal too. A game can
+      // retexture a fitting without unwrapping it a second time.
+      if(mapped||hasUV)attributes.TEXCOORD_0=a.TEXCOORD_0
       if(paint.normal)attributes.TANGENT=new Float32Array(a.POSITION.length/3*4)
       return {material:materials.get(key),indices,attributes}
     })
@@ -68,10 +72,22 @@ export async function releaseProp(game,pack,{id,levels}){
     attachPoints(doc,model.lights)
     lods.push({scene:i,name,distance:level.distance,bytes:stats.bytes,triangles:stats.triangles,
       ...(model.lights.length?{lights:model.lights}:{}),
-      size:level.size,bearing:level.bearing})
+      size:model.size,bearing:level.bearing})
   }
   assert.equal(doc.tangentFallbacks,0,'Invalid tangent frames in '+id)
   doc.g.scenes=doc.g.scenes[0].nodes.map(i=>({name:doc.g.nodes[i].name,nodes:[i]}))
   doc.write(pack,id)
+  // Verify the exact single-level file a game will get, including
+  // quantised attributes, packed textures and child light transforms.
+  const src=json(join(pack,id+'.gltf')),bin=readFileSync(join(pack,id+'.bin'))
+  for(const lod of lods){
+    const bytes=propLevel(src,bin,lod,uri=>readFileSync(local(pack,uri)))
+    const copy=await decodeProp(bytes)
+    assert.equal(copy.warnings,0,'Warnings in packed '+lod.name)
+    assert.equal(copy.triangles,lod.triangles)
+    assert(copy.size.every((v,k)=>Math.abs(v-lod.size[k])<=.001),'Level changed dimensions')
+    assert(copy.pivot.every(v=>Math.abs(v)<=.001),'Level moved the placement centre')
+    lod.sha256=copy.hash
+  }
   return {biome:'props',lods,materials:materials.size}
 }

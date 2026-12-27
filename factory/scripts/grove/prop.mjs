@@ -146,7 +146,7 @@ export async function decodeProp(bytes){
     for(const i of indices)bounds.expandByPoint(point.fromArray(p,3*i))
     triangles+=indices.length/3
     meshBytes+=count*40+indices.length*4
-    geometry.push({slot,indices,attributes:{POSITION:p,NORMAL:n,TEXCOORD_0:uv}})
+    geometry.push({slot,indices,hasUV:!!attr.uv,attributes:{POSITION:p,NORMAL:n,TEXCOORD_0:uv}})
   })
   assert(triangles>0&&!bounds.isEmpty(),'No triangles in the active GLB scene')
   for(const {slot} of geometry)if(!paints.has(slot)){

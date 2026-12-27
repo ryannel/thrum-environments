@@ -116,6 +116,12 @@ The [release step](../factory/scripts/grove/release-asset.mjs) packages the veri
 
 The [library writer](../factory/scripts/grove/kit-library.mjs) verifies the staged files, checks the previous kit against its manifest and rebuilds the index under a short writer lock. It refuses to overwrite an edited kit or unrelated index. If indexing fails it restores the prior kit. If a process stops during replacement, inspect `.grove-publish` for the previous kit before recovering the library.
 
+### Build a trail prop kit
+
+Start with the [game command](../factory/scripts/grove/README.md#take-a-trail-prop) to take an independent copy. For a library release of the original stock model, run `node factory/scripts/grove/publish-asset.mjs prop waylamp --out "$THRUM_RUN/kits"`. Omit `--game` only for the built-in generator. An identically named game GLB always needs its own rights review.
+
+[The catalogue](../factory/scripts/grove/props/index.mjs) records facing, review cameras and suggested distances. [The generator](../factory/scripts/grove/props/stock.mjs) builds from scratch and fingerprints the approved timber source, implementation and pinned dependencies. [The reader](../factory/scripts/grove/prop-kit.mjs) checks the library index, hashes, notice and generator before extracting GLBs. [The level writer](../factory/scripts/grove/prop-level.mjs) copies packed geometry without another quantization step. The publisher reopens each result and pins its digest in `lods[].sha256`. [The tests](../factory/scripts/grove/prop-kit.test.mjs) compare cached and procedural builds, damage the cache and check that user edits survive.
+
 ## 7. Upcoming extension surfaces
 
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).

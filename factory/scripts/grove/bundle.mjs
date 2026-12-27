@@ -40,6 +40,7 @@ export function bundle(out,sample=join(repo,'examples'),archive=true){
     add('runtime','factory/package-lock.json',pretty(lock))
     folder(tools,/^(?!bundle\.mjs$).+\.(mjs|py|gd|md)$/)
     folder(join(tools,'species'),/\.mjs$/)
+    folder(join(tools,'props'),/\.mjs$/)
     local('factory/scripts/grove/distribution/archive.py')
     folder(join(tools,'integration'),/\.(mjs|json|rs|in)$/)
     folder(join(tools,'integration/host'),/\.(gd|godot|tscn|md)$/)

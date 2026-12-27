@@ -19,6 +19,8 @@ For a ground view, use `blueprint <world> --perspective` or add `--perspective` 
 
 For gullies on a generated slope, try `strata.incision` with `{"depth":6,"span":18}` in the world recipe. Compare `incision.peak` and `removedM3` before settling with the separate `earthwork` for layout grading. Keep imported surveys intact.
 
+For [stock trail fixtures](../../factory/scripts/grove/README.md#take-a-trail-prop), use `describe assets`, then `prop waylamp --as waylamp` to take an independent copy. Use the returned `asset` in a `line` and test the spacing and path clearance.
+
 Use `edit <world> show` to find existing additions. Preview a clearing, path, structure or thinning zone with `--dry-run --map`. Combine related changes in one `edit <world> apply FILE`. Read the proposed diff before using `--expect` to replace any existing addition. Preserve designer choices when resolving a conflict.
 
 For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out. Inspect steep cuts from below. Tune `talus` (0–2) and confirm the delivered counts in `embeds[].skirt`.

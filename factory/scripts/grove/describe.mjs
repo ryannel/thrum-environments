@@ -11,6 +11,8 @@ import {listBiomes,listSpecies,SPECIES} from './species-registry.mjs'
 import {inputSchemas} from './input-schema.mjs'
 import {defaultAssetsRoot,loadPrebuiltSpecies} from './thrum-assets.mjs'
 import {kitFiles} from './kit-library.mjs'
+import {propList,trailProps} from './props/index.mjs'
+import {loadPrebuiltProp} from './prop-kit.mjs'
 
 const edition='0123456789abcdef0123'
 const examples={
@@ -18,6 +20,7 @@ const examples={
   init:[['preview','both'],['thrum','canyon'],['godot','alpine'],['thrum','all']],list:[['rock']],reference:[['art/reference.png']],
   craft:[['family','rock'],['species','cedar'],['prop','shelter'],['material','rust','gravel'],['leaves','summer','art/study.png']],
   material:[['gravel','art/bed.png','--as','rust']],asset:[['fir']],adopt:[['brief.json']],
+  prop:[['waylamp'],['waylamp','--as','beacon']],
   review:[['rock','rock-6']],outlines:[['fir']],blueprint:[['all'],['river-bend','--bounds=-40,-60,40,40'],['river-bend','--perspective']],
   embed:[['all']],terrain:[['all']],build:[['river-bend']],check:[['river-bend']],deliver:[['all']],
   edit:[['river-bend','show'],['river-bend','carve','camp','35','15','5','--dry-run','--map'],
@@ -42,7 +45,7 @@ const examples={
 // These switches describe possible side effects, including optional forms.
 // Creating reports and disposable build products is separate from changing
 // a game's inputs or activating an edition.
-const writes=new Set(['init','adopt','reference','material','example','circuit','keep','move','omit','release','zone','edit','attach','deliver','activate'])
+const writes=new Set(['init','adopt','reference','material','prop','example','circuit','keep','move','omit','release','zone','edit','attach','deliver','activate'])
 const code=new Set(['asset','review','outlines','adopt','craft','move','build','check',
   'deliver','attach','stage','portable','preview','evidence','surfaces','appearance'])
 const project=new Set(('route blueprint edit embed terrain build why seek place footing field check keep move omit release '+
@@ -53,7 +56,7 @@ const generation=new Set('build check preview evidence surfaces appearance porta
 const playback='settings light views duration benchmark record walk against still-air no-flow-bands'
 const switches={
   edit:'dry-run expect map bounds perspective settings',
-  material:'crop as tileable flip-y',craft:'size',review:'world',outlines:'world',blueprint:'bounds perspective settings',place:'bounds map',
+  material:'crop as tileable flip-y',prop:'as',craft:'size',review:'world',outlines:'world',blueprint:'bounds perspective settings',place:'bounds map',
   footing:'settings',field:'bounds history',preview:'port',evidence:'video duration benchmark roam',
   surfaces:'against',appearance:'against',activate:'dry-run',attach:'dry-run',deliver:'final',workload:'against edition',
   trace:'candidate',continuity:'pixels frames site against edition',browser:playback+' port cases fallback',native:playback+' diagnose no-timing'
@@ -69,7 +72,7 @@ function flags(name,options){
 const related={
   init:['game','world','terrain','trial','layout','biome'],blueprint:['world','terrain','layout','path','feature','blueprint'],
   edit:['layout','path','feature','zone','choices','error'],
-  embed:['feature','prop'],craft:['brief','prop','material'],material:['material'],
+  embed:['feature','prop'],prop:['prop','feature'],craft:['brief','prop','material'],material:['material'],
   asset:['brief'],adopt:['brief'],zone:['zone'],build:['game','world','terrain','biome','species','atlasGroups'],
   check:['game','world'],deliver:['game','world'],keep:['choices'],move:['choices'],omit:['choices'],release:['choices']
 }
@@ -111,10 +114,12 @@ function library(term){
         (m.kind??'species')===kind&&m.fingerprint===row.fingerprint&&m.files?.['preview.png'])
       assert.deepEqual(kitFiles(dir),m.files)
       const known=Object.hasOwn(SPECIES,id)&&SPECIES[id].biome===biome
-      const hit=kind==='species'&&known&&!!loadPrebuiltSpecies(id,SPECIES[id].variants,null,{assetsRoot:root})
+      let cache='standalone'
+      if(kind==='species')cache=!known?'unresolved':loadPrebuiltSpecies(id,SPECIES[id].variants,null,{assetsRoot:root})?'hit':'fallback'
+      if(kind==='prop'&&biome==='props'&&Object.hasOwn(trailProps,id))cache=loadPrebuiltProp(id,root)?'hit':'fallback'
       assets.push({...asset,label:m.label,license:m.license,fingerprint:m.fingerprint,
         preview:prefix+'/preview.png',gltf:m.files[id+'.gltf']?prefix+'/'+id+'.gltf':undefined,
-        verified:true,cache:kind!=='species'?'standalone':!known?'unresolved':hit?'hit':'fallback'})
+        verified:true,cache})
     }catch{assets.push({...asset,verified:false,cache:'fallback',issue:'Check the index, manifest and file hashes'})}
   }
   return {available:true,assets}
@@ -168,6 +173,6 @@ export function describeGrove(root,args,help,options){
     try{return {...row,defaults:biomeData(root,row.id)}}catch(error){return {...row,issue:error.message}}
   })}
   if(topic==='assets')return {families:search().filter(q=>!name||q.kind===name),
-    game:[...files,...familyPaths(root).filter(selected)],library:library(name)}
+    props:propList().filter(selected),game:[...files,...familyPaths(root).filter(selected)],library:library(name)}
   assert.fail('Unknown describe topic. Choose command, schema, tools, biomes, species or assets.')
 }

@@ -18,8 +18,9 @@ const help=`Grove • asset families and game worlds
   reference <image> [intent]      Record a private image brief and palette
   material <role> <base> [normal|-] [orm] [--crop=left,top,size] [--as name]  Pin a ground layer
   adopt <brief.json>              Add a family recipe to this game's library
-  list [search terms]              Find a family
+  list [search terms]             Find a family or prop
   asset <family|brief.json>       Publish standalone GLBs and material data
+  prop <id> [--as name]           Build a trail prop. Add --as to install its GLBs in world/props
   craft <species|family|prop> id  Check the mesh, bearing and levels. --size N sets panel width
   craft <leaves|bark> id image    Prepare and inspect a game-owned study
   craft material id role          Inspect a named terrain layer in its intended slot
@@ -128,7 +129,7 @@ export function optionsFor(args){
   }
   if(f.edition!=null)assert(/^[a-f0-9]{20}$/.test(f.edition)&&!f.against&&['workload','continuity'].includes(cmd),'Use --edition ID with workload or continuity, without --against')
   if(f.world!=null)assert(f.world&&['review','outlines'].includes(cmd),'Use --world ID with review or outlines')
-  if(f.as!=null)assert(cmd==='material','Use --as with material')
+  if(f.as!=null)assert(cmd==='material'||cmd==='prop','Use --as with material or prop')
   if(f.size!=null)assert(cmd==='craft','Use --size with craft')
   if(f.expect!=null)assert(cmd==='edit','Use --expect with edit')
   if(f.perspective)requireValue(cmd==='blueprint'||cmd==='edit'&&pos[1]!=='show',
@@ -212,6 +213,10 @@ async function dispatch(root,cmd,pos,f){
   if(cmd==='edit'){
     const {edit}=await import('./edit.mjs')
     return log(await edit(root,pos,f))
+  }
+  if(cmd==='prop'){
+    const {makeProp}=await import('./prop-kit.mjs')
+    return log(await makeProp(root,pos,f))
   }
   if(cmd==='craft'){
     const {craft}=await import('./verify-asset.mjs')

@@ -8,6 +8,7 @@ import {repo,family,json,save,sha,fileHash,sources,sourceIndex} from './files.mj
 import {selectStarters,starters,starterFiles} from './starters.mjs'
 import {detect,game} from './game.mjs'
 import {search,familySpec} from './recipe.mjs'
+import {propList} from './props/index.mjs'
 export const templates=join(repo,'examples')
 export const names=/^[a-z][a-z0-9-]{1,63}$/
 export const inside=(root,file)=>{
@@ -185,6 +186,7 @@ export function find(root,terms='',mount=process.env.GROVE_LIBRARY){
   const tokens=terms.toLowerCase().split(/[\s,]+/).filter(Boolean)
   const match=what=>tokens.every(t=>what.toLowerCase().includes(t))
   const results=search(terms)
+  for(const item of propList())if(match([item.id,item.kind,item.label,...item.tags].join(' ')))results.push(item)
   const entries=extensions(root)
   const registered=new Set(entries.map(q=>q.path))
   for(const entry of entries)if(match(entry.kind+' '+entry.path))results.push({source:'game',...entry})

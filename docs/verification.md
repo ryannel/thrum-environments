@@ -198,9 +198,15 @@ Godot 4.5.1 cast 105 rays at the physical treads per world and drove a capsule f
 
 Reversing the page build order in a fresh offline install reproduced all checked files byte for byte. The pond edit reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. All 74 Metal views were clear of clipping. Shared meshes used 56,392,200 and 24,713,540 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes. Both standalone WebGPU exports passed 35 captures each after unpacking, including two manual movement checks apiece. The browser chose RGBA8 on Apple silicon. These texture sizes apply to ASTC only.
 
+### Compare a trail kit with an offline build
+
+Run `node --test factory/scripts/grove/prop-kit.test.mjs`. The test publishes a temporary three-level lamp, compares every game GLB with the offline result and checks edited files, stale generators, a damaged texture and conflicting names. Run `craft prop` on the game copy to check the actual extracted mesh, including the coordinates on pieces with no current texture.
+
+The lantern uses 153,824, 43,128 and 24,400 bytes of packed geometry. Each level has one supported assembly, two points and no open or non-manifold edges. The studio inspects six views at each level. The layout study takes the lamp from `prop waylamp --as waylamp` and keeps the product receipt with its captures.
+
 ### Check a lantern line
 
-Run the layout study with `--lamps --crossing --edit --cold --metal` and repeat in a fresh directory with `--lamps --crossing --edit --godot`. Add `--craft` for the local plant, material and prop reviews. [The lantern](../factory/scripts/grove/integration/waylamp.mjs) uses a wood post, a metal boot, a raised enamel marker, a fluted luminous lens and a folded copper cap. Each of the three posts carries two 20 cd sources with 6.4 m range on the trail side. The three supplied levels use 3,944, 896 and 484 triangles. The study seats the nearest level.
+Run the layout study with `--lamps --crossing --edit --cold --metal` and repeat in a fresh directory with `--lamps --crossing --edit --godot`. Add `--craft` for the local plant, material and prop reviews. [The lantern](../factory/scripts/grove/props/waylamp.mjs) uses a wood post, a metal boot, a raised enamel marker, a fluted luminous lens and a folded copper cap. Each of the three posts carries two 20 cd sources with 6.4 m range on the trail side. The three supplied levels use 3,944, 896 and 484 triangles. The study seats the nearest level.
 
 [The paired capture test](../factory/scripts/grove/integration/lamplight.mjs) runs the same cameras at dusk. The control keeps the glowing lens and removes just the fitted point lights. It checks matching scene data, poses, simulation times and resolution before comparing pixels. For `Boot` and `Lane`, a pixel in the lower third counts when red rises by at least 15 levels out of 255 and its rise exceeds the blue change by at least 15. More than 1% of that region must respond. This catches a trapped source inside an opaque housing. Judge the material, glare and shadow shape separately.
 

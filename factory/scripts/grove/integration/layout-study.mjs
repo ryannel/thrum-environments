@@ -61,9 +61,13 @@ if(embed&&(!planning||editing||flags.includes('--perspective'))){
     for(const name of ['post.glb','rail.glb','marker.glb'])retain(join(props,name),name)
   }
   if(lamps){
-    const {makeWaylamp}=await import('./waylamp.mjs')
-    await makeWaylamp(props)
-    for(const name of ['waylamp.glb','waylamp-mid.glb','waylamp-far.glb','waylamp.json'])retain(join(props,name),name)
+    const [kit]=cli('prop','waylamp','--as','waylamp')
+    assert.equal(kit.asset,'../props/waylamp.glb')
+    assert.equal(kit.installed.length,5)
+    for(const {file,sha256} of kit.levels)assert.equal(fileHash(join(props,file)),sha256)
+    for(const name of ['waylamp.glb','waylamp-mid.glb','waylamp-far.glb','waylamp.json','waylamp.LICENSE.txt'])
+      retain(join(props,name),name)
+    retain(kit.report,'waylamp-product.json')
   }
   if(walls){
     await makeWalls(props,kit.dir,terraces?13:10)

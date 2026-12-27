@@ -15,6 +15,8 @@ Check `doctor` and `list` for existing game extensions. For reusable ground art,
 
 Use [`craft`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) to prepare a square four-organ study, inspect a tile under opposing lights or test a prop before embedding it. Check the exported levels and support, then keep the selected sheets alongside a representative player view. Private iteration needs no release record. Never infer a licence from a filename or an image generator.
 
+For [stock trail props](../../factory/scripts/grove/README.md#take-a-trail-prop), use `prop <id>` for a standalone product. Review its six panels, inspect all three levels and check the licence. Use `--as name` only to add a game-owned copy.
+
 ## AAA botanical craft standards
 
 Match or beat the repository's gold-standard assets (`salal`, `maple`, `flower`, `fir`) before scaling any new family into a world:

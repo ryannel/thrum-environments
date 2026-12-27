@@ -24,7 +24,8 @@ const [kind,id,source]=positionals
 const single=['species','family','prop','leaves','bark','material'].includes(kind)
 assert(!single||positionals.length<=3,'Supply one typed asset at a time')
 assert(!values.game||values.out,'Choose an explicit --out library for game assets')
-assert(!['prop','leaves','bark','material'].includes(kind)||values.game,'Supply --game and --out for game assets')
+assert(!['leaves','bark','material'].includes(kind)||values.game,'Supply --game and --out for game assets')
+assert(kind!=='prop'||values.out,'Choose an explicit --out library for props')
 const outRoot=resolve(values.out??'../thrum-assets')
 const results=[]
 for(const name of single?[id]:positionals){

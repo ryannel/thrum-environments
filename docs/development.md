@@ -11,6 +11,7 @@ A game owns its recipes, placement overrides and movement budgets. This reposito
 | Starter worlds | [Template inventory](../factory/scripts/grove/starters.mjs) · [Trail worlds](../examples/starters) · [Installed checks](verification.md#compare-the-four-starters) |
 | Source packs | [Resolver](../cli/assets.mjs) · [Version lock](../assets.lock.json) |
 | Families and material production | [Recipes](../factory/environments/grove/recipes) · [Catalogue](../factory/scripts/grove/catalog.mjs) · [Materials](../factory/scripts/grove/materials.mjs) |
+| Stock trail props | [Catalogue](../factory/scripts/grove/props/index.mjs) · [Offline construction](../factory/scripts/grove/props/stock.mjs) · [Kit reader and installer](../factory/scripts/grove/prop-kit.mjs) · [Extraction](../factory/scripts/grove/prop-level.mjs) |
 | Terrain and structures | [Survey](../factory/scripts/grove/survey.mjs) · [Terrain](../factory/scripts/world/terrain.mjs) · [Earthworks](../factory/scripts/grove/earthworks.mjs) |
 | Paths, water and layout checks | [Layout](../factory/scripts/grove/layout.mjs) · [Landforms](../factory/scripts/grove/landforms.mjs) · [Blueprint](../factory/scripts/grove/blueprint.mjs) · [Profiles](../factory/scripts/grove/path-profile.mjs) |
 | Game meshes and path fixtures | [Import](../factory/scripts/grove/prop.mjs) · [Placement](../factory/scripts/grove/embed-plan.mjs) · [Footings](../factory/scripts/grove/foundation.mjs) · [Rails](../factory/scripts/grove/dresser.mjs) · [Two-biome study](verification.md#repeat-the-layout-study) |

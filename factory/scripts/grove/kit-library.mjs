@@ -3,9 +3,13 @@
 import assert from 'node:assert/strict'
 import {cpSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,renameSync,rmSync} from 'node:fs'
 import {join,resolve} from 'node:path'
-import {fileHash,json,save} from './files.mjs'
+import {fileHash,json,save,sha} from './files.mjs'
 import {extensionName} from './game-data.mjs'
 import {local} from './project.mjs'
+
+export function kitFingerprint(kind,id,rights,mesh,files){
+  return sha(JSON.stringify({kind,id,rights,mesh,files})).slice(0,24)
+}
 
 export function kitFiles(dir){
   const files={}

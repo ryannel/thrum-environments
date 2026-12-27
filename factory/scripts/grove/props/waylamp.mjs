@@ -5,14 +5,16 @@ import {join} from 'node:path'
 import sharp from 'sharp'
 import {CylinderGeometry,ExtrudeGeometry,Quaternion,Shape,TorusGeometry,Vector3} from 'three'
 import {save} from '../files.mjs'
-import {workshop} from './refuge.mjs'
+import {workshop} from './workshop.mjs'
+import {propPlan} from './index.mjs'
 
 const tau=Math.PI*2
 // Light exits toward the path (+Z) at the lip of the opaque lens. A
 // source inside the closed chimney would cast its shadow over the road.
 const amber=[1,.421,.137]
 const lights=[-1,1].map(s=>({position:[s*.077,1.868,.204],color:amber,intensity:20,range:6.4}))
-const levels=['waylamp','waylamp-mid','waylamp-far']
+const plan=propPlan('waylamp')
+const levels=['waylamp',...plan.lods.map(l=>l.id)]
 
 // Scalloped ribs catch light around the chimney. Fade behind the two
 // crimped collars and concentrate the brightest part at the lower end.
@@ -157,11 +159,6 @@ export async function makeWaylamp(root){
   await lens(root)
   await copper(root)
   const stats=levels.map((_,i)=>lantern(root,i))
-  save(join(root,'waylamp.json'),{label:'Ridge waylamp',closed:true,front:'+z',
-    lods:[{id:levels[1],distance:13},{id:levels[2],distance:34}],inspect:[
-      {name:'Lens and stays',point:[0,1.997,0],eye:[.35,1.91,-.76],width:.82},
-      {name:'Enamel badge',point:[0,1.242,-.097],eye:[-.24,1.33,-.74],width:.49},
-      {name:'Cast boot',point:[0,.168,0],eye:[.43,.44,-.64],width:.42}
-    ]})
+  save(join(root,'waylamp.json'),plan)
   return stats
 }

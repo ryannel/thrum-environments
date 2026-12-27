@@ -92,7 +92,7 @@ Each call prints one JSON value. It works before `init`, runs no game modules or
 
 `describe schema` returns a dictionary of Draft 7 JSON Schemas. A single named schema is directly consumable by an editor or validator. The `species` and `atlasGroups` contracts cover data exports. The `blueprint` contract describes the output. The other contracts describe inputs. Each feature example stands alone. Check names, relative files, terrain, collisions and budgets through the actual commands. Coordinates are `[x,z]` metres, north toward negative Z, except for `[z,x]` river knots. Enter yaw in degrees. Saved tree choices use radians.
 
-`describe assets` separates procedural families, game paths and the local MIT library. Set `THRUM_ASSETS` to the library directory when it isn't beside the generator checkout. `hit` checks the current stock species fingerprint and loads every variant. `fallback` means the cached asset cannot be used. `standalone` is a checked independent kit. `unresolved` needs a species definition from outside the stock registry. No library is needed to generate stock content. Tool paths indicate installed files. Test the actual adapter before promising a working target.
+`describe assets` separates procedural families, [trail props](#take-a-trail-prop), game paths and the local MIT library. Set `THRUM_ASSETS` to the library directory when it isn't beside the generator checkout. `hit` checks the current generator fingerprint and loads every variant or prop level. `fallback` means the cached asset cannot be used. `standalone` is a checked independent kit. `unresolved` needs a species definition from outside the stock registry. No library is needed to generate stock content. Tool paths indicate installed files. Test the actual adapter before promising a working target.
 
 ### Handle a failed command
 
@@ -529,6 +529,22 @@ node tools/grove.mjs deliver river-bend
 - `blueprint` previews the footprint, aperture and approach without loading meshes. `embed` tests the real triangles against the opening and publishes the original GLB bytes beside `embeds.json`. Its `matrix` places the original GLB using four column vectors. The `cooked` transform places geometry already centred on the base. The 1 cm seat keeps the lower edge buried. Repeated copies share mesh and image storage.
 - The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.
 - To review the source mesh in place, run `node tools/grove.mjs preview river-bend` and open the local address it prints. Right-click a visible surface to record a field note with the placement ID and material. Confirm the lighting, movement and silhouette again in the receiving engine.
+
+### Take a trail prop
+
+```sh
+node tools/grove.mjs list lantern
+node tools/grove.mjs describe assets waylamp
+node tools/grove.mjs prop waylamp
+node tools/grove.mjs prop waylamp --as waylamp
+node tools/grove.mjs craft prop waylamp
+```
+
+Start with `prop <id>`. Inspect the returned `preview` and the three `levels` in `build/grove/props/` or under `--out DIR`. The mesh byte counts exclude textures. A library hit extracts each scene as a separate GLB with its own materials and any lights. A missing, older or damaged kit rebuilds from the approved local inputs. Both paths use the same packed geometry.
+
+Add `--as name` to copy `name.glb`, `name-mid.glb`, `name-far.glb`, the inspection cameras in `name.json` and `name.LICENSE.txt` into `world/props`. Keep the notice with copies. Grove refuses to replace an edited file. Pick another name to keep both. The installed meshes are game inputs and follow the same private review process as your own work.
+
+Use the returned `asset` in a layout beside `world/grove` recipes. Each placement uses the GLB you specify. The review distances are suggestions for a host choosing its own levels. The waylamp is 2.398 m tall and casts light toward local +Z, with suggested changes at 13 m and 34 m. Compare the lens, badge and base at each distance before choosing.
 
 ### Light a trail
 

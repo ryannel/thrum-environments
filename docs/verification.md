@@ -129,6 +129,12 @@ Run the [cache study](../factory/scripts/grove/integration/cache-study.mjs) with
 
 The first full comparison matched 288 files across 13 registered species, 37 variants and 111 levels. A colour regression test also compares the stored attributes and indices after reloading every level of salmonberry. Stored normalized byte colours must remain bytes, and generated atlases must use the same lossless PNG encoding on either path. Missing file entries, changed contents and missing packs must fall back to procedural generation.
 
+## Replay an edit in both engines
+
+Use `--edit --local --crossing --cold --metal` in the [layout study](../factory/scripts/grove/integration/layout-study.mjs), then `--edit --local --crossing --godot` in another temporary game. The study keeps the original recipe, choices and survey separate, previews a batch and applies it twice. Only `oxbow` should change when moving the pond 1.5 m. Check the companion file and the two maps before looking at the populated results.
+
+The installed runs reused 366 of 384 terrain pages in River Bend and 250 of 280 in Cinder. Both matched independent cold builds byte for byte. All 74 Metal views were free of clipping. Each Metal walk covered 13.498 m in 455 ticks with no blocking or wading. In each Godot game, all 105 board rays hit, both directions stayed grounded for all 833 ticks and the door and gate remained open. GPU captures can vary slightly between runs. Across the same 74 cameras on inline layouts, 59 PNGs matched exactly. At worst, 24 of 921,600 pixels changed by four or more levels in a colour channel.
+
 ## Check the failure path
 
 In a disposable installed Thrum game, initialise Cinder and add a single path `{"id":"climb","points":[[34,-12],[47,-12]],"width":2,"maxGrade":0.001}`. Set `delivery.devices.mac.meshMiB` to 1 and `textureMiB` to 2 for this test only. Run `blueprint cinder --bounds=30,-18,53,-5`, then `deliver cinder`.

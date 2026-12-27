@@ -26,6 +26,7 @@ import {distribute} from './pack.mjs'
 import {choices} from './choices.mjs'
 import {previous} from './regions.mjs'
 import {zonesFor} from './zones.mjs'
+import {combineLayout,layoutFile,readLayout} from './layout-file.mjs'
 import {worldData,planWorldPalette} from './game-data.mjs'
 import {SPECIES} from './species-registry.mjs'
 
@@ -75,9 +76,10 @@ function logPrototype(log,ground){
 // The original terrain fixture always has a path. Its survey generator is
 // frozen for the SDK hand-off. A disabled path is placed wholly outside the
 // survey, including the widest possible cubic overshoot and feather.
-export function landscape(config,{wild=false,trial=false,profile,root}={}){
+export function landscape(config,{wild=false,trial=false,profile,root,layoutDraft}={}){
   const spec=worldData(root,json(config)),base=dirname(config)
   const world=json(join(base,spec.terrain))
+  combineLayout(spec,world,layoutDraft??readLayout(layoutFile(config,spec.id,root),spec.id))
   if(spec.canopyBrief){
     const settings=familySpec(json(join(base,spec.canopyBrief)))
     assert(settings.canopy&&(!spec.canopy||settings.canopy===spec.canopy),'Canopy brief mismatch')

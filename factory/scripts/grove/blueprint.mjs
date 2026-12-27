@@ -108,7 +108,9 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
 }
 
 export async function publishBlueprint(out,land,player,bounds){
-  const chart=blueprint(land,player,bounds)
+  return publishChart(out,land,blueprint(land,player,bounds))
+}
+export async function publishChart(out,land,chart){
   const {summary}=chart
   const key=stamp([summary,blueprintSchema,land.world,land.spec.construction,sharp.versions,process.platform,
     ...['blueprint-draw','blueprint','path-profile','walkway','../world/deck'].map(name=>fileHash(join(tools,name+'.mjs')))])

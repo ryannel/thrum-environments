@@ -32,6 +32,13 @@ const help=`Grove • asset families and game worlds
 With grove.json in the game root
   route world               Check handling and export a road, districts and survey
   blueprint [world|all]     Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
+  edit world show           Read game additions and their revision
+  edit world carve id x z radius  Open a clearing without moving chosen trees
+  edit world link id width x z x z ...  Connect points with a graded footpath
+  edit world embed id asset.glb x z width depth [yaw]  Seat a game structure
+  edit world thin id x z radius fraction  Set the fraction of canopy density to retain
+  edit world apply file.json  Merge paths, features and zones in one survey
+  edit world remove id      Remove an addition after reviewing its revision
   embed [world|all]         Fit game GLBs and test foundations, doorways, walls, rails and walkways
   terrain [world|all]       Generate or verify elevation without placing assets
   build [world|all]         Rebuild changed inputs and publish an offline scene
@@ -78,7 +85,8 @@ With grove.json in the game root
   browser world [serve|inspect|measure|isolate|film|package|export]  Run Thrum WebGPU. Use --against DIR for a standalone export
   native world [physics|reach|stills|film|measure|pace|window|play|revisit|drive|race|lap]  Play or inspect a delivered Thrum or Godot world
 
---game DIR   --out DIR   --trial or --wild   --port N   --reverse   --dry-run (attach, activate)
+--game DIR   --out DIR   --trial or --wild   --port N   --reverse   --dry-run (attach, activate, edit)
+Use edit --dry-run --map for a survey. Replacing or removing an addition needs --expect REVISION.
 --video FPS   --duration SECONDS   --benchmark N   --roam
 Thrum physics, measure, window and pace accept --walk for walking speed.
 Mac window uses a bounded background surface. Add --record for sampled pictures, or --diagnose for timing.
@@ -96,6 +104,7 @@ GODOT_BIN points to the editor for desktop texture compression.`
 function switches(){
   const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate','as'].map(k=>[k,{type:'string'}]))
   options.size={type:'string'}
+  options.expect={type:'string'}
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
   return options
 }
@@ -116,6 +125,7 @@ export function optionsFor(args){
   if(f.world!=null)assert(f.world&&['review','outlines'].includes(cmd),'Use --world ID with review or outlines')
   if(f.as!=null)assert(cmd==='material','Use --as with material')
   if(f.size!=null)assert(cmd==='craft','Use --size with craft')
+  if(f.expect!=null)assert(cmd==='edit','Use --expect with edit')
   assert(!(f.trial&&f.wild),'Choose either --trial or --wild')
   return {cmd,pos,f}
 }
@@ -183,6 +193,10 @@ async function dispatch(root,cmd,pos,f){
   if(cmd==='describe'){
     const {describeGrove}=await import('./describe.mjs')
     return log(describeGrove(root,pos,help,switches()))
+  }
+  if(cmd==='edit'){
+    const {edit}=await import('./edit.mjs')
+    return log(await edit(root,pos,f))
   }
   if(cmd==='craft'){
     const {craft}=await import('./verify-asset.mjs')

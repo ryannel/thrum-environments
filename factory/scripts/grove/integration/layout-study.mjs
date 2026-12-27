@@ -14,12 +14,12 @@ import {addCrossing} from './crossing.mjs'
 import {localGarden} from './local-garden.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local','--craft'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local','--craft','--edit'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft] [--edit]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
-const planning=flags.includes('--plan')
+const planning=flags.includes('--plan'),editing=flags.includes('--edit')
 assert(!planning||!flags.some(f=>['--check','--cold','--godot','--metal'].includes(f)),
   'Use --plan alone or with a layout. Omit it for a complete build.')
 const metal=flags.includes('--metal'),godot=flags.includes('--godot')
@@ -45,7 +45,7 @@ const craft=flags.includes('--craft')
 assert(!planning||!craft,'Inspect finished assets in a separate run from --plan')
 const extensions=flags.includes('--local')||craft
 const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines||extensions
-if(embed&&!planning){
+if(embed&&(!planning||editing)){
   const {catalog}=await import('../catalog.mjs')
   const {makeShelter,makeRails,makeWalls,makeWalkwayTimbers}=await import('./refuge.mjs')
   const [plan]=gamePlan(game,'river-bend')
@@ -159,13 +159,36 @@ for(const id of ['river-bend','cinder']){
         ...(terraces?{height:c?.81:.58,maxCourseChange:1}:{})}})
   }
   const traverse=crossing?addCrossing(world,c):null
+  const original=fileHash(terrain)
+  let edited
+  function apply(){
+    if(!editing)return save(terrain,world)
+    const file=join(root,id+'-changes.json')
+    const change={schema:1,id,paths:world.paths,features:world.features}
+    save(file,change)
+    const args=['edit',id,'apply',file]
+    const [preview]=cli(...args,'--dry-run')
+    assert(preview.dryRun&&!preview.saved&&preview.changes.length)
+    assert.equal(preview.before,edited?.revision??'new')
+    if(!edited)assert(!existsSync(preview.file))
+    else assert.deepEqual(preview.changes.map(q=>q.id),['oxbow'])
+    const [commit]=cli(...args,'--expect',preview.before)
+    assert(commit.saved)
+    assert.equal(fileHash(commit.file),preview.after)
+    assert.deepEqual(commit.survey,preview.survey)
+    assert.deepEqual(json(commit.file),change)
+    assert.equal(fileHash(terrain),original)
+    assert.equal(fileHash(choices),prior)
+    edited={revision:commit.after,changed:commit.changes.map(q=>q.id),survey:commit.survey,
+      layout:retain(commit.file,id+'.layout.json')}
+  }
   if(flags.includes('--cold')){
     pond.center[1]-=1.5
-    save(terrain,world)
+    apply()
     cli('build',id)
     pond.center[1]+=1.5
   }
-  save(terrain,world)
+  apply()
   const site=layoutFor(world).embeds[0]
   let gate,level
   if(embed&&planning){
@@ -246,6 +269,14 @@ for(const id of ['river-bend','cinder']){
     summary:retain(preview.summary,id+'.json'),terrain:retain(terrain,id+'-terrain.json')}
   if(c)retain(preview.schema,'blueprint.schema.json')
   const chart=json(preview.summary)
+  if(edited){
+    study.edit=edited
+    assert.equal(edited.survey.heights,chart.heights)
+    const [repeat]=cli('edit',id,'apply',join(root,id+'-changes.json'))
+    assert(!repeat.saved&&!repeat.changes.length)
+    assert.equal(repeat.after,edited.revision)
+    assert.equal(fileHash(terrain),original)
+  }
   assert.deepEqual(chart.conflicts,[])
   assert.equal(chart.paths.length,crossing?4:3)
   if(crossing){

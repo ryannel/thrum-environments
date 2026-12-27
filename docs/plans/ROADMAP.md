@@ -59,6 +59,8 @@ Extend `SPECIES-PIPELINE`'s dynamic discovery from built-in `factory/scripts/gro
 
 [Structured failures](../../factory/scripts/grove/README.md#handle-a-failed-command) now share an error contract across the installed and workspace CLIs. [Regression tests](../../factory/scripts/grove/problems.test.mjs) cover invalid inputs, route grades, deck and GLB contact, palette estimates and measured device limits.
 
+[Spatial edits](../../factory/scripts/grove/README.md#edit-a-world-without-rewriting-its-survey) support carving, linking, embedding, canopy thinning, batch application and removal with a reviewed revision. [The editor tests](../../factory/scripts/grove/edit.test.mjs) cover conflicting writers, dry runs, choice preservation, cross-biome canopy selection and failure before commit. The layout study accepts `--edit` for a full installed run.
+
 Remove tribal knowledge so a fresh agent can inspect capabilities and edit worlds accurately in one turn:
 - **Self-describing introspection (`grove describe [command|schema|biomes|species|assets]`)**: Machine-readable JSON Schemas, minimal valid examples, live `../thrum-assets` catalogue hits, and detected local tools (`thrum-cook`, `blender`, `godot`, `nano-banana`).
 - **Structured actionable errors**: Validation, grade, contact, and budget failures return `{code, path, actual, limit, suggestion}` JSON alongside exit codes.

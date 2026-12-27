@@ -20,6 +20,9 @@ const examples={
   material:[['gravel','art/bed.png','--as','rust']],asset:[['fir']],adopt:[['brief.json']],
   review:[['rock','rock-6']],outlines:[['fir']],blueprint:[['all'],['river-bend','--bounds=-40,-60,40,40']],
   embed:[['all']],terrain:[['all']],build:[['river-bend']],check:[['river-bend']],deliver:[['all']],
+  edit:[['river-bend','show'],['river-bend','carve','camp','35','15','5','--dry-run','--map'],
+    ['river-bend','link','spur','2','25','18','32','14'],['cinder','embed','refuge','../props/shelter.glb','36','10','6','5'],
+    ['cinder','thin','view','32','14','7','.4'],['cinder','apply','changes.json','--dry-run'],['cinder','remove','view','--dry-run']],
   why:[['river-bend','26','16']],pick:[['river-bend','26','16','3']],zone:[['river-bend','glade.json']],
   place:[['river-bend','visits.json','--map']],field:[['river-bend']],seek:[['river-bend','26','16','5','tree']],
   keep:[['river-bend','fir/-6/-8']],move:[['river-bend','fir/-6/-8','-25','-36']],
@@ -38,16 +41,17 @@ const examples={
 // These switches describe possible side effects, including optional forms.
 // Creating reports and disposable build products is separate from changing
 // a game's inputs or activating an edition.
-const writes=new Set(['init','adopt','reference','material','example','circuit','keep','move','omit','release','zone','attach','deliver','activate'])
+const writes=new Set(['init','adopt','reference','material','example','circuit','keep','move','omit','release','zone','edit','attach','deliver','activate'])
 const code=new Set(['asset','review','outlines','adopt','craft','move','build','check',
   'deliver','attach','stage','portable','preview','evidence','surfaces','appearance'])
-const project=new Set(('route blueprint embed terrain build why seek place footing field check keep move omit release '+
+const project=new Set(('route blueprint edit embed terrain build why seek place footing field check keep move omit release '+
   'preview evidence surfaces appearance portable stage editions contacts changes activate attach zone pick diff deliver browser native').split(' '))
 const noOutput=new Set('doctor describe init reference adopt list circuit example compare zone'.split(' '))
 const world=new Set('route blueprint embed terrain build check preview evidence surfaces appearance portable stage attach deliver browser native'.split(' '))
 const generation=new Set('build check preview evidence surfaces appearance portable stage attach deliver'.split(' '))
 const playback='settings light views duration benchmark record walk against still-air no-flow-bands'
 const switches={
+  edit:'dry-run expect map bounds',
   material:'crop as tileable flip-y',craft:'size',review:'world',outlines:'world',blueprint:'bounds',place:'bounds map',
   footing:'settings',field:'bounds history',preview:'port',evidence:'video duration benchmark roam',
   surfaces:'against',appearance:'against',activate:'dry-run',attach:'dry-run',deliver:'final',workload:'against edition',
@@ -62,7 +66,8 @@ function flags(name,options){
   return Object.fromEntries(keys.map(k=>[k,options[k].type]))
 }
 const related={
-  init:['game','world','terrain','trial'],blueprint:['world','terrain','path','feature','blueprint'],
+  init:['game','world','terrain','trial'],blueprint:['world','terrain','layout','path','feature','blueprint'],
+  edit:['layout','path','feature','zone','choices','error'],
   embed:['feature','prop'],craft:['brief','prop','material'],material:['material'],
   asset:['brief'],adopt:['brief'],zone:['zone'],build:['game','world','terrain','biome','species','atlasGroups'],
   check:['game','world'],deliver:['game','world'],keep:['choices'],move:['choices'],omit:['choices'],release:['choices']

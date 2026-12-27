@@ -6,6 +6,8 @@ See [VISION.md](plans/VISION.md) for the long-term direction and [ROADMAP.md](pl
 
 Inspect the [installed contracts](../factory/scripts/grove/README.md#discover-the-installed-contracts) with `node tools/grove.mjs describe schema`. Use `describe species <id>` for the stock ranges and atlas groups, `describe biomes` for defaults and `describe assets <id>` to check a local library against the current generator.
 
+When several worlds share terrain, [add a layout to just one world](../factory/scripts/grove/README.md#edit-a-world-without-rewriting-its-survey). Use `edit <world> apply <file> --dry-run --map` to fit the proposed paths, structures and zones together.
+
 ---
 
 ## 1. Add a new botanical species

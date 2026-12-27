@@ -13,6 +13,8 @@ Read `describe` before editing an unfamiliar game. Use `describe schema feature`
 
 Start layout work with `blueprint <world>`. Check the sightlines and route warnings, then adjust the terrain recipe’s `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
 
+Use `edit <world> show` to find existing additions. Preview a clearing, path, structure or thinning zone with `--dry-run --map`. Combine related changes in one `edit <world> apply FILE`. Read the proposed diff before using `--expect` to replace any existing addition. Preserve designer choices when resolving a conflict.
+
 For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out. Inspect steep cuts from below. Tune `talus` (0–2) and confirm the delivered counts in `embeds[].skirt`.
 
 Use a `line` feature for a run of signs, fence posts or rails. Place openings in plan after offsetting the line. Read `lines` and `conflicts` in the blueprint. Check the deepest burial, lowest rail and worst joint in the finished report. Walk through each opening from both sides.

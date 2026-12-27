@@ -354,6 +354,44 @@ node "$KIT/integration/spots.mjs" build/grove river-bend "$LAYER"
 
 The example verifies the current play area. A larger survey can have many valid interaction sites outside it. The browser test in `integration/ranger.mjs` uses the WebAssembly ground, matching layer identity, approaching and backing out of each local site. It leaves NPC behaviour to the host.
 
+## Edit a world without rewriting its survey
+
+The optional `<id>.layout.json` lives beside the world recipe. It adds paths, features and density zones to that world. Two worlds can use the same terrain with different layouts. Grove reads additions before surveying, planting or delivering and keeps `<id>.choices.json` and existing zone files independent.
+
+```sh
+node tools/grove.mjs edit river-bend show
+node tools/grove.mjs edit river-bend link spur 2 25 18 32 14 --dry-run --map
+node tools/grove.mjs edit river-bend link spur 2 25 18 32 14
+node tools/grove.mjs edit river-bend carve camp 35 15 5
+node tools/grove.mjs edit river-bend thin view 32 14 7 0.4
+node tools/grove.mjs blueprint river-bend --bounds=16,3,46,26
+node tools/grove.mjs check river-bend
+```
+
+`link` takes width followed by two or more X Z pairs. `carve` takes X Z and radius. Clearings keep deliberate trees and low cover. `thin` adds a circular zone for the world's primary canopy. The last number is the density fraction to retain, from zero to one. The final count depends on available sites.
+
+Use `edit WORLD embed ID GLB X Z WIDTH DEPTH [YAW]` for a solid object with a level base. As in the terrain recipe, GLB paths are relative to the terrain file and must stay in the game. Use `apply` for a doorway, a wall or a crossing. It takes one file conforming to `describe schema layout`. A single batch can reference a path it defines and can include all three sections.
+
+```json
+{
+  "schema": 1,
+  "id": "river-bend",
+  "paths": [{"id":"spur","kind":"footpath","width":2,"points":[[25,18],[32,14]]}],
+  "features": [{"id":"camp","kind":"clearing","center":[35,15],"radius":5}],
+  "zones": [{"id":"view","center":[32,14],"radius":7,"density":{"fir":0.4}}]
+}
+```
+
+```sh
+node tools/grove.mjs edit river-bend apply changes.json --dry-run --map
+node tools/grove.mjs edit river-bend apply changes.json
+node tools/grove.mjs edit river-bend remove camp --dry-run
+```
+
+Read `changes` before saving. Existing additions omitted from a batch stay intact. To replace a row, supply that whole row with the same ID. Replacing or removing requires `--expect` and the exact `before` value from the reviewed dry run. The value is the SHA-256 of the current file, or `new` for a first edit. Repeating identical input returns `saved: false`. Hand edits are allowed. A save formats the layout with one point per line.
+
+`--dry-run` skips the source write. `--map` explicitly creates a review map under `build/grove` or `--out DIR`. Without a supplied `--bounds`, the detail panel follows the changes. Grove checks the proposed layout on survey triangles, fits referenced GLBs, checks paths and reports conflicts with held centres, anchors and logs. A failed operation leaves the original layout intact. The survey cannot see every final branch, packed rock or refined ground triangle. Run `check` and inspect movement in the game after the edit.
+
 ## Block out paths and features
 
 Run `node tools/grove.mjs blueprint all` from the game before building any assets. For a closer look at a fork, use `node tools/grove.mjs blueprint river-bend --bounds=-15,-55,75,5`. The bounds select the detail panel in metres. The overview, route checks and JSON still cover the whole survey.

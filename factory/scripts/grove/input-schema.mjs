@@ -74,6 +74,7 @@ const zone={...object({id:longId,radius:positive,center:meters,path:points,feath
   density:{...map(range(0,12)),minProperties:1}},['id','radius']),...either('center','path'),
   anyOf:[fields('maturity'),fields('density')]}
 const climate=object({sun:number,cover:nonnegative,moisture:number})
+const layout=object({schema:{const:1},id:longId,paths:list(path),features:list(feature),zones:list(zone)},['schema','id'])
 const paletteBudget=object({remainingMeshMiB:nonnegative,remainingMetalTextureMiB:nonnegative,
   remainingChromeTextureMiB:nonnegative,maxNewDraws:natural})
 const variants={...list(natural,1),uniqueItems:true}
@@ -155,6 +156,10 @@ export function inputSchemas(){
     game:sample('Game profile and budgets',game,json(join(templates,'grove.json'))),
     world:sample('World recipe',world,example('stand')),
     terrain:sample('Terrain survey and layout',terrain,example('world')),
+    layout:sample('World additions and edit input',layout,{schema:1,id:'river-bend',
+      paths:[{id:'spur',width:2,points:[[25,18],[32,14]]}],
+      features:[{id:'camp',kind:'clearing',center:[35,15],radius:5}],
+      zones:[{id:'view',center:[32,14],radius:7,density:{fir:.4}}]}),
     trial:sample('Optional authored trial landmarks',trial,example('stand-trial')),
     choices:sample('Held, moved and omitted trees',choices,existsSync(join(templates,'world/river-bend.choices.json'))?
       example('river-bend.choices'):{schema:1,id:'river-bend',trees:[]}),

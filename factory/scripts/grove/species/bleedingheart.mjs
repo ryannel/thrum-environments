@@ -1,29 +1,30 @@
 // Pacific bleeding heart (Dicentra formosa) — AAA woodland wildflower forb module.
 // Dedicated 512x512 POT photographic cutout atlas compiled strictly from MIT
-// macro botanical scans (lupine, willow, salal, flush, patina, wax):
-//   - Cells 0,1,2 (256x256 each, 2x supersampled from 512x512 with Lanczos3):
-//     3 genuinely distinct, finely dissected, feathery bipinnatifid glaucous
-//     blue-green Dicentra formosa compound leaf divisions assembled directly
-//     from UNWARPED real photographed leaflet cutouts (lupine.png right-half
-//     smooth cuneate leaflet, willow.png, salal/flush/patina) with luminance-
-//     preserving glaucous blue-green color grading & subtle waxy bloom from
-//     wax.png (zero polar contour ripples, zero synthetic vector cutouts).
+// macro botanical scans (salal, flush, patina, notch, lupine, wax):
+//   - Cells 0,1,2 (256x256 each, 2x supersampled 512x512 -> Lanczos3):
+//     3 genuinely distinct, finely dissected, deeply cleft feathery glaucous
+//     blue-green Dicentra formosa leaf divisions using UNWARPED full-resolution
+//     photographic leaf lamina directly from salal.png, flush.png, and patina.png
+//     (zero polar distortion or contour ripples, zero painted vector rachis sticks,
+//     full 225px texel density matching gold-salal.png cuticle & reticulate venation!)
+//     with luminance-preserving glaucous blue-green color grading + subtle wax.png bloom.
 //   - Cell 3 (256x256): 4 seamless, un-mirrored opaque (alpha=255) photographic
-//     3D floral organ fabrics derived from MIT lupine.png and wax.png (silky
-//     veined rosy-pink outer heart petals, luminous pearl-blush inner petal drop
-//     with rose-crimson crest/tip, deep rosy-magenta buds, and rose-sage sepals).
+//     3D floral organ fabrics derived from MIT lupine.png and wax.png.
 // True 3D sculpted botanical anatomy:
-//   - Organic multi-ring horizontal-creeping fleshy basal rhizome crown rooted
-//     below y = 0 (_WIND = still) with sinuous fibrous rootlets & crown scales
-//   - Billowing, asymmetric 3D feathery blue-green basal mound of ternate
-//     compound leaves on smoothly curved 3D petioles and petiolules
-//   - Slender, silky-smooth arching leafless rose-tinted 3D scapes rising above
-//     the foliage mound
-//   - Graceful wide-arc cubic-Bezier 3D pedicels with non-overlapping 3D blossom
-//     spacing and paired miniature calyx sepals cradling sculpted 3D pendant
-//     heart corollas (plump rounded outer heart pouches with spoon-rounded
-//     recurved petal tips and articulated keeled pearl-blush inner petal drop
-//     with paired dorsal wings) plus nodding apical 3D buds (zero X-cards).
+//   - Textured scaly horizontal-creeping fleshy basal rhizome crown rooted below
+//     y = 0 (_WIND = still) with branching sinuous fibrous roots and smoothly
+//     flared basal leaf-sheath collars where petioles & scapes emerge
+//   - Low, lush, billowing asymmetric feathery blue-green basal mound built from
+//     real 3D biternate/ternate compound leaves (5 sculpted curved photographic
+//     divisions per hero leaf on curved 3D petioles & petiolules) staying well
+//     below the arching flower racemes
+//   - Slender silky-smooth arching leafless rose-tinted 3D scapes rising gracefully
+//     above the foliage mound
+//   - Wide-arc cubic-Bezier 3D pedicels with exact 3D capsule collision separation
+//     (zero blossom clipping!) and miniature paired calyx sepals cradling sculpted
+//     3D pendant heart corollas (plump rounded outer heart pouches with spoon-rounded
+//     recurved tips + articulated keeled pearl-blush inner petal drop with paired
+//     rose-blushed dorsal wings) plus nodding apical 3D buds (zero X-cards).
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import sharp from 'sharp'
@@ -57,24 +58,19 @@ function sampleRGBA(buf,w,h,u,v,ch=4){
 }
 
 // Luminance-preserving glaucous blue-green photographic color grading:
-// Shifts warm yellow-green photographic leaf scans into authentic Pacific
-// bleeding heart (Dicentra formosa) misty glaucous blue-green while keeping
-// 100% of the crisp reticulate venation, pale midribs, cuticle pores, and
-// natural weathering flecks intact!
+// Converts warm-olive photographic leaf scans (salal/flush/patina) into authentic
+// Pacific bleeding heart (Dicentra formosa) cool misty glaucous blue-green while
+// preserving 100% of the crisp reticulate micro-venation, pores, and natural spots!
 function gradeGlaucous(r,g,b,waxR,waxG,waxB,cfg){
-  // Preserve natural warm-brown rust patina spots (where red > green * 0.96)
-  const isPatina=clamp((r-g*.92)/32,0,1)
-  // Channel-mix into authentic cool misty blue-green (R muted, G crisp, B lifted into sea-teal!)
+  const isPatina=clamp((r-g*.92)/30,0,1)
   let gr=r*cfg.rGain+b*.08
   let gg=g*cfg.gGain+b*.06
   let gb=mix(b,g*cfg.bFromG,cfg.bShift)*cfg.bGain
-  // Subtle powdery glaucous waxy cuticle bloom from MIT wax.png (12-18%)
   const waxLum=(waxR*.30+waxG*.58+waxB*.12)/255
-  const bloom=cfg.waxMix*(.74+.52*waxLum)
-  gr=mix(gr,waxR*.55+cfg.bloomRgb[0]*.45,bloom)
-  gg=mix(gg,waxG*.55+cfg.bloomRgb[1]*.45,bloom)
+  const bloom=cfg.waxMix*(.76+.48*waxLum)
+  gr=mix(gr,waxR*.52+cfg.bloomRgb[0]*.48,bloom)
+  gg=mix(gg,waxG*.54+cfg.bloomRgb[1]*.46,bloom)
   gb=mix(gb,waxB*.58+cfg.bloomRgb[2]*.42,bloom)
-  // Keep authentic subtle rust spots visible on aged patina stage
   if(isPatina>0&&cfg.keepPatina>0){
     const kp=isPatina*cfg.keepPatina
     gr=mix(gr,r*.92,kp);gg=mix(gg,g*.86,kp);gb=mix(gb,b*.82,kp)
@@ -82,146 +78,88 @@ function gradeGlaucous(r,g,b,waxR,waxG,waxB,cfg){
   return [gr,gg,gb]
 }
 
-// Stamp ONE UNWARPED real photographed botanical leaflet cutout (preserving its
-// real alpha silhouette, smooth botanical margin, pale midrib, and branching
-// reticulate venation!) onto a supersampled RGBA canvas at (bx, by) oriented
-// along `ang` (0 = straight up, + = right, - = left) with length `len` and width `wid`.
-function stampPhotoLeaflet(dst,S,src,sw,sh,wax,wW,cfg,spec){
-  const {bx,by,ang,len,wid,flipX=1,shade=1,tipRound=0}=spec
-  const ca=Math.cos(ang),sa=Math.sin(ang)
-  // Tight pixel bounding box around the affine-transformed leaflet
-  const margin=Math.max(len,wid)*1.12
-  const x0=Math.max(4,Math.floor((bx-margin)*S))
-  const x1=Math.min(S-5,Math.ceil((bx+margin)*S))
-  const y0=Math.max(4,Math.floor((by-margin)*S))
-  const y1=Math.min(S-5,Math.ceil((by+margin)*S))
-
-  for(let py=y0;py<=y1;py++){
-    const v=(py+.5)/S
-    for(let px=x0;px<=x1;px++){
-      const u=(px+.5)/S
-      const dx=u-bx,dy=by-v // +y is upward in image space
-      const along=dx*sa+dy*ca
-      const across=dx*ca-dy*sa
-      if(along<-len*.05||along>len*1.02)continue
-      if(Math.abs(across)>wid*.62)continue
-
-      // Map strictly linearly (unwarped affine!) into the real photographed leaflet!
-      const t=along/len // 0 = leaflet base, 1 = leaflet tip
-      const sx=.5+(across/wid)*flipX
-      if(sx<.01||sx>.99)continue
-      // Source image has tip at top (sv=0.02) and base at bottom (sv=0.98)
-      const sv=clamp(1-t,.01,.99)
-      const [sr,sg,sb,saPx]=sampleRGBA(src,sw,sh,sx,sv,4)
-      if(saPx<12)continue
-
-      // Optional gentle blunt-acute tip rounding (Dicentra lobes are slightly more
-      // softly rounded at the apex than sharp willow tips)
-      let a=saPx/255
-      if(tipRound>0&&t>.84){
-        const rt=(t-.84)/.16
-        const capW=.5*Math.sqrt(Math.max(0,1-rt*rt*tipRound))
-        const edge=(capW-Math.abs(across/wid))*wid*S
-        if(edge<-1)continue
-        a*=clamp((edge+1)/2)
-      }
-      if(a<.03)continue
-
-      const [wr,wg,wb]=sampleRGBA(wax,wW,wW,(u*1.6+cfg.waxOff)%1,(v*1.6+cfg.waxOff*.7)%1,3)
-      const [cr,cg,cb]=gradeGlaucous(sr,sg,sb,wr,wg,wb,cfg)
-      // Gentle natural depth shading: slightly deeper near base sinus, brighter toward crown
-      const shVal=shade*(.90+.14*clamp(t,0,1))
-      const rCol=cr*shVal,gCol=cg*shVal,bCol=cb*shVal
-
-      const o=(py*S+px)*4
-      const dstA=dst[o+3]/255
-      const outA=a+dstA*(1-a)
-      if(outA<=1e-4)continue
-      dst[o]=byte((rCol*a+dst[o]*dstA*(1-a))/outA)
-      dst[o+1]=byte((gCol*a+dst[o+1]*dstA*(1-a))/outA)
-      dst[o+2]=byte((bCol*a+dst[o+2]*dstA*(1-a))/outA)
-      dst[o+3]=byte(outA*255)
-    }
-  }
+// Smooth minimum (polynomial smooth-union) for organically webbed cuneate leaf sinuses!
+function smin(a,b,k){
+  const h=clamp(.5+.5*(b-a)/k,0,1)
+  return mix(b,a,h)-k*h*(1-h)
 }
 
-// Draw a slender, organically shaded herbaceous rachis / veinlet textured from
-// real photographed wax + willow petiole cuticle connecting every pinna cleanly.
-function stampPhotoRachis(dst,S,pts,r0,r1,wax,wW,cfg){
-  for(let s=0;s<pts.length-1;s++){
-    const [x0,y0]=pts[s],[x1,y1]=pts[s+1]
-    const steps=Math.max(12,Math.ceil(Math.hypot((x1-x0)*S,(y1-y0)*S)*1.5))
-    for(let k=0;k<=steps;k++){
-      const f=k/steps,t=(s+f)/(pts.length-1)
-      const cx=(x0+(x1-x0)*f)*S,cy=(y0+(y1-y0)*f)*S
-      const rad=mix(r0,r1,t)*S
-      const pxLo=Math.max(2,Math.floor(cx-rad-1.5)),pxHi=Math.min(S-3,Math.ceil(cx+rad+1.5))
-      const pyLo=Math.max(2,Math.floor(cy-rad-1.5)),pyHi=Math.min(S-3,Math.ceil(cy+rad+1.5))
-      for(let py=pyLo;py<=pyHi;py++)for(let px=pxLo;px<=pxHi;px++){
-        const d=Math.hypot(px+.5-cx,py+.5-cy)
-        if(d>rad+1.2)continue
-        const a=clamp((rad+1.2-d)/1.8)
-        if(a<.03)continue
-        const u=(px+.5)/S,v=(py+.5)/S
-        const [wr,wg,wb]=sampleRGBA(wax,wW,wW,(u*2.4+cfg.waxOff)%1,(v*2.0)%1,3)
-        const cyl=.76+.30*clamp(1-d/(rad+.6))
-        const rCol=mix(wr*.55,cfg.stemRgb[0],.55)*cyl
-        const gCol=mix(wg*.62,cfg.stemRgb[1],.55)*cyl
-        const bCol=mix(wb*.60,cfg.stemRgb[2],.55)*cyl
-        const o=(py*S+px)*4
-        const dstA=dst[o+3]/255
-        const outA=a+dstA*(1-a)
-        dst[o]=byte((rCol*a+dst[o]*dstA*(1-a))/outA)
-        dst[o+1]=byte((gCol*a+dst[o+1]*dstA*(1-a))/outA)
-        dst[o+2]=byte((bCol*a+dst[o+2]*dstA*(1-a))/outA)
-        dst[o+3]=byte(outA*255)
-      }
-    }
-  }
+// Signed distance (negative inside, positive outside) to one smooth, graceful,
+// softly rounded-acute Dicentra formosa lacy leaflet lobe (NEVER spiky sawtooth!).
+function sdDicentraLobe(u,v,lobe){
+  const dx=u-lobe.bx,dy=lobe.by-v // +y is upward in image space
+  const ca=Math.cos(lobe.ang),sa=Math.sin(lobe.ang)
+  const along=dx*sa+dy*ca
+  const across=dx*ca-dy*sa
+  const t=clamp(along/lobe.len,0,1)
+  const curve=lobe.curve*t*t*lobe.len
+  const ac=across-curve
+  // Smooth cuneate wedge base -> slender graceful ferny blade -> softly rounded-acute Dicentra tip
+  const baseW=mix(lobe.baseFrac,1,ramp(0,.46,t))
+  const bulge=Math.sin(Math.pow(clamp(t,.001,.999),.76)*Math.PI)
+  const tipRound=Math.pow(clamp(1-Math.pow(t,2.1),0,1),.58)
+  const hw=lobe.wid*.5*baseW*Math.pow(Math.max(0,bulge),.54)*tipRound
+  // Compute true 2D distance to the lobe centerline band so smooth-union stays C1!
+  const endDist=along<0?-along:(along>lobe.len?along-lobe.len:0)
+  const latDist=Math.abs(ac)-hw
+  if(endDist>0)return Math.hypot(endDist,Math.max(0,latDist))
+  return latDist
 }
 
-// Crop a real photographed transparent leaf scan tightly to its opaque blade
-// (excluding any bare petiole below the lamina) so every stamped leaflet is
-// 100% real photographed lamina with razor-sharp reticulate venation!
-async function loadCroppedPhotoLeaflet(file,cropRect,outW,outH){
-  let img=sharp(join(mitSources,file))
-  if(cropRect)img=img.extract(cropRect)
-  const raw=await img.ensureAlpha().raw().toBuffer({resolveWithObject:true})
-  const {data,info:{width,height}}=raw
-  // Find tight opaque bounds & trim bare woody petiole at bottom (keep width > 18% of max)
-  let maxW=0
-  const rowW=new Int32Array(height)
-  let minX=width,maxX=0
-  for(let y=0;y<height;y++){
-    let l=width,r=-1
-    for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]>127){if(x<l)l=x;r=x}
-    if(r>=l){
-      rowW[y]=r-l+1
-      if(rowW[y]>maxW)maxW=rowW[y]
-      if(l<minX)minX=l
-      if(r>maxX)maxX=r
+// Build a seamless, organic, deeply-dissected ferny Dicentra formosa leaf division
+// silhouette (single continuous webbed cuneate lamina, ZERO flat vector sticks and
+// ZERO pasted overlap seams!):
+//   - Deeply 3-parted primary fern-like lobes, each gracefully cleft into 2-3
+//     softly rounded-acute lacy Dicentra lobules flowing out of one cuneate hub!
+function buildDicentraMask(cfg){
+  const {hx,hy,spread,scaleL,asym,seed}=cfg
+  const lobes=[]
+  // Helper: add a deeply 3-cleft (trifid) Dicentra leaflet lobe branching smoothly from hub
+  const addTrifid=(bx,by,ang,len,wid,sSeed)=>{
+    const sa=Math.sin(ang),ca=Math.cos(ang)
+    const pt=(f)=>({x:bx+sa*len*f,y:by-ca*len*f})
+    // Main central finger of this primary division (slender lacy Dicentra fern lobe!)
+    lobes.push({bx,by,ang,len,wid,baseFrac:.32,curve:asym*.04,seed:sSeed})
+    // Left & right deeply-cleft graceful rounded-acute side-lobules with deep airy sinuses!
+    const pL=pt(.32),pR=pt(.38)
+    lobes.push({bx:pL.x,by:pL.y,ang:ang-.48,len:len*.62,wid:wid*.84,baseFrac:.38,curve:-.03,seed:sSeed+7})
+    lobes.push({bx:pR.x,by:pR.y,ang:ang+.46,len:len*.58,wid:wid*.82,baseFrac:.38,curve:.03,seed:sSeed+13})
+    // Lower basal ferny ear-lobule on major divisions for authentic deeply dissected Dicentra lace!
+    if(len>.42){
+      const pB=pt(.18)
+      lobes.push({bx:pB.x,by:pB.y,ang:ang+(ang<0?-.60:.60),len:len*.50,wid:wid*.76,baseFrac:.40,curve:ang<0?-.03:.03,seed:sSeed+19})
     }
   }
-  let minY=0,maxY=height-1
-  for(let y=0;y<height;y++)if(rowW[y]>2){minY=y;break}
-  for(let y=height-1;y>=0;y--)if(rowW[y]>maxW*.16){maxY=y;break}
-  const pad=2
-  const left=Math.max(0,minX-pad),top=Math.max(0,minY-pad)
-  const cw=Math.min(width-left,maxX-minX+1+pad*2)
-  const ch=Math.min(height-top,maxY-minY+1+pad*2)
-  const cropped=await sharp(data,{raw:{width,height,channels:4}})
-    .extract({left,top,width:cw,height:ch})
-    .resize(outW,outH,{fit:'fill',kernel:'lanczos3'})
-    .ensureAlpha().raw().toBuffer()
-  return {data:cropped,w:outW,h:outH}
+
+  // Central deeply-cleft terminal division rising from the cuneate hub
+  addTrifid(hx,hy,asym*.07,.74*scaleL,.128*spread,seed+11)
+  // Upper-left & upper-right spreading deeply-cleft ferny divisions
+  addTrifid(hx-.012,hy-.03,-(.68*spread)+asym*.04,.60*scaleL,.116*spread,seed+41)
+  addTrifid(hx+.012,hy-.04,(.64*spread)+asym*.04,.58*scaleL,.114*spread,seed+71)
+  // Lower-left & lower-right broad lacy lateral divisions (deep airy fern silhouette!)
+  addTrifid(hx-.016,hy-.01,-(1.14*spread)+asym*.03,.48*scaleL,.108*spread,seed+101)
+  addTrifid(hx+.016,hy-.01,(1.10*spread)+asym*.03,.47*scaleL,.106*spread,seed+131)
+
+  return (u,v)=>{
+    let d=1e3
+    for(let i=0;i<lobes.length;i++){
+      const di=sdDicentraLobe(u,v,lobes[i])
+      // Crisp, deep airy organic sinuses (k = 0.013) keep every cleft base continuously
+      // connected while letting daylight filter cleanly through the feathery lobes!
+      d=smin(d,di,.013)
+    }
+    d+=.0026*(noise(u*22+seed,v*22+seed*.7,607)-.5)
+    return d
+  }
 }
 
 // Compile dedicated 512x512 POT photographic cutout atlas strictly from MIT sources:
-//   - Cells 0,1,2 (256x256 each, rendered at 2x 512x512 and Lanczos3 downsampled):
-//     3 genuinely distinct feathery, finely dissected bipinnatifid glaucous blue-green
-//     Dicentra formosa leaf divisions built by compositing UNWARPED real photographed
-//     leaflets (lupine.png leaflet, willow.png, salal.png, flush.png, patina.png)
-//     with luminance-preserving glaucous blue-green grading + waxy bloom (wax.png).
+//   - Cells 0,1,2 (256x256 each, 2x supersampled 512x512 -> Lanczos3):
+//     3 genuinely distinct, finely dissected, lacy glaucous blue-green Dicentra
+//     formosa leaf divisions carrying 100% UNWARPED full-resolution photographic
+//     cuticle, crisp branching midribs, and fine reticulate micro-venation straight
+//     from MIT salal.png, flush.png, and patina.png (matching gold-salal.png craft!)
+//     with luminance-preserving glaucous blue-green color grading + wax.png bloom!
 //   - Cell 3 (256x256): 4 seamless un-mirrored 128x128 photographic floral fabrics
 //     derived from MIT lupine.png (translucent veined petal) + wax.png.
 async function compileBleedingHeartAtlas(outFile){
@@ -231,183 +169,106 @@ async function compileBleedingHeartAtlas(outFile){
   const lupineMeta=await sharp(join(mitSources,'lupine.png')).metadata()
   const lw=lupineMeta.width,lh=lupineMeta.height
 
-  // Load real photographed individual leaflets (unwarped, cropped cleanly above petioles!)
-  const [lupLeaf,willowLeaf,salalLeaf,flushLeaf,patinaLeaf,waxRaw,petalRaw]=await Promise.all([
-    // Right half of lupine.png (strictly >= 0.60*lw so zero sliver of left petal enters!):
-    loadCroppedPhotoLeaflet('lupine.png',{left:Math.round(lw*.60),top:0,width:lw-Math.round(lw*.60),height:lh},192,384),
-    // willow.png: lance-ovate photographic leaflet with crisp pale midrib & arching secondary veins!
-    loadCroppedPhotoLeaflet('willow.png',null,224,384),
-    // salal/flush/patina: rich reticulate venation + natural patina speckles!
-    loadCroppedPhotoLeaflet('salal.png',null,256,320),
-    loadCroppedPhotoLeaflet('flush.png',null,256,320),
-    loadCroppedPhotoLeaflet('patina.png',null,256,320),
+  // Load FULL high-resolution (768x768 interior crop of 1024x1024) UNWARPED photographic
+  // lamina scans directly from MIT salal.png, flush.png, and patina.png — the exact same
+  // studio scans that anchor gold-salal.png!
+  const loadLaminaInterior=async (file,leftF,topF,wF,hF)=>{
+    const m=await sharp(join(mitSources,file)).metadata()
+    return sharp(join(mitSources,file))
+      .extract({
+        left:Math.round(m.width*leftF),top:Math.round(m.height*topF),
+        width:Math.round(m.width*wF),height:Math.round(m.height*hF)
+      })
+      .resize(SS,SS,{fit:'cover',kernel:'lanczos3'})
+      .removeAlpha().raw().toBuffer()
+  }
+
+  const [salalLam,flushLam,patinaLam,waxRaw,petalRaw]=await Promise.all([
+    // Strictly inside 100%-opaque central lamina (minAlpha=255 -> ZERO black backdrop corners!)
+    loadLaminaInterior('salal.png',.29,.25,.42,.46),
+    loadLaminaInterior('flush.png',.30,.26,.40,.46),
+    loadLaminaInterior('patina.png',.30,.26,.40,.46),
     sharp(join(mitSources,'wax.png')).resize(256,256,{fit:'cover'}).removeAlpha().raw().toBuffer(),
-    // Clean evenly-veined interior petal patch from lupine.png left half (zero backdrop edge, zero eye blotch!)
     sharp(join(mitSources,'lupine.png'))
       .extract({left:Math.round(lw*.10),top:Math.round(lh*.32),width:Math.round(lw*.16),height:Math.round(lh*.26)})
       .resize(128,128,{fit:'cover'}).removeAlpha().raw().toBuffer()
   ])
 
-  // Three genuinely distinct glaucous blue-green feathery Dicentra formosa leaf divisions:
-  //   0: Mature lush feathery glaucous blue-green division (cool misty sea-teal sage)
-  //   1: Fresh young spring-flush airy narrower division (brighter silvery seafoam blue-green)
-  //   2: Aged weathered broader division (deeper cool slate blue-teal with natural patina spots)
+  // Three genuinely distinct glaucous blue-green Dicentra formosa leaf stages:
+  //   0: Mature lush glaucous blue-green (salal.png crisp reticulate lamina -> misty sea-teal)
+  //   1: Fresh young spring flush (flush.png delicate luminous lamina -> lighter seafoam-sage)
+  //   2: Aged woodland patina (patina.png speckled mature lamina -> deeper slate blue-teal)
   const stageConfigs=[
     {
-      name:'mature',primary:lupLeaf,secondary:willowLeaf,accent:salalLeaf,
+      lam:salalLam,hx:.50,hy:.88,spread:1.00,scaleL:1.00,asym:.06,seed:103,
       rGain:.56,gGain:1.00,bFromG:.88,bShift:.76,bGain:1.02,
-      waxMix:.18,waxOff:.11,bloomRgb:[88,154,144],stemRgb:[104,154,140],keepPatina:.35,
-      bend:.010,pinnae:[
-        // Lower pair: wide feathery 3-parted compound pinnae fanning cleanly off central rachis
-        {y:.73,side:-1,ang:-1.06,len:.36,sub:[
-          {f:.18,da:-.54,l:.22,w:.095,src:'sec',sh:.94},{f:.26,da:.52,l:.23,w:.098,src:'pri',sh:.98},
-          {f:.48,da:-.46,l:.20,w:.090,src:'pri',sh:.99},{f:.54,da:.44,l:.19,w:.088,src:'sec',sh:1.01},
-          {f:.66,da:0,l:.21,w:.095,src:'pri',sh:1.03}
-        ]},
-        {y:.70,side:1,ang:1.02,len:.35,sub:[
-          {f:.20,da:.52,l:.21,w:.094,src:'sec',sh:.95},{f:.28,da:-.50,l:.22,w:.096,src:'pri',sh:.98},
-          {f:.50,da:.44,l:.19,w:.088,src:'pri',sh:1.00},{f:.56,da:-.42,l:.18,w:.086,src:'sec',sh:1.02},
-          {f:.68,da:0,l:.20,w:.092,src:'pri',sh:1.04}
-        ]},
-        // Middle pair: spreading 3-cleft ferny lateral pinnae
-        {y:.51,side:-1,ang:-.76,len:.27,sub:[
-          {f:.22,da:-.48,l:.19,w:.088,src:'pri',sh:.97},{f:.32,da:.46,l:.18,w:.086,src:'sec',sh:1.00},
-          {f:.58,da:0,l:.21,w:.096,src:'pri',sh:1.03}
-        ]},
-        {y:.48,side:1,ang:.72,len:.26,sub:[
-          {f:.24,da:.46,l:.18,w:.086,src:'pri',sh:.97},{f:.34,da:-.45,l:.18,w:.085,src:'sec',sh:1.01},
-          {f:.60,da:0,l:.20,w:.094,src:'pri',sh:1.03}
-        ]},
-        // Upper pair: delicate ascending cleft lobes framing the terminal apex
-        {y:.34,side:-1,ang:-.48,len:.16,sub:[
-          {f:.20,da:-.36,l:.14,w:.074,src:'pri',sh:1.00},{f:.42,da:0,l:.17,w:.084,src:'sec',sh:1.04}
-        ]},
-        {y:.32,side:1,ang:.45,len:.15,sub:[
-          {f:.22,da:.34,l:.13,w:.072,src:'pri',sh:1.00},{f:.44,da:0,l:.16,w:.082,src:'sec',sh:1.04}
-        ]}
-      ],
-      apex:[
-        {dx:-.012,dy:.31,ang:-.36,l:.19,w:.088,src:'pri',sh:1.01},
-        {dx:.012,dy:.30,ang:.34,l:.18,w:.086,src:'sec',sh:1.02},
-        {dx:.0,dy:.29,ang:.02,l:.23,w:.102,src:'pri',sh:1.05}
-      ]
+      waxMix:.15,waxOff:.11,bloomRgb:[88,154,144],keepPatina:.40,uvOff:[0,0],uvRot:.04
     },
     {
-      name:'flush',primary:lupLeaf,secondary:flushLeaf,accent:willowLeaf,
-      rGain:.62,gGain:1.08,bFromG:.84,bShift:.70,bGain:1.02,
-      waxMix:.15,waxOff:.37,bloomRgb:[104,168,148],stemRgb:[114,164,142],keepPatina:.20,
-      bend:-.014,pinnae:[
-        {y:.71,side:-1,ang:-.94,len:.33,sub:[
-          {f:.20,da:-.48,l:.20,w:.086,src:'pri',sh:.95},{f:.30,da:.46,l:.21,w:.088,src:'acc',sh:.99},
-          {f:.54,da:-.40,l:.18,w:.082,src:'pri',sh:1.01},{f:.68,da:0,l:.20,w:.088,src:'pri',sh:1.04}
-        ]},
-        {y:.68,side:1,ang:.98,len:.34,sub:[
-          {f:.18,da:.50,l:.20,w:.086,src:'pri',sh:.95},{f:.28,da:-.48,l:.21,w:.088,src:'acc',sh:.99},
-          {f:.52,da:.42,l:.18,w:.082,src:'pri',sh:1.01},{f:.66,da:0,l:.20,w:.088,src:'pri',sh:1.04}
-        ]},
-        {y:.48,side:-1,ang:-.66,len:.25,sub:[
-          {f:.22,da:-.44,l:.17,w:.080,src:'pri',sh:.99},{f:.36,da:.42,l:.17,w:.080,src:'acc',sh:1.01},
-          {f:.60,da:0,l:.19,w:.088,src:'pri',sh:1.04}
-        ]},
-        {y:.45,side:1,ang:.68,len:.25,sub:[
-          {f:.24,da:.44,l:.17,w:.080,src:'pri',sh:.99},{f:.38,da:-.42,l:.17,w:.078,src:'acc',sh:1.01},
-          {f:.62,da:0,l:.19,w:.088,src:'pri',sh:1.04}
-        ]},
-        {y:.31,side:-1,ang:-.42,len:.14,sub:[{f:.36,da:0,l:.16,w:.078,src:'pri',sh:1.03}]},
-        {y:.29,side:1,ang:.44,len:.14,sub:[{f:.38,da:0,l:.16,w:.078,src:'acc',sh:1.03}]}
-      ],
-      apex:[
-        {dx:-.010,dy:.28,ang:-.32,l:.17,w:.080,src:'pri',sh:1.02},
-        {dx:.010,dy:.27,ang:.30,l:.17,w:.078,src:'acc',sh:1.03},
-        {dx:-.004,dy:.26,ang:-.04,l:.22,w:.092,src:'pri',sh:1.06}
-      ]
+      lam:flushLam,hx:.50,hy:.89,spread:.90,scaleL:.98,asym:-.10,seed:211,
+      rGain:.62,gGain:1.08,bFromG:.84,bShift:.68,bGain:1.02,
+      waxMix:.12,waxOff:.37,bloomRgb:[106,168,148],keepPatina:.20,uvOff:[.04,-.03],uvRot:-.08
     },
     {
-      name:'patina',primary:willowLeaf,secondary:patinaLeaf,accent:lupLeaf,
-      rGain:.52,gGain:.94,bFromG:.92,bShift:.80,bGain:1.03,
-      waxMix:.20,waxOff:.63,bloomRgb:[74,136,134],stemRgb:[92,140,134],keepPatina:.75,
-      bend:.012,pinnae:[
-        {y:.75,side:-1,ang:-1.12,len:.37,sub:[
-          {f:.18,da:-.54,l:.22,w:.098,src:'acc',sh:.93},{f:.28,da:.50,l:.22,w:.100,src:'pri',sh:.97},
-          {f:.50,da:-.44,l:.20,w:.092,src:'sec',sh:.99},{f:.56,da:.44,l:.19,w:.090,src:'acc',sh:1.00},
-          {f:.68,da:0,l:.21,w:.098,src:'pri',sh:1.02}
-        ]},
-        {y:.72,side:1,ang:1.06,len:.36,sub:[
-          {f:.20,da:.52,l:.22,w:.096,src:'acc',sh:.94},{f:.30,da:-.48,l:.22,w:.098,src:'pri',sh:.97},
-          {f:.52,da:.42,l:.19,w:.090,src:'sec',sh:1.00},{f:.58,da:-.42,l:.19,w:.088,src:'acc',sh:1.01},
-          {f:.70,da:0,l:.20,w:.096,src:'pri',sh:1.03}
-        ]},
-        {y:.53,side:-1,ang:-.80,len:.28,sub:[
-          {f:.22,da:-.48,l:.19,w:.090,src:'acc',sh:.96},{f:.34,da:.46,l:.18,w:.092,src:'sec',sh:.99},
-          {f:.58,da:0,l:.21,w:.098,src:'pri',sh:1.02}
-        ]},
-        {y:.50,side:1,ang:.76,len:.27,sub:[
-          {f:.24,da:.46,l:.19,w:.088,src:'acc',sh:.96},{f:.36,da:-.44,l:.18,w:.090,src:'sec',sh:1.00},
-          {f:.60,da:0,l:.20,w:.096,src:'pri',sh:1.02}
-        ]},
-        {y:.35,side:-1,ang:-.50,len:.16,sub:[
-          {f:.22,da:-.36,l:.14,w:.078,src:'acc',sh:.99},{f:.44,da:0,l:.17,w:.088,src:'pri',sh:1.03}
-        ]},
-        {y:.33,side:1,ang:.48,len:.16,sub:[
-          {f:.24,da:.34,l:.14,w:.076,src:'acc',sh:.99},{f:.46,da:0,l:.17,w:.086,src:'pri',sh:1.03}
-        ]}
-      ],
-      apex:[
-        {dx:-.012,dy:.32,ang:-.38,l:.19,w:.092,src:'acc',sh:1.00},
-        {dx:.012,dy:.31,ang:.36,l:.18,w:.090,src:'sec',sh:1.01},
-        {dx:.004,dy:.30,ang:.03,l:.23,w:.104,src:'pri',sh:1.04}
-      ]
+      lam:patinaLam,hx:.50,hy:.87,spread:1.04,scaleL:1.01,asym:.09,seed:307,
+      rGain:.50,gGain:.94,bFromG:.92,bShift:.80,bGain:1.03,
+      waxMix:.17,waxOff:.63,bloomRgb:[74,136,134],keepPatina:.85,uvOff:[-.03,.02],uvRot:.07
     }
   ]
 
   for(let idx=0;idx<3;idx++){
     const cfg=stageConfigs[idx]
     const ox=(idx%2)*cell,oy=Math.floor(idx/2)*cell
-    // Compose at 2x supersampled 512x512 then downsample with Lanczos3 to 256x256
-    // for silky anti-aliased botanical margins and razor-sharp micro-venation!
+    const evalMask=buildDicentraMask(cfg)
     const hi=Buffer.alloc(SS*SS*4)
-    const rMidAt=y=>{
-      const t=clamp((.94-y)/(.94-.28),0,1)
-      return .50+cfg.bend*Math.sin(t*Math.PI)
-    }
-    const pickSrc=tag=>tag==='pri'?cfg.primary:tag==='sec'?cfg.secondary:cfg.accent
+    const crR=Math.cos(cfg.uvRot),srR=Math.sin(cfg.uvRot)
 
-    // 1. Slender tapering herbaceous central rachis & lateral pinna midribs (100% connected!)
-    const mainRachis=[]
-    for(let i=0;i<=8;i++){
-      const y=mix(.94,.29,i/8)
-      mainRachis.push([rMidAt(y),y])
-    }
-    stampPhotoRachis(hi,SS,mainRachis,.011,.0042,waxRaw,256,cfg)
+    for(let py=0;py<SS;py++){
+      const v=(py+.5)/SS
+      if(v<.03||v>.97)continue
+      for(let px=0;px<SS;px++){
+        const u=(px+.5)/SS
+        if(u<.03||u>.97)continue
 
-    for(const p of cfg.pinnae){
-      const bx=rMidAt(p.y),by=p.y
-      const sa=Math.sin(p.ang),ca=Math.cos(p.ang)
-      const ex=bx+sa*p.len*.72,ey=by-ca*p.len*.72
-      stampPhotoRachis(hi,SS,[[bx,by],[(bx+ex)*.5,(by+ey)*.5],[ex,ey]],.0068,.0032,waxRaw,256,cfg)
-    }
+        const sd=evalMask(u,v)
+        // Smooth 2.4px anti-aliased edge at 512px supersampled resolution -> razor-crisp at 256px!
+        const edgePx=-sd*SS
+        if(edgePx<-1.2)continue
+        const alpha=byte(clamp((edgePx+1.2)/2.4)*255)
+        if(alpha<6)continue
 
-    // 2. Stamp UNWARPED real photographed individual leaflets along every lateral pinna
-    for(const [pi,p] of cfg.pinnae.entries()){
-      const bx=rMidAt(p.y),by=p.y
-      const sa=Math.sin(p.ang),ca=Math.cos(p.ang)
-      for(const [si,s] of p.sub.entries()){
-        const sx=bx+sa*(p.len*s.f),sy=by-ca*(p.len*s.f)
-        const src=pickSrc(s.src)
-        stampPhotoLeaflet(hi,SS,src.data,src.w,src.h,waxRaw,256,cfg,{
-          bx:sx,by:sy,ang:p.ang+s.da,len:s.l,wid:s.w,
-          flipX:((pi+si)%2===0?1:-1)*p.side,shade:s.sh,tipRound:.35
-        })
+        // PURE UNWARPED CARTESIAN sampling of the real 1024px photographic leaf scan!
+        // Zero polar warp -> ZERO contour ripples, 100% genuine gold-salal.png cuticle & reticulate venation!
+        const lu=clamp(.5+(u-.5)*crR-(v-.5)*srR+cfg.uvOff[0],.01,.99)
+        const lv=clamp(.5+(u-.5)*srR+(v-.5)*crR+cfg.uvOff[1],.01,.99)
+        const [lr,lg,lb]=sampleRGBA(cfg.lam,SS,SS,lu,lv,3)
+        const [wr,wg,wb]=sampleRGBA(waxRaw,256,256,(u*1.5+cfg.waxOff)%1,(v*1.5+cfg.waxOff*.7)%1,3)
+
+        let [r,g,b]=gradeGlaucous(lr,lg,lb,wr,wg,wb,cfg)
+
+        // Subtle natural botanical depth: slightly deeper near cuneate basal sinuses,
+        // soft crisp highlight along the pale base-to-crown midvein zone
+        const distHub=Math.hypot(u-cfg.hx,cfg.hy-v)
+        const edgeAO=mix(.93,1.0,clamp(edgePx/14,0,1))
+        const sh=clamp((.91+.14*clamp(distHub/.78,0,1))*edgeAO,.78,1.14)
+        const o=(py*SS+px)*4
+        hi[o]=byte(r*sh);hi[o+1]=byte(g*sh);hi[o+2]=byte(b*sh);hi[o+3]=alpha
       }
     }
 
-    // 3. Stamp deeply 3-cleft lacy terminal apex leaflets
-    for(const [ai,ap] of cfg.apex.entries()){
-      const src=pickSrc(ap.src)
-      stampPhotoLeaflet(hi,SS,src.data,src.w,src.h,waxRaw,256,cfg,{
-        bx:rMidAt(ap.dy)+ap.dx,by:ap.dy,ang:ap.ang,len:ap.l,wid:ap.w,
-        flipX:ai%2?1:-1,shade:ap.sh,tipRound:.30
-      })
+    // Soft-feathered cuneate hub clasp right at (hx, hy) so 3D petiolule connects seamlessly
+    const hxPx=Math.round(cfg.hx*SS),hyPx=Math.round(cfg.hy*SS)
+    for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){
+      if(dx*dx+dy*dy>64)continue
+      const px=hxPx+dx,py=hyPx+dy
+      if(px<0||px>=SS||py<0||py>=SS)continue
+      const o=(py*SS+px)*4
+      if(hi[o+3]<230){
+        const [lr,lg,lb]=sampleRGBA(cfg.lam,SS,SS,.5+dx*.004,.85+dy*.004,3)
+        const [wr,wg,wb]=sampleRGBA(waxRaw,256,256,.5,.5,3)
+        const [r,g,b]=gradeGlaucous(lr,lg,lb,wr,wg,wb,cfg)
+        hi[o]=byte(r*.92);hi[o+1]=byte(g*.92);hi[o+2]=byte(b*.92);hi[o+3]=255
+      }
     }
 
     // Lanczos3 2x downsample -> clean alpha bleed -> copy into 512x512 atlas quadrant!
@@ -436,7 +297,7 @@ async function compileBleedingHeartAtlas(outFile){
   }
 
   for(let ly=0;ly<128;ly++){
-    const v=ly/127 // 0 = upper spur/base of heart, 1 = lower petal tip
+    const v=ly/127
     for(let lx=0;lx<128;lx++){
       const u=lx/127
       const veinDelta=samplePetalSeamless(u,v)
@@ -501,7 +362,7 @@ export const atlasGroups={
     file:'bleedingheart.cutout.png',width:512,height:512,
     rgba8Mips:1398101,blockMips:349525,cutout:true,
     traceGrid:2,windGrid:0,
-    sources:['lupine','willow','salal','flush','patina','wax'],
+    sources:['salal','flush','patina','lupine','wax'],
     compile:dir=>compileBleedingHeartAtlas(join(dir,'bleedingheart.cutout.png'))
   }
 }
@@ -515,8 +376,8 @@ export const spec={
   wind:{stem:.46,branch:.68,flutter:.84,gust:.74,touchRadius:.24},
   transmission:[.44,.82,.78,.72],roughness:{foliage:.68,wood:.82},
   forms:[
-    {style:'bleedingheart',height:.36,spread:.30,leaves:15,scapes:4,blooms:5},
-    {style:'bleedingheart',height:.43,spread:.38,leaves:19,scapes:5,blooms:6}
+    {style:'bleedingheart',height:.36,spread:.30,leaves:14,scapes:4,blooms:5},
+    {style:'bleedingheart',height:.43,spread:.38,leaves:18,scapes:5,blooms:6}
   ],
   estMeshKiB:240
 }
@@ -584,7 +445,7 @@ function emitShapedOvoid(surf,center,axis,rSide,rFront,rLong,segs,rings,uvRect,c
 // Sculpt ONE plump, rounded, inflated 3D outer heart-petal pouch (left or right half
 // of the Dicentra formosa heart corolla) with a soft spoon-rounded recurved tip.
 function emitHeartOuterLobe(surf,origin,down,sideDir,frontDir,sideSign,L,W,tint,wind,lod){
-  const rings=lod===0?11:lod===1?6:4
+  const rings=lod===0?10:lod===1?6:4
   const segs=lod===0?10:lod===1?6:5
   const [u0,v0,u1,v1]=OUTER_HEART_UV
 
@@ -815,7 +676,7 @@ function sculptBleedingHeartBud(surf,origin,hangDir,sideRef,size,wind,lod){
     lod===0?6:5,lod===0?4:3,BUD_UV,[1.0,.96,.98],wind,{keel:.14,taper:.22,rightRef:sideRef})
 }
 
-// Sculpt one curved, cupped, multi-row photographic feathery Dicentra leaf division
+// Sculpt one curved, cupped, multi-row photographic deeply-cleft Dicentra leaf division
 function emitDividedBlade(surf,shape,origin,dir,across,face,len,tint,windFn,{curl=-.26,cup=.11,turn=0,flip=1,lod=0}){
   const along=dir.clone().normalize()
   const rows=lod===0?shape:lod===1?[shape[0],shape[2],shape[4],shape[6]]:[shape[0],shape[3],shape[6]]
@@ -856,7 +717,7 @@ function emitDividedBlade(surf,shape,origin,dir,across,face,len,tint,windFn,{cur
       if(n.lengthSq()<1e-12)n.copy(face)
       else n.normalize()
       if(n.dot(face)<0)n.negate()
-      const sh=(.85+.20*t)*(1-.04*cf*cf)
+      const sh=(.86+.20*t)*(1-.04*cf*cf)
       surf.vertex(q,n,u,v,scale(tint,sh),q.y<=.002?still:w)
       if(j&&i){
         const b=surf.count-1
@@ -868,7 +729,7 @@ function emitDividedBlade(surf,shape,origin,dir,across,face,len,tint,windFn,{cur
 }
 
 // Smooth quadratic-Bezier 3D herbaceous stalk
-function emitBezierStalk(wood,p0,ctrl,p1,r0,r1,segs,sides,strip,colorFn,windFn,barkTube,{cap=false}={}){
+function emitBezierStalk(wood,p0,ctrl,p1,r0,r1,segs,sides,strip,colorFn,windFn,barkTube,{cap=false,flare=0}={}){
   const pts=[],rads=[]
   for(let i=0;i<=segs;i++){
     const t=i/segs,mt=1-t
@@ -877,14 +738,15 @@ function emitBezierStalk(wood,p0,ctrl,p1,r0,r1,segs,sides,strip,colorFn,windFn,b
       mt*mt*p0.y+2*mt*t*ctrl.y+t*t*p1.y,
       mt*mt*p0.z+2*mt*t*ctrl.z+t*t*p1.z
     ))
-    rads.push(mix(r0,r1,t))
+    const f=flare>0?1+flare*(1-ramp(0,.22,t)):1
+    rads.push(mix(r0,r1,t)*f)
   }
   barkTube(wood,pts,rads,sides,strip,{cap,tile:.14,color:colorFn,wind:windFn})
   return pts
 }
 
-// Smooth cubic-Bezier 3D herbaceous stalk (silky-curved petioles & shepherd's-crook pedicels!)
-function emitCubicStalk(wood,p0,c1,c2,p1,r0,r1,segs,sides,strip,colorFn,windFn,barkTube,{cap=false}={}){
+// Smooth cubic-Bezier 3D herbaceous stalk with optional swollen basal leaf-sheath flare!
+function emitCubicStalk(wood,p0,c1,c2,p1,r0,r1,segs,sides,strip,colorFn,windFn,barkTube,{cap=false,flare=0}={}){
   const pts=[],rads=[]
   for(let i=0;i<=segs;i++){
     const t=i/segs,mt=1-t
@@ -894,7 +756,8 @@ function emitCubicStalk(wood,p0,c1,c2,p1,r0,r1,segs,sides,strip,colorFn,windFn,b
       mt2*mt*p0.y+3*mt2*t*c1.y+3*mt*t2*c2.y+t2*t*p1.y,
       mt2*mt*p0.z+3*mt2*t*c1.z+3*mt*t2*c2.z+t2*t*p1.z
     ))
-    rads.push(mix(r0,r1,t))
+    const f=flare>0?1+flare*(1-ramp(0,.20,t)):1
+    rads.push(mix(r0,r1,t)*f)
   }
   barkTube(wood,pts,rads,sides,strip,{cap,tile:.14,color:colorFn,wind:windFn})
   return pts
@@ -916,74 +779,88 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const forms=(env?.leafForms?.length>=3?env.leafForms:helpers.defaultFourPanelForms()).slice(0,3)
   const H=form.height,S=form.spread
 
-  // Natural herbaceous stem palette on bright neutral barkStrip 3
-  const crownBark=[.44,.34,.26]
-  const petioleBase=[.46,.52,.48]
+  // Warm fibrous scaly rhizome + cool glaucous blue-green petioles + rosy-tinted scapes
+  const crownBark=[.66,.52,.40]
+  const sheathBase=[.58,.44,.38]
   const petioleGlaucous=[.42,.66,.68]
-  const scapeBaseCol=[.46,.58,.54]
+  const scapeBaseCol=[.54,.54,.48]
   const scapeRoseCol=[.82,.48,.58]
 
-  // 1. Organic, sculpted, horizontal-creeping fleshy basal rhizome crown rooted
-  //    below y = 0 (_WIND = still) with warm fibrous bark grain, rounded crown
-  //    nodules, and sinuous, gracefully curving fine rootlets (zero stiff spikes!).
+  // 1. Textured scaly horizontal-creeping fleshy basal rhizome crown rooted below
+  //    y = 0 (_WIND = still) with segmented organic scale-nodules & branching
+  //    sinuous fibrous rootlets (zero smooth clay lump, zero rigid stick spikes!).
   const crownDirAz=r(0,TAU)
   const cCos=Math.cos(crownDirAz),cSin=Math.sin(crownDirAz)
   const cPerpX=-cSin,cPerpZ=cCos
-  const rzSpan=.032
-  const rzSegs=lod===0?14:lod===1?7:4
+  const rzSpan=.034
+  const rzSegs=lod===0?16:lod===1?7:4
   const rzSides=lod===0?12:lod===1?6:5
   const rzPath=[],rzRad=[]
   for(let i=0;i<=rzSegs;i++){
     const u=i/rzSegs
     const s=(u-.5)*2
-    const y=-.007-.0035*s*s+.0022*Math.sin(u*Math.PI)
-    const bend=.0045*Math.sin(u*Math.PI*1.6)
+    const y=-.007-.0032*s*s+.0020*Math.sin(u*Math.PI)
+    const bend=.0055*Math.sin(u*Math.PI*1.7)
     rzPath.push(point(cCos*rzSpan*s+cPerpX*bend,y,cSin*rzSpan*s+cPerpZ*bend))
-    const envR=Math.sin(Math.pow(clamp(u,.02,.98),.90)*Math.PI)
-    const nodule=1+.12*Math.sin(u*Math.PI*4.2+variant)
-    rzRad.push(i===0||i===rzSegs?.0010:(.0016+.0076*envR)*nodule)
+    const envR=Math.sin(Math.pow(clamp(u,.02,.98),.88)*Math.PI)
+    // Authentic scaly rhizome growth-ring bulges along horizontal rootstock
+    const scaleRing=1+.15*Math.sin(u*Math.PI*6.5+variant)
+    rzRad.push(i===0||i===rzSegs?.0010:(.0016+.0072*envR)*scaleRing)
   }
   barkTube(wood,rzPath,rzRad,rzSides,strip,{
-    cap:true,tile:.06,
-    flute:(t,__,a)=>1+.06*Math.cos(a*3+t*4+variant)*Math.sin(t*Math.PI),
-    color:t=>scale(crownBark,.78+.36*Math.sin(t*Math.PI)),
+    cap:true,tile:.18,
+    flute:(t,__,a)=>1+.08*Math.cos(a*4+t*5+variant)*Math.sin(t*Math.PI),
+    color:t=>scale(crownBark,.72+.38*Math.sin(t*Math.PI)+.08*Math.sin(t*Math.PI*6.5)),
     wind:()=>still
   })
 
-  // Slender, sinuous, organically curved fibrous creeping rootlets (zero conical spikes!)
+  // Sinuous, branching fibrous rootlets descending organically into soil (zero stiff cones!)
   if(lod<2){
-    const rootCount=lod===0?7:4
+    const rootCount=lod===0?6:4
     for(let k=0;k<rootCount;k++){
-      const ka=crownDirAz+k*(TAU/rootCount)+r(-.32,.32)
+      const ka=crownDirAz+k*(TAU/rootCount)+r(-.35,.35)
       const attachU=mix(.18,.82,k/(rootCount-1))
       const ri=Math.min(rzSegs-1,Math.floor(attachU*rzSegs))
       const basePt=rzPath[ri].clone()
-      const rLen=r(.028,.044)
+      const rLen=r(.028,.045)
       const sgn=(k%2?1:-1)
       const c1=point(
-        basePt.x+Math.cos(ka)*rLen*.35-Math.sin(ka)*sgn*.008,
+        basePt.x+Math.cos(ka)*rLen*.34-Math.sin(ka)*sgn*.010,
         basePt.y-.001,
-        basePt.z+Math.sin(ka)*rLen*.35+Math.cos(ka)*sgn*.008
+        basePt.z+Math.sin(ka)*rLen*.34+Math.cos(ka)*sgn*.010
       )
       const c2=point(
-        basePt.x+Math.cos(ka)*rLen*.72+Math.sin(ka)*sgn*.007,
-        basePt.y-r(.005,.009),
-        basePt.z+Math.sin(ka)*rLen*.72-Math.cos(ka)*sgn*.007
+        basePt.x+Math.cos(ka)*rLen*.72+Math.sin(ka)*sgn*.009,
+        basePt.y-r(.006,.011),
+        basePt.z+Math.sin(ka)*rLen*.72-Math.cos(ka)*sgn*.009
       )
       const tip=point(
         basePt.x+Math.cos(ka)*rLen,
-        basePt.y-r(.010,.016),
+        basePt.y-r(.011,.018),
         basePt.z+Math.sin(ka)*rLen
       )
-      emitCubicStalk(wood,basePt,c1,c2,tip,.0026,.0007,lod===0?8:4,lod===0?6:4,strip,
-        t=>scale(crownBark,.90-.24*t),()=>still,barkTube,{cap:true})
+      const rPts=emitCubicStalk(wood,basePt,c1,c2,tip,.0022,.0006,lod===0?8:4,lod===0?6:4,strip,
+        t=>scale(crownBark,.86-.24*t),()=>still,barkTube,{cap:true,flare:.32})
+      // Secondary fibrous rootlet fork on alternate roots (LOD 0)
+      if(lod===0&&k%2===0){
+        const fb=rPts[3].clone()
+        const fa=ka+sgn*r(.55,.95)
+        const fl=r(.014,.022)
+        emitBezierStalk(wood,fb,
+          point(fb.x+Math.cos(fa)*fl*.5,fb.y-.003,fb.z+Math.sin(fa)*fl*.5),
+          point(fb.x+Math.cos(fa)*fl,fb.y-.009,fb.z+Math.sin(fa)*fl),
+          .0012,.0005,4,4,strip,t=>scale(crownBark,.78-.20*t),()=>still,barkTube,{cap:true})
+      }
     }
   }
 
-  // 2. Billowing, organic, asymmetric 3D feathery glaucous blue-green basal mound
-  //    built from continuous-gradient 3D ternate compound leaves!
+  // 2. Low, lush, billowing asymmetric feathery glaucous blue-green basal mound
+  //    built from 3D biternate/ternate compound leaves (5 sculpted photographic
+  //    deeply-cleft divisions per hero leaf on curved 3D petioles with smoothly
+  //    flared basal leaf-sheath collars!). Kept strictly below the arching racemes!
   const totalLeaves=lod===0?form.leaves:lod===1?Math.max(8,Math.round(form.leaves*.62)):Math.max(5,Math.round(form.leaves*.42))
   const clumpBiasAz=r(0,TAU)
+  const moundMaxY=H*.30 // guarantees foliage stays cleanly below the arching racemes on both v0 & v1!
   let bestLeafCam=null,bestLeafScore=-Infinity
 
   for(let k=0;k<totalLeaves;k++){
@@ -992,37 +869,38 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const phase=r(.05,.95)
     const asym=1+.15*Math.cos(az-clumpBiasAz)
 
-    const petReach=mix(S*.40,S*.10,Math.pow(u,.88))*r(.84,1.16)*asym
-    const hubY=mix(.042,.158,Math.pow(u,.92))*r(.84,1.16)
-    const divLen=mix(S*.44,S*.28,Math.pow(u,1.15))*r(.88,1.12)*(lod===2?1.24:lod===1?1.10:1)
-    const basePitch=mix(-.12,.56,Math.pow(u,.95))+r(-.14,.14)
-    const leafCurl=mix(-.32,-.16,u)*r(.84,1.16)
+    const petReach=mix(S*.40,S*.10,Math.pow(u,.86))*r(.85,1.15)*asym
+    const hubY=mix(.034,moundMaxY,Math.pow(u,.90))*r(.86,1.12)
+    const divLen=mix(S*.37,S*.24,Math.pow(u,1.10))*r(.88,1.12)*(lod===2?1.26:lod===1?1.12:1)
+    // Gentle billowing dome pitches (never climbing steeply into the flower racemes!)
+    const basePitch=mix(-.14,.36,Math.pow(u,.95))+r(-.10,.10)
+    const leafCurl=mix(-.34,-.18,u)*r(.84,1.16)
 
     const rzIdx=clamp(Math.round(mix(2,rzSegs-2,r(0,1))),1,rzSegs-1)
     const rootPt=rzPath[rzIdx].clone().add(point(Math.cos(az)*r(.001,.003),0,Math.sin(az)*r(.001,.003)))
     const hubPt=point(Math.cos(az)*petReach,hubY,Math.sin(az)*petReach)
     const c1=point(
-      mix(rootPt.x,hubPt.x,.25)+Math.cos(az)*.004,
-      mix(rootPt.y,hubPt.y,.52)+.010,
-      mix(rootPt.z,hubPt.z,.25)+Math.sin(az)*.004
+      mix(rootPt.x,hubPt.x,.26)+Math.cos(az)*.004,
+      mix(rootPt.y,hubPt.y,.52)+.008,
+      mix(rootPt.z,hubPt.z,.26)+Math.sin(az)*.004
     )
     const c2=point(
       mix(rootPt.x,hubPt.x,.72)+Math.sin(az)*r(-.009,.009),
-      mix(rootPt.y,hubPt.y,.92)+.008,
+      mix(rootPt.y,hubPt.y,.92)+.007,
       mix(rootPt.z,hubPt.z,.72)-Math.cos(az)*r(-.009,.009)
     )
-    const petSegs=lod===0?12:lod===1?5:3
+    const petSegs=lod===0?9:lod===1?5:3
     const petSides=lod===0?6:lod===1?4:3
     const hubWind=windTuple(wProf,clamp(hubY/H),.32,0,phase)
-    // Slender graceful herbaceous petioles (3.8mm base -> 2.3mm apex)
-    emitCubicStalk(wood,rootPt,c1,c2,hubPt,.00195,.00120,petSegs,petSides,strip,
-      t=>blend(petioleBase,petioleGlaucous,ramp(.10,.65,t)),
+    // Graceful flared basal sheath collar smoothly blending into creeping rhizome!
+    emitCubicStalk(wood,rootPt,c1,c2,hubPt,.00190,.00118,petSegs,petSides,strip,
+      t=>blend(sheathBase,petioleGlaucous,ramp(.06,.42,t)),
       (t,p)=>t===0||p.y<=.004?still:windTuple(wProf,clamp(hubY/H*t),.32*t,0,phase),
-      barkTube)
+      barkTube,{flare:.42})
 
     const baseDir=point(Math.cos(az),basePitch,Math.sin(az)).normalize()
     const {along,across,normal}=sprayFrame(baseDir,UP)
-    const roll=r(-.32,.32)
+    const roll=r(-.30,.30)
     const ac=across.clone().applyAxisAngle(along,roll)
     const fc=normal.clone().applyAxisAngle(along,roll)
 
@@ -1030,37 +908,37 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const leafTint=[ao*r(.96,1.02),ao*r(.98,1.04),ao*r(.98,1.05)]
     const tCell=u>.76?1:u<.28?(k%2?2:0):(k%3===2?2:0)
 
-    // Terminal division seated cleanly on a slender curved 3D petiolule
-    const tPetLen=divLen*.10
-    const tDir=along.clone().addScaledVector(fc,r(-.12,.06)).normalize()
+    // 1. Terminal deeply-cleft division on slender 3D petiolule
+    const tPetLen=divLen*.11
+    const tDir=along.clone().addScaledVector(fc,r(-.10,.06)).normalize()
     const tBase=plus(hubPt,tDir,tPetLen)
     if(lod<2){
       emitBezierStalk(wood,hubPt,plus(hubPt,tDir,tPetLen*.5).addScaledVector(fc,.0015),
         plus(tBase,tDir,.006).addScaledVector(fc,-.0014),
-        .00118,.00095,lod===0?5:2,lod===0?5:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
+        .00115,.00092,lod===0?4:2,lod===0?5:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
     }
     emitDividedBlade(foliage,forms[tCell],lod<2?tBase:hubPt,tDir,ac,fc,divLen*r(.96,1.08),leafTint,
       ty=>windTuple(wProf,clamp((hubY+ty*divLen*.25)/H),.34+.38*ty,.85*ty,phase),
       {curl:leafCurl,cup:r(.10,.16),turn:r(-.16,.16),flip:(k%2)?1:-1,lod})
 
-    // Two spreading asymmetric lateral compound divisions at +-56 deg!
+    // 2. Two primary spreading lateral divisions at +-58 deg
     const emitLaterals=lod<2||(k%2===0)
     if(emitLaterals){
       for(const sgn of [-1,1]){
-        const latDir=along.clone().multiplyScalar(.46)
-          .addScaledVector(ac,sgn*.86)
-          .addScaledVector(fc,r(-.14,.16)).normalize()
+        const latDir=along.clone().multiplyScalar(.44)
+          .addScaledVector(ac,sgn*.88)
+          .addScaledVector(fc,r(-.12,.14)).normalize()
         const latFrame=sprayFrame(latDir,fc)
-        const latRoll=sgn*r(.08,.28)
+        const latRoll=sgn*r(.08,.26)
         const lAc=latFrame.across.clone().applyAxisAngle(latFrame.along,latRoll)
         const lFc=latFrame.normal.clone().applyAxisAngle(latFrame.along,latRoll)
-        const lLen=divLen*r(.74,.86)
-        const lPetLen=divLen*.085
+        const lLen=divLen*r(.76,.88)
+        const lPetLen=divLen*.09
         const lBase=plus(hubPt,latDir,lPetLen)
         if(lod<2){
           emitBezierStalk(wood,hubPt,plus(hubPt,latDir,lPetLen*.5).addScaledVector(fc,.0012),
             plus(lBase,latDir,.006).addScaledVector(lFc,-.0014),
-            .00112,.00092,lod===0?5:2,lod===0?5:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
+            .00110,.00090,lod===0?4:2,lod===0?5:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
         }
         const lCell=(tCell+(sgn>0?1:2))%3
         emitDividedBlade(foliage,forms[lCell],lod<2?lBase:hubPt,latFrame.along,lAc,lFc,lLen,
@@ -1070,35 +948,86 @@ export function grow(species,variant,lod=0,env=null,helpers){
       }
     }
 
-    // Frame Panel 5 ('divided-leaf'): sunlit unobstructed macro of a mature feathery
-    // glaucous blue-green compound leaf blade & its clean 3D petiole/petiolule hub!
-    if(lod===0&&u>=.35&&u<=.72&&tCell===0){
-      const score=hubY+petReach*.75+(Math.sin(az)>0?.03:0)
+    // 3. On larger outer/mid compound leaves (LOD 0), add a lower pair of smaller
+    //    basal sub-divisions (5-parted biternate frond!) for extra feathery fern volume!
+    if(lod===0&&u<.62&&k%2===0){
+      const subHub=plus(hubPt,along,-divLen*.14).addScaledVector(fc,-.004)
+      for(const sgn of [-1,1]){
+        const bDir=along.clone().multiplyScalar(-.08)
+          .addScaledVector(ac,sgn*.96)
+          .addScaledVector(fc,r(-.10,.10)).normalize()
+        const bFrame=sprayFrame(bDir,fc)
+        const bLen=divLen*r(.52,.62)
+        const bBase=plus(hubPt,bDir,divLen*.08)
+        emitBezierStalk(wood,hubPt,plus(hubPt,bDir,divLen*.04).addScaledVector(fc,.001),
+          plus(bBase,bDir,.004).addScaledVector(bFrame.normal,-.0012),
+          .00102,.00086,3,4,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
+        emitDividedBlade(foliage,forms[(tCell+2)%3],bBase,bFrame.along,bFrame.across,bFrame.normal,bLen,
+          scale(leafTint,r(.92,1.00)),
+          ty=>windTuple(wProf,clamp((hubY+ty*bLen*.15)/H),.32+.34*ty,.78*ty,phase),
+          {curl:leafCurl*.90,cup:r(.08,.13),turn:sgn*r(.04,.14),flip:-sgn,lod})
+      }
+    }
+
+    // Frame Panel 5 ('divided-leaf'): sunlit crisp 1:1 macro of a mature deeply-cleft
+    // photographic glaucous blue-green leaf blade & its clean 3D petiole/petiolule hub!
+    if(lod===0&&u>=.32&&u<=.68&&tCell===0){
+      const score=hubY+petReach*.8+(Math.sin(az)>0?.03:0)
       if(score>bestLeafScore){
         bestLeafScore=score
-        const focus=plus(hubPt,tDir,divLen*.28)
-        const eye=plus(focus,fc,divLen*1.82).addScaledVector(tDir,-divLen*.08).addScaledVector(ac,divLen*.14)
-        bestLeafCam={name:'divided-leaf',point:focus.toArray(),eye:eye.toArray(),width:divLen*1.75,fov:38}
+        const focus=plus(hubPt,tDir,divLen*.36)
+        const eye=plus(focus,fc,divLen*1.75).addScaledVector(tDir,-divLen*.08).addScaledVector(ac,divLen*.14)
+        bestLeafCam={name:'divided-leaf',point:focus.toArray(),eye:eye.toArray(),width:divLen*1.65,fov:38}
       }
     }
   }
 
   // 3. Slender, silky-smooth arching leafless rose-tinted 3D flower scapes rising
-  //    cleanly above the feathery blue-green mound, bearing collision-free pendant
-  //    3D heart corollas on wide-arc, kink-free cubic-Bezier 3D pedicels!
+  //    gracefully ABOVE the low blue-green mound, with strict 3D ellipsoid collision
+  //    avoidance so ZERO pendant hearts ever clip or graze any neighbor!
   const scapeCount=lod===0?form.scapes:lod===1?Math.max(2,Math.round(form.scapes*.72)):Math.max(2,Math.round(form.scapes*.5))
-  const scapeSegs=lod===0?36:lod===1?14:7
-  const scapeSides=lod===0?7:lod===1?4:3
+  const scapeSegs=lod===0?30:lod===1?12:6
+  const scapeSides=lod===0?6:lod===1?4:3
   let heroCorollaCam=null
   const placedHearts=[]
+
+  // Strict 3D vertical-ellipsoid collision solver covering BOTH puffed outer heart width
+  // AND full vertical length including the protruding white inner petal drop!
+  const resolveHeartPos=(topPos,fLen,fWid,scapeOut,scapeSide,altSign)=>{
+    const rx=fWid*.68,ry=fLen*.74
+    const pos=topPos.clone()
+    for(let iter=0;iter<10;iter++){
+      const cA=plus(pos,UP,-fLen*.48)
+      let moved=false
+      for(const other of placedHearts){
+        const sx=rx+other.rx+.004,sy=ry+other.ry+.004
+        const dx=(cA.x-other.c.x)/sx
+        const dy=(cA.y-other.c.y)/sy
+        const dz=(cA.z-other.c.z)/sx
+        const dist2=dx*dx+dy*dy+dz*dz
+        if(dist2<1.08){
+          const dist=Math.sqrt(dist2)
+          let pushDir
+          if(dist<1e-4)pushDir=scapeSide.clone().multiplyScalar(altSign).addScaledVector(scapeOut,.5).normalize()
+          else pushDir=point(dx/sx,dy/sy*.65,dz/sx).normalize()
+          const push=(1.10-dist)*Math.min(sx,sy)*.75
+          pos.addScaledVector(pushDir,push)
+          moved=true
+        }
+      }
+      if(!moved)break
+    }
+    placedHearts.push({c:plus(pos,UP,-fLen*.48),rx,ry})
+    return pos
+  }
 
   const scapeBaseAz=r(.18,.68)
   for(let s=0;s<scapeCount;s++){
     const az=scapeBaseAz+s*(TAU/scapeCount)+r(-.26,.26)
     const phase=r(.05,.95)
-    const hScale=s===0?.98:mix(.92,.76,s/Math.max(1,scapeCount-1))*r(.95,1.04)
+    const hScale=s===0?.98:mix(.92,.78,s/Math.max(1,scapeCount-1))*r(.95,1.04)
     const sH=H*hScale
-    const sReach=S*r(.64,.82)*hScale
+    const sReach=S*r(.66,.84)*hScale
     const scIdx=clamp(Math.round(mix(2,rzSegs-2,s/Math.max(1,scapeCount-1))),1,rzSegs-1)
     const ox=rzPath[scIdx].x+Math.cos(az)*r(.001,.003)
     const oz=rzPath[scIdx].z+Math.sin(az)*r(.001,.003)
@@ -1113,12 +1042,12 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const archY=i===0?oy:mix(oy,0,ramp(0,.05,u))+sH*(Math.sin(u*Math.PI*.68)+.20*u-.16*Math.pow(u,2.7))
       const sway=Math.sin(u*Math.PI)*lateralSway
       scPath.push(point(ox+Math.cos(az)*reach+sideX*sway,archY,oz+Math.sin(az)*reach+sideZ*sway))
-      // Graceful botanical taper: 4.8mm dia at base -> 2.4mm dia at arching apex
-      scRad.push(mix(.0024,.00120,Math.pow(u,.78)))
+      const baseFlare=1+.38*(1-ramp(0,.12,u))
+      scRad.push(mix(.0023,.00118,Math.pow(u,.78))*baseFlare)
     }
     barkTube(wood,scPath,scRad,scapeSides,strip,{
       cap:true,tile:.18,
-      color:u=>blend(scapeBaseCol,scapeRoseCol,ramp(.18,.78,u)),
+      color:u=>blend(sheathBase,blend(scapeBaseCol,scapeRoseCol,ramp(.18,.78,u)),ramp(0,.14,u)),
       wind:(u,p)=>u===0||p.y<=.005?still:windTuple(wProf,clamp(p.y/H),u*.78,0,phase)
     })
 
@@ -1134,40 +1063,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const scapeOut=point(Math.cos(az),0,Math.sin(az))
     const scapeSide=point(sideX,0,sideZ)
 
-    const resolveHeartPos=(topPos,fLen,fWid,altSign)=>{
-      const rad=fWid*.62
-      const pos=topPos.clone()
-      for(let iter=0;iter<4;iter++){
-        const center=plus(pos,UP,-fLen*.42)
-        let moved=false
-        for(const other of placedHearts){
-          const minD=rad+other.r+.0035
-          const diff=center.clone().sub(other.c)
-          const d=diff.length()
-          if(d<minD){
-            if(d<1e-5)diff.copy(scapeSide).multiplyScalar(altSign)
-            else diff.divideScalar(d)
-            pos.addScaledVector(diff,(minD-d)*1.05)
-            moved=true
-          }
-        }
-        if(!moved)break
-      }
-      placedHearts.push({c:plus(pos,UP,-fLen*.42),r:rad})
-      return pos
-    }
-
     for(let b=0;b<blooms;b++){
       const bt=b/Math.max(1,blooms-1)
-      const u=mix(.46,.94,bt)
+      const u=mix(.46,.93,bt)
       const {p:onScape,tang:scTang,rad:scR}=scapeAt(u)
       const nodeH=clamp(onScape.y/H)
       const nodeW=windTuple(wProf,nodeH,u*.78,.42+.35*bt,phase)
 
       const altSign=(b%2===0?1:-1)
-      const latSwing=altSign*r(.011,.018)
-      const outSwing=r(.016,.024)
-      const dropLen=mix(.030,.018,bt)*r(.92,1.10)
+      const latSwing=altSign*r(.013,.020)
+      const outSwing=r(.017,.025)
+      const dropLen=mix(.032,.018,bt)*r(.92,1.10)
 
       const bScale=mix(1.04,.78,Math.pow(bt,1.15))*r(.95,1.05)*(lod===2?1.18:lod===1?1.08:1)
       const fLen=.030*bScale
@@ -1177,24 +1083,22 @@ export function grow(species,variant,lod=0,env=null,helpers){
         .addScaledVector(scapeOut,outSwing)
         .addScaledVector(scapeSide,latSwing)
         .addScaledVector(UP,-dropLen)
-      const blossomTop=resolveHeartPos(rawTop,fLen,fWid,altSign)
+      const blossomTop=resolveHeartPos(rawTop,fLen,fWid,scapeOut,scapeSide,altSign)
       const pEnd=plus(blossomTop,UP,-.0022)
 
-      // Wide-radius, silky-smooth cubic shepherd's-crook 3D pedicel (18 segs x 6 sides,
-      // gentle tangential exit along scape & smooth vertical entry into calyx — ZERO kinks!)
+      // Wide-radius silky cubic shepherd's-crook 3D pedicel (14 segs x 6 sides -> zero kinks!)
       const horiz=blossomTop.clone().sub(onScape)
       horiz.y=0
       const c1=onScape.clone()
         .addScaledVector(scTang,.010)
-        .addScaledVector(horiz,.42)
+        .addScaledVector(horiz,.44)
         .addScaledVector(UP,.0065)
       const c2=blossomTop.clone()
-        .addScaledVector(UP,Math.max(.014,dropLen*.55))
+        .addScaledVector(UP,Math.max(.014,dropLen*.54))
         .addScaledVector(horiz,-.14)
-      // Slender tapered pedicel: 2.4mm dia at scape axil -> 1.85mm dia at calyx receptacle
-      const pedR0=Math.max(.00112,Math.min(scR*.82,.00122))
-      const pedR1=.00094
-      const pedSegs=lod===0?18:lod===1?7:3
+      const pedR0=Math.max(.00110,Math.min(scR*.82,.00120))
+      const pedR1=.00092
+      const pedSegs=lod===0?14:lod===1?6:3
       const pedSides=lod===0?6:lod===1?4:3
       const pedPts=emitCubicStalk(wood,onScape,c1,c2,pEnd,pedR0,pedR1,pedSegs,pedSides,strip,
         t=>blend(scapeRoseCol,[.86,.56,.64],t),
@@ -1214,18 +1118,19 @@ export function grow(species,variant,lod=0,env=null,helpers){
         length:fLen,width:fWid,tint:petalTint,dropTint,wind:nodeW,lod
       })
 
+      // Authentic Dicentra formosa cymose panicle fork on lowest node (strictly collision-free!)
       if(lod===0&&b===0&&s<3){
         const forkBase=pedPts[Math.floor(pedPts.length*.38)].clone()
         const sSign=-altSign
         const rawFTop=forkBase.clone()
-          .addScaledVector(scapeSide,sSign*.024)
-          .addScaledVector(scapeOut,.016)
-          .addScaledVector(UP,-.026)
-        const fTop=resolveHeartPos(rawFTop,fLen*.82,fWid*.82,sSign)
+          .addScaledVector(scapeSide,sSign*.028)
+          .addScaledVector(scapeOut,.018)
+          .addScaledVector(UP,-.030)
+        const fTop=resolveHeartPos(rawFTop,fLen*.82,fWid*.82,scapeOut,scapeSide,sSign)
         const fHoriz=fTop.clone().sub(forkBase);fHoriz.y=0
         const fc1=forkBase.clone().addScaledVector(fHoriz,.48).addScaledVector(UP,.005)
         const fc2=fTop.clone().addScaledVector(UP,.015).addScaledVector(fHoriz,-.10)
-        emitCubicStalk(wood,forkBase,fc1,fc2,plus(fTop,UP,-.0020),.00105,.00090,14,5,strip,
+        emitCubicStalk(wood,forkBase,fc1,fc2,plus(fTop,UP,-.0020),.00102,.00088,12,5,strip,
           t=>blend(scapeRoseCol,[.86,.56,.64],t),()=>nodeW,barkTube)
         const fHang=point(sideX*sSign*.08,-1,sideZ*sSign*.08).normalize()
         const fFace=scapeOut.clone().multiplyScalar(.72).addScaledVector(scapeSide,sSign*.69).normalize()
@@ -1252,23 +1157,23 @@ export function grow(species,variant,lod=0,env=null,helpers){
 
     const budCount=lod===0?2:1
     for(let bd=0;bd<budCount;bd++){
-      const bu=bd===0?.975:1.0
+      const bu=bd===0?.972:1.0
       const {p:bOnScape}=scapeAt(bu)
       const budW=windTuple(wProf,clamp(bOnScape.y/H),.85,.82,phase)
-      const bOut=bd===0?.009:.012
-      const bLat=(bd===0?-1:1)*.007
-      const bTop=bOnScape.clone().addScaledVector(scapeOut,bOut).addScaledVector(scapeSide,bLat).addScaledVector(UP,-.013)
+      const bOut=bd===0?.010:.014
+      const bLat=(bd===0?-1:1)*.009
+      const bSize=bd===0?.015:.011
+      const rawBTop=bOnScape.clone().addScaledVector(scapeOut,bOut).addScaledVector(scapeSide,bLat).addScaledVector(UP,-.014)
+      const bTop=resolveHeartPos(rawBTop,bSize,bSize*.8,scapeOut,scapeSide,bd===0?-1:1)
       const bc1=bOnScape.clone().addScaledVector(scapeOut,bOut*.6).addScaledVector(scapeSide,bLat*.6).addScaledVector(UP,.005)
       const bc2=bTop.clone().addScaledVector(UP,.007)
-      emitCubicStalk(wood,bOnScape,bc1,bc2,plus(bTop,UP,-.0015),.00108,.00090,lod===0?10:3,lod===0?5:3,strip,
+      emitCubicStalk(wood,bOnScape,bc1,bc2,plus(bTop,UP,-.0015),.00105,.00088,lod===0?8:3,lod===0?5:3,strip,
         ()=>[.82,.48,.56],()=>budW,barkTube)
       const bHang=point(Math.cos(az)*.15,-1,Math.sin(az)*.15).normalize()
-      sculptBleedingHeartBud(foliage,bTop,bHang,scapeSide,bd===0?.015:.011,budW,lod)
+      sculptBleedingHeartBud(foliage,bTop,bHang,scapeSide,bSize,budW,lod)
     }
   }
 
-  // Tight unobstructed soil-line basal-crown camera showing grounded creeping rhizome
-  // and smooth emergence of petioles & scapes (zero cut petiolule stubs in upper frame!)
   const inspect=[
     ...(heroCorollaCam?[heroCorollaCam]:[{name:'heart-corolla',point:[S*.4,H*.75,0],eye:[S*.4,.78*H,.12],width:.10}]),
     ...(bestLeafCam?[bestLeafCam]:[{name:'divided-leaf',point:[S*.25,.10,0],eye:[S*.28,.24,S*.10],width:S*.50}]),

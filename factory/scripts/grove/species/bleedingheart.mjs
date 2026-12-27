@@ -136,19 +136,19 @@ function buildFernyDicentraDivision(cfg){
 
   if(variant===0){
     // Cell 0 (salal.png): Classic mature finely-dissected lacy Dicentra primary division
-    // All lobes rooted cleanly along the central hub/midrib (zero floating/flat-cut bases!)
+    // All lobes rooted cleanly along the central hub/midrib (zero floating/flat-cut bases or inner slits!)
     // Graceful 3-cleft central ferny division (slender, deeply incised, asymmetric)
-    lobes.push({bx:hx,by:hy-.14,ang:.03,len:.56,wid:.162,baseFrac:.28,curve:.06,seed:seed+11,sideSkew:.05})
-    lobes.push({bx:hx-.01,by:hy-.24,ang:-.44,len:.36,wid:.124,baseFrac:.34,curve:-.05,seed:seed+23,sideSkew:-.04})
-    lobes.push({bx:hx+.01,by:hy-.20,ang:.48,len:.33,wid:.118,baseFrac:.34,curve:.07,seed:seed+37,sideSkew:.04})
+    lobes.push({bx:hx,by:hy-.14,ang:.03,len:.56,wid:.160,baseFrac:.32,curve:.06,seed:seed+11,sideSkew:.05})
+    lobes.push({bx:hx-.01,by:hy-.24,ang:-.44,len:.36,wid:.124,baseFrac:.36,curve:-.05,seed:seed+23,sideSkew:-.04})
+    lobes.push({bx:hx+.005,by:hy-.20,ang:.48,len:.34,wid:.120,baseFrac:.38,curve:.07,seed:seed+37,sideSkew:.04})
     // Sweeping deeply-cleft left lateral division (rooted right at hub)
-    lobes.push({bx:hx-.01,by:hy-.04,ang:-.94,len:.44,wid:.144,baseFrac:.28,curve:-.07,seed:seed+53,sideSkew:.05})
-    lobes.push({bx:hx-.08,by:hy-.09,ang:-.60,len:.29,wid:.106,baseFrac:.34,curve:-.04,seed:seed+67})
-    lobes.push({bx:hx-.01,by:hy+.01,ang:-1.28,len:.35,wid:.110,baseFrac:.26,curve:.06,seed:seed+79})
+    lobes.push({bx:hx-.01,by:hy-.04,ang:-.94,len:.44,wid:.142,baseFrac:.30,curve:-.07,seed:seed+53,sideSkew:.05})
+    lobes.push({bx:hx-.08,by:hy-.09,ang:-.60,len:.29,wid:.104,baseFrac:.36,curve:-.04,seed:seed+67})
+    lobes.push({bx:hx-.01,by:hy+.01,ang:-1.28,len:.35,wid:.108,baseFrac:.28,curve:.06,seed:seed+79})
     // Sweeping deeply-cleft right lateral division (staggered slightly higher & unequal)
-    lobes.push({bx:hx+.01,by:hy-.07,ang:.88,len:.42,wid:.140,baseFrac:.28,curve:.06,seed:seed+97,sideSkew:-.05})
-    lobes.push({bx:hx+.07,by:hy-.12,ang:.54,len:.27,wid:.104,baseFrac:.34,curve:.04,seed:seed+113})
-    lobes.push({bx:hx+.01,by:hy-.01,ang:1.22,len:.36,wid:.112,baseFrac:.26,curve:-.05,seed:seed+131})
+    lobes.push({bx:hx+.005,by:hy-.07,ang:.88,len:.42,wid:.140,baseFrac:.32,curve:.06,seed:seed+97,sideSkew:-.05})
+    lobes.push({bx:hx+.07,by:hy-.12,ang:.54,len:.28,wid:.104,baseFrac:.38,curve:.04,seed:seed+113})
+    lobes.push({bx:hx+.005,by:hy-.01,ang:1.22,len:.36,wid:.110,baseFrac:.28,curve:-.05,seed:seed+131})
   }else if(variant===1){
     // Cell 1 (flush.png): Airy, slender curved spring-flush oblique lateral Dicentra division!
     lobes.push({bx:hx-.01,by:hy-.13,ang:-.09,len:.57,wid:.150,baseFrac:.26,curve:-.08,seed:seed+11,sideSkew:-.06})
@@ -502,11 +502,11 @@ function emitHeartOuterLobe(surf,origin,down,sideDir,frontDir,sideSign,L,W,tint,
     }else{
       const u=(v-.76)/.24
       const ease=u*u*(3-2*u)
-      y=(.70+.115*Math.sin(u*Math.PI*.48))*L
-      x=(.138+.116*ease)*W
-      const spoonCap=Math.pow(Math.max(.02,1-Math.pow(u,1.8)),.70)
-      rLat=W*.080*spoonCap
-      rFr=W*.062*spoonCap
+      y=(.70+.108*Math.sin(u*Math.PI*.48))*L
+      x=(.138+.076*ease)*W
+      const spoonCap=Math.pow(Math.max(.06,1-Math.pow(u,1.85)),.62)
+      rLat=W*.098*spoonCap
+      rFr=W*.078*spoonCap
     }
     return {x,y,rLat,rFr}
   }
@@ -821,11 +821,11 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const forms=(env?.leafForms?.length>=3?env.leafForms:helpers.defaultFourPanelForms()).slice(0,3)
   const H=form.height,S=form.spread
 
-  const crownBark=[.66,.52,.40]
-  const sheathBase=[.58,.44,.38]
-  const petioleGlaucous=[.42,.66,.68]
-  const scapeBaseCol=[.54,.54,.48]
-  const scapeRoseCol=[.82,.48,.58]
+  const crownBark=[.72,.58,.48]
+  const sheathBase=[.78,.60,.58]
+  const petioleGlaucous=[.48,.74,.70]
+  const scapeBaseCol=[.72,.56,.58]
+  const scapeRoseCol=[.84,.50,.60]
 
   // 1. High-resolution smooth fleshy horizontal-creeping basal rhizome crown
   //    rooted below y = 0 (_WIND = still), with rounded subterranean tips &
@@ -864,6 +864,22 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const f=uRz*rzSegs,i=Math.min(rzSegs-1,Math.floor(f)),t=f-i
     const onRz=rzPath[i].clone().lerp(rzPath[i+1],t)
     return point(onRz.x+Math.cos(az)*radialBias,onRz.y+yOff,onRz.z+Math.sin(az)*radialBias)
+  }
+
+  if(lod===0){
+    // Fleshy pinkish-tan overlapping bud-scales nestled organically along the creeping rhizome crown
+    for(let b=0;b<5;b++){
+      const ub=mix(.24,.76,b/4)
+      const f=ub*rzSegs,idx=Math.min(rzSegs-1,Math.floor(f)),t=f-idx
+      const onRz=rzPath[idx].clone().lerp(rzPath[idx+1],t)
+      const sideSgn=(b%2?1:-1)
+      const scBase=point(onRz.x+cPerpX*sideSgn*.0032,onRz.y+.001,onRz.z+cPerpZ*sideSgn*.0032)
+      const scTip=point(scBase.x+cPerpX*sideSgn*.0045+cCos*.002,scBase.y+.0095,scBase.z+cPerpZ*sideSgn*.0045+cSin*.002)
+      emitBezierStalk(wood,scBase,
+        point(mix(scBase.x,scTip.x,.5),scBase.y+.006,mix(scBase.z,scTip.z,.5)),
+        scTip,.0042,.0012,5,8,strip,
+        u=>blend(crownBark,sheathBase,u),()=>still,barkTube,{cap:true})
+    }
   }
 
   if(lod<2){
@@ -938,10 +954,10 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const petSegs=lod===0?14:lod===1?5:4
     const petSides=lod===0?10:lod===1?4:3
     const hubWind=windTuple(wProf,clamp(hubY/H),.32,0,phase)
-    emitCubicStalk(wood,rootPt,c1,c2,hubPt,.00185,.00112,petSegs,petSides,strip,
-      t=>blend(sheathBase,petioleGlaucous,ramp(.10,.46,t)),
+    emitCubicStalk(wood,rootPt,c1,c2,hubPt,.00180,.00112,petSegs,petSides,strip,
+      t=>blend(sheathBase,petioleGlaucous,ramp(.04,.22,t)),
       (t,p)=>t===0||p.y<=.004?still:windTuple(wProf,clamp(hubY/H*t),.32*t,0,phase),
-      barkTube,{flare:lod<2?.72:0})
+      barkTube,{flare:lod<2?1.05:0})
 
     // Exact tangent of the petiole arriving at hubPt so forked petiolules branch
     // in smooth organic Y-curves rather than sharp T-intersections!
@@ -1033,23 +1049,23 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const placedHearts=[]
 
   const resolveHeartPos=(topPos,fLen,fWid,scapeOut,scapeSide,altSign,originPt=null)=>{
-    const rx=fWid*.72,ry=fLen*.76
+    const rx=fWid*.82,ry=fLen*.82
     const pos=topPos.clone()
-    for(let iter=0;iter<12;iter++){
+    for(let iter=0;iter<14;iter++){
       const cA=plus(pos,UP,-fLen*.48)
       let moved=false
       for(const other of placedHearts){
-        const sx=rx+other.rx+.0065,sy=ry+other.ry+.0065
+        const sx=rx+other.rx+.0075,sy=ry+other.ry+.0075
         const dx=(cA.x-other.c.x)/sx
         const dy=(cA.y-other.c.y)/sy
         const dz=(cA.z-other.c.z)/sx
         const dist2=dx*dx+dy*dy+dz*dz
-        if(dist2<1.10){
+        if(dist2<1.12){
           const dist=Math.sqrt(dist2)
           let pushDir
           if(dist<1e-4)pushDir=scapeSide.clone().multiplyScalar(altSign).addScaledVector(scapeOut,.6).normalize()
           else pushDir=point(dx/sx,dy/sy*.60,dz/sx).normalize()
-          pos.addScaledVector(pushDir,(1.12-dist)*Math.min(sx,sy)*.78)
+          pos.addScaledVector(pushDir,(1.14-dist)*Math.min(sx,sy)*.80)
           moved=true
         }
         // Also ensure pedicel arc midpoint never clips through a neighboring blossom!
@@ -1092,12 +1108,12 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const archY=i===0?oy:mix(oy,0,ramp(0,.05,u))+sH*(Math.sin(u*Math.PI*.70)+.18*u-.16*Math.pow(u,2.6))
       const sway=Math.sin(u*Math.PI)*lateralSway
       scPath.push(point(ox+Math.cos(az)*reach+sideX*sway,archY,oz+Math.sin(az)*reach+sideZ*sway))
-      const baseFlare=1+.62*Math.pow(1-ramp(0,.16,u),1.8)
-      scRad.push(mix(.00215,.00112,Math.pow(u,.78))*baseFlare)
+      const baseFlare=1+.92*Math.pow(1-ramp(0,.14,u),1.8)
+      scRad.push(mix(.00210,.00112,Math.pow(u,.78))*baseFlare)
     }
     barkTube(wood,scPath,scRad,scapeSides,strip,{
       cap:true,tile:.18,
-      color:u=>blend(sheathBase,blend(scapeBaseCol,scapeRoseCol,ramp(.18,.78,u)),ramp(0,.16,u)),
+      color:u=>blend(sheathBase,blend(scapeBaseCol,scapeRoseCol,ramp(.14,.72,u)),ramp(0,.12,u)),
       wind:(u,p)=>u===0||p.y<=.005?still:windTuple(wProf,clamp(p.y/H),u*.78,0,phase)
     })
 
@@ -1171,18 +1187,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
       })
 
       if(lod===0&&b===0&&s<3){
-        const forkBase=pedPts[Math.floor(pedPts.length*.38)].clone()
-        const forkTang=pedPts[Math.floor(pedPts.length*.44)].clone().sub(forkBase).normalize()
+        const forkBase=pedPts[Math.floor(pedPts.length*.34)].clone()
         const sSign=-altSign
         const rawFTop=forkBase.clone()
-          .addScaledVector(scapeSide,sSign*.027)
-          .addScaledVector(scapeOut,.018)
-          .addScaledVector(UP,-.028)
+          .addScaledVector(scapeSide,sSign*.028)
+          .addScaledVector(scapeOut,.019)
+          .addScaledVector(UP,-.026)
         const fTop=resolveHeartPos(rawFTop,fLen*.82,fWid*.82,scapeOut,scapeSide,sSign,forkBase)
         const fHoriz=fTop.clone().sub(forkBase);fHoriz.y=0
-        const fc1=forkBase.clone().addScaledVector(forkTang,.010).addScaledVector(fHoriz,.34)
-        const fc2=fTop.clone().addScaledVector(UP,.015).addScaledVector(fHoriz,.03)
-        emitCubicStalk(wood,forkBase,fc1,fc2,plus(fTop,UP,-.0020),.00096,.00084,12,6,strip,
+        const fc1=forkBase.clone().addScaledVector(fHoriz,.42).addScaledVector(UP,.0055)
+        const fc2=fTop.clone().addScaledVector(UP,.015).addScaledVector(fHoriz,.04)
+        emitCubicStalk(wood,forkBase,fc1,fc2,plus(fTop,UP,-.0020),.00096,.00084,14,7,strip,
           t=>blend(scapeRoseCol,[.86,.56,.64],t),()=>nodeW,barkTube)
         const fHang=point(sideX*sSign*.08,-1,sideZ*sSign*.08).normalize()
         const fFace=scapeOut.clone().multiplyScalar(.72).addScaledVector(scapeSide,sSign*.69).normalize()

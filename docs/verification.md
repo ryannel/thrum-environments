@@ -9,6 +9,29 @@ The [gallery](../README.md) uses actual 1280 × 720 Thrum output from the Decemb
 | [Bank](images/bank-metal.png) and [Cinder](images/cinder-metal.png) | Metal offscreen | Forest frame 450 and basin frame 477 |
 | [Cinder basin](images/host-cinder-webgpu.png) | Chrome WebGPU | Clean host at tick 60 |
 
+## Repeat the layout study
+
+The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with the two starter biomes. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.
+
+Run the blueprint pass after `npm run setup`. This example saves the two maps before the temporary game closes.
+
+```sh
+mkdir -p tmp/evidence/layout
+npm run scratch -- sh -ec '
+  node factory/scripts/grove/integration/layout-study.mjs "$THRUM_RUN/study"
+  cp -R "$THRUM_RUN/study/proof/." tmp/evidence/layout/
+'
+```
+
+Add `--check` to the study command for the delivered terrain, contact and device budgets. Use `--cold` to shift just the pond by 1.5 m, require both reused and rebuilt pages, then compare every product file with a clean build in reverse page order. With the [Thrum prerequisites](../factory/scripts/grove/README.md) configured, `--metal` delivers both games and checks the rendered stills for clipping. The saved folder includes the recipes, cameras, maps, results and any requested captures. Every mode verifies that the held tree file is unchanged.
+
+At [72bf816](https://github.com/ryannel/thrum-environments/commit/72bf816) with [Thrum 822bd8f](https://github.com/thrum-engine/thrum/commit/822bd8fe4f97d0acee6c1136e00b633a391b15ee), `--cold --metal` produced these results. The command timed each blueprint in a fresh Node process. The two sets of eight stills had zero clipped pixels and active water in every shot.
+
+| Study | Blueprint | Reused pages | Rebuilt pages | Clean reverse build | Shallowest stream centre |
+| --- | ---: | ---: | ---: | --- | ---: |
+| River Bend | 1.43 s | 366 | 18 | Byte-identical | 0.672 m |
+| Cinder Reach | 1.24 s | 250 | 30 | Byte-identical | 0.667 m |
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

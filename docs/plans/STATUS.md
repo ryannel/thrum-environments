@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-10 of 14 modules done · 2 in progress · 2 to come
+11 of 14 modules done · 1 in progress · 2 to come
 
 ### Needs you now
 
@@ -20,10 +20,10 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 - Upgrade Lady fern (Athyrium filix-femina) to AAA botanical craft (LADYFERN WP1): Not Started · [plan](LADYFERN/PLAN.md)
 - Upgrade Deer fern (Struthiopteris spicant) to AAA botanical craft (DEERFERN WP1): Not Started · [plan](DEERFERN/PLAN.md)
-- Upgrade Forest cushion moss (Hylocomium splendens) to AAA bryophyte craft (CUSHIONMOSS WP1): Ready for Review · [plan](CUSHIONMOSS/PLAN.md)
 
 ### Recently done
 
+- Upgrade Forest cushion moss (Hylocomium splendens) to AAA bryophyte craft (CUSHIONMOSS WP1), 27 Dec · [review](../../.orchestrate/evidence/CUSHIONMOSS/WP1-review.md)
 - Upgrade Red-belted bracket fungus (Fomitopsis pinicola) to AAA mycological craft (POLYPORE WP1), 27 Dec · [review](../../.orchestrate/evidence/POLYPORE/WP1-review.md)
 - Prove full 21-species River Bend and Cinder Reach on Thrum Metal (PNW-INTEGRATION WP1), 27 Dec · [review](../../.orchestrate/evidence/PNW-INTEGRATION/WP1-review.md)
 - Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft (BLEEDINGHEART WP1), 27 Dec · [review](../../.orchestrate/evidence/BLEEDINGHEART/WP1-review.md)
@@ -52,5 +52,5 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 10 | LADYFERN | Lady fern reads as arching bright yellow-green lacy doubly-pinnate fronds on slender 3D stipes from a dark scaly rhizome crown | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 11 | DEERFERN | Deer fern reads as a spreading evergreen rosette of glossy ladder-pinnate sterile fronds surrounding tall erect spore-bearing fertile fronds | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 12 | POLYPORE | Red-belted bracket fungus reads as sculpted 3D tiered hoof shelves with a dark crust, lacquer-red belt, white growing rim, and pored underside | SPECIES-PIPELINE | Done 27 Dec |
-| 13 | CUSHIONMOSS | Forest cushion moss reads as velvety multi-layered bryophyte cushions with 3D feathery gametophyte tufts and upright sporophytes | SPECIES-PIPELINE | WP1 of 1 · Ready for Review |
-| 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | Waiting: On Dependency, LADYFERN:WP1, DEERFERN:WP1, CUSHIONMOSS:WP1 |
+| 13 | CUSHIONMOSS | Forest cushion moss reads as velvety multi-layered bryophyte cushions with 3D feathery gametophyte tufts and upright sporophytes | SPECIES-PIPELINE | Done 27 Dec |
+| 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | Waiting: On Dependency, LADYFERN:WP1, DEERFERN:WP1 |

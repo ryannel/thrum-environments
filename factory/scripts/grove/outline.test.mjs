@@ -37,6 +37,18 @@ test('fir crowns retain area above a slope and a leaning snag cannot fork in the
   }finally{rmSync(folder,{recursive:true,force:true})}
 })
 
+test('a fine stem can connect existing ink without inflating area or crossing a missing sample',()=>{
+  const field=new Uint16Array(12*12)
+  for(const x of [1,2,9,10])for(const y of [5,6])field[y*12+x]=16
+  for(let x=3;x<9;x++)field[5*12+x]=1
+  const a=fragmentation(field),b=fragmentation(field,4,{traceThin:true})
+  assert.equal(a.detached,.5)
+  assert.equal(b.detached,0)
+  assert.equal(a.pixels,b.pixels)
+  field[5*12+6]=0
+  assert.deepEqual(fragmentation(field,4,{traceThin:true}),a)
+})
+
 test('backlit islands ignore speckle, count diagonal stems and never wrap across rows',()=>{
   const data=new Uint16Array(8*8)
   for(const i of [6,7,14,15,8,9,16,17,62])data[i]=16

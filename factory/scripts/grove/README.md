@@ -204,6 +204,8 @@ Distances and widths are in metres. Cameras use the placement frame with the ori
 
 The verifier checks retained stock ingredients against the approved source records. For game files it returns `license: null` and a path under `world/rights/<kind>/<id>.json` until the owner records a release decision. A private game needs no such file. For an approved MIT release, record `"decision": "approved"`, `"license": "MIT"`, the actual `copyright` line and `source`, plus `files` copied exactly from `provenance.files`. Check permission for every ingredient first. The verifier checks the declaration and byte hashes. A changed input invalidates that decision. Retire the outdated record before reviewing a new revision. Never promote a private study solely because the geometry passed.
 
+Species reports include a 96-pixel silhouette and one scaled to the first detail transition at a 720-pixel reference height and 60° vertical field of view. See `continuity.warnings` for the form, angle and coverage lost when faint edges disappear. Inspect those stems against bright sky and move across the switch in the game. [The release guide](../../../docs/extending.md#package-a-reviewed-asset) covers the separate publication step. The public notice includes `copyright` and `source`, so use a public credit without private paths or credentials.
+
 ## What belongs to the project
 
 `grove.json` records the engine, intent, player dimensions, speed, stepping and wading limits, target device budgets and world paths. Each world's recipe names its terrain and species. The engine-specific files under `world` control camera, route, weather and runtime presentation. A route is a review of a finished world. It never increases detail, smooths terrain or plants extra flowers near a camera.

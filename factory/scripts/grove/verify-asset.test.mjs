@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import sharp from 'sharp'
@@ -10,6 +10,11 @@ import {asModel} from './read.mjs'
 import {fileHash,json,save,sources} from './files.mjs'
 import {pinLayer} from './layers.mjs'
 import {verifyAsset,craft} from './verify-asset.mjs'
+import {publishAsset} from './release-asset.mjs'
+import {kitFiles} from './kit-library.mjs'
+import {loadPrebuiltSpecies} from './thrum-assets.mjs'
+import {withGameSpecies} from './game-species.mjs'
+import {inspect} from './catalog.mjs'
 
 const setup=t=>{
   const dir=mkdtempSync(join(tmpdir(),'craft-'))
@@ -37,6 +42,13 @@ function box(root,id,{coarse=false,loose=false,rolled=false,x=0,flat=false,textu
   return path
 }
 const settings={panelSize:128}
+function approve(game,{provenance,kind,id}){
+  const dir=join(game,'world/rights',kind)
+  mkdirSync(dir,{recursive:true})
+  const receipt={license:'MIT',decision:'approved',copyright:'Copyright 2026 Test',source:'Original test fixture',
+    files:provenance.files}
+  save(join(dir,id+'.json'),receipt)
+}
 test('a prop review verifies real LOD costs, foot area, active triangles, hashes and explicit MIT provenance',async t=>{
   const root=setup(t)
   box(root,'bench')
@@ -55,8 +67,7 @@ test('a prop review verifies real LOD costs, foot area, active triangles, hashes
   assert(Math.abs(near.bearing.area-.4)<1e-6)
   assert.deepEqual(await check(),{directory,report})
   const approval=join(root,report.provenance.missing)
-  save(approval,{license:'MIT',decision:'approved',copyright:'Copyright 2026 Test',source:'Original test fixture',
-    files:report.provenance.files})
+  approve(root,report)
   const approved=await check()
   assert.equal(approved.report.provenance.license,'MIT')
   assert.notEqual(approved.directory,directory)
@@ -143,4 +154,81 @@ test('reviewing a game species includes every form, all exported levels and inhe
   assert.equal(r.sheets.length,1)
   assert.equal(r.registry['rock-6'].levels.length,3)
   assert.equal(r.provenance.license,null)
+})
+
+test('only approved bytes reach a kit with one selectable scene per LOD and no source GLB',async t=>{
+  const game=setup(t),out=join(game,'library')
+  const run=()=>publishAsset('prop','seat',out,{...settings,game})
+  await sharp({create:{width:8,height:8,channels:3,background:'#345645'}}).png().toFile(join(game,'oak.png'))
+  box(game,'seat',{textured:true})
+  box(game,'far',{coarse:true,textured:true})
+  save(join(game,'world/props/seat.json'),{closed:true,lods:[{id:'far',distance:11}]})
+  await assert.rejects(run(),/Missing release record/)
+  assert(!existsSync(out))
+  approve(game,(await verifyAsset(game,'prop','seat',settings)).report)
+  const {assetDir,manifest}=await run()
+  assert.deepEqual(manifest.files,kitFiles(assetDir))
+  assert(!JSON.stringify(manifest).includes('world/props'))
+  assert.equal(Object.keys(manifest.files).filter(f=>f.startsWith('textures/')).length,1)
+  assert.equal(manifest.lods.length,2)
+  assert(readFileSync(join(assetDir,'LICENSE'),'utf8').includes('Copyright 2026 Test'))
+  const file=join(assetDir,'seat.gltf'),gltf=json(file)
+  assert.equal((await inspect(file)).warnings,0)
+  assert.deepEqual(gltf.scenes.map(s=>s.nodes),[[0],[1]])
+  assert.equal(gltf.accessors[gltf.meshes[0].primitives[0].attributes.NORMAL].componentType,5122)
+  assert.equal(json(join(out,'index.json')).assets[0].gltf,'assets/props/seat/seat.gltf')
+  assert.deepEqual((await run()).manifest,manifest)
+  writeFileSync(join(assetDir,'note.md'),'personal local note')
+  await assert.rejects(run(),/edited kit/)
+  assert.equal(readFileSync(join(assetDir,'note.md'),'utf8'),'personal local note')
+  assert(!existsSync(join(out,'.grove-publish')))
+})
+
+test('failed index rebuild restores the previous kit, index and notice',async t=>{
+  const game=setup(t),out=join(game,'library')
+  const run=()=>publishAsset('prop','seat',out,{...settings,game})
+  box(game,'seat')
+  approve(game,(await verifyAsset(game,'prop','seat',settings)).report)
+  const {assetDir,manifest}=await run(),index=join(out,'index.json'),before=fileHash(index)
+  const bad=join(out,'assets/props/unfinished')
+  mkdirSync(bad)
+  save(join(bad,'manifest.json'),{license:'unknown'})
+  save(join(game,'world/props/seat.json'),{label:'Changed caption'})
+  const rights=join(game,'world/rights/prop/seat.json')
+  save(rights,{...json(rights),files:{...json(rights).files,'world/props/seat.json':fileHash(join(game,'world/props/seat.json'))}})
+  await assert.rejects(run(),/Invalid shared kit/)
+  assert.deepEqual(kitFiles(assetDir),manifest.files)
+  assert.deepEqual(json(join(assetDir,'manifest.json')),manifest)
+  assert.equal(fileHash(index),before)
+  assert(!existsSync(join(out,'.grove-publish')))
+  rmSync(bad,{recursive:true})
+  save(index,{customGameData:true})
+  await assert.rejects(run(),/unrelated index/)
+  assert.deepEqual(json(index),{customGameData:true})
+  assert.deepEqual(json(join(assetDir,'manifest.json')),manifest)
+})
+
+test('approved game species and bark share an index, retain notice and omit private source names',async t=>{
+  const game=setup(t),out=join(game,'library')
+  writeFileSync(join(game,'world/species/mat.mjs'),"export const spec={id:'mat',template:'cushionmoss',biome:'heath',label:'Mat'}")
+  await assert.rejects(publishAsset('family','mat',out,{...settings,game}),/species gate/)
+  await assert.rejects(publishAsset('species','mat',out,{game,maxDetached:.051}),/0.05 or less/)
+  approve(game,(await verifyAsset(game,'species','mat',settings)).report)
+  const {assetDir,manifest}=await publishAsset('species','mat',out,{...settings,game})
+  assert.equal(json(join(assetDir,'mat.gltf')).scenes.length,6)
+  assert.deepEqual(Object.keys(manifest.rights.stock).sort(),['bark','moss'])
+  assert(!JSON.stringify(manifest).includes('mat.mjs'))
+  await withGameSpecies(game,['mat'],async()=>{
+    const hit=loadPrebuiltSpecies('mat',[0,1],null,{assetsRoot:out})
+    assert.equal(hit.byVariant.size,2)
+  })
+  const source='private-trunk.png'
+  copyFileSync(join(sources,'bark.png'),join(game,source))
+  approve(game,(await verifyAsset(game,'bark','pine',{...settings,source})).report)
+  const bark=await publishAsset('bark','pine',out,{...settings,game,source})
+  assert(!JSON.stringify(bark.manifest).includes(source))
+  assert.deepEqual(kitFiles(bark.assetDir),bark.manifest.files)
+  const assets=json(join(out,'index.json')).assets
+  assert.equal(assets.length,2)
+  assert.equal(assets.find(row=>row.kind==='bark').gltf,undefined)
 })

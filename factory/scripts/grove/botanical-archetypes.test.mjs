@@ -260,6 +260,10 @@ test('thrum-assets publisher writes ready-to-use kit and loader caches with auto
     const {assetDir,manifest}=await publishSpeciesAsset('salmonberry',root,{panelSize:256})
     assert.equal(manifest.id,'salmonberry')
     assert.equal(manifest.license,'MIT')
+    assert.equal(manifest.kind,'species')
+    assert.equal(manifest.continuity.maxDetached,.05)
+    assert(manifest.continuity.worstDetached<=manifest.continuity.maxDetached)
+    assert(manifest.files.LICENSE)
     assert(manifest.files['salmonberry.gltf']&&manifest.files['salmonberry.bin']&&manifest.files['preview.png'])
 
     const hit=loadPrebuiltSpecies('salmonberry',[0,1,2],cacheOut,{assetsRoot:root})

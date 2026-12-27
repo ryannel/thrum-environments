@@ -34,7 +34,7 @@ for(const id of only.length?only:Object.keys(SPECIES)){
     const changed=files.filter(name=>hit.report.files[name]!==fallback.report.files[name])
     assert.deepEqual(changed,[],id+' changed products '+changed.join(', '))
     const row={id,variants:variants.length,levels:hit.report.meshes,files:files.length,
-      key:hit.key,sha256:fileHash(join(assetDir,'manifest.json'))}
+      key:hit.key,sha256:fileHash(join(assetDir,'manifest.json')),continuity:manifest.continuity}
     report.push(row);console.log(JSON.stringify(row))
   }catch(error){
     const problem={id,reason:error.message.slice(0,320)}

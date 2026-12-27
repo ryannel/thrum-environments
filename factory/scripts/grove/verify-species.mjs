@@ -24,7 +24,7 @@ import {bearing,growthEvidence} from './production.mjs'
 import {inspectModelSheet} from './macro-inspect.mjs'
 import {modelFromRead} from './thrum-assets.mjs'
 
-export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512,allVariants=false,portable=false}={}){
+export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512,allVariants=false,portable=false,exportMesh}={}){
   assert(Number.isFinite(maxDetached)&&maxDetached>=0&&maxDetached<=1,'max-detached must be a fraction from 0 to 1')
   const sp=SPECIES[id]
   assert(sp,`Unknown species "${id}". Registered: ${Object.keys(SPECIES).join(', ')}`)
@@ -101,16 +101,22 @@ export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=51
 
     const renderVariants=allVariants?sp.variants:sp.variants.slice(0,2)
     let worstDetached=0,worstIslands=0
+    const warnings=[]
     for(const v of renderVariants){
       const model=modelFromRead(lib[`${id}-${v}-0`])
       const sheetPath=targetDir?join(targetDir,`${id}-v${v}.png`):join(workDir,`${id}-v${v}.png`)
-      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize,{title:sp.label,
+      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize,{title:sp.label,distance:sp.ranges[0],
         subtitle:sp.scientific+'   /   Variant '+v+'   /   LOD 0'})
       worstDetached=Math.max(worstDetached,res.worstDetached)
       worstIslands=Math.max(worstIslands,res.worstIslands)
+      for(const scale of ['thumbnail','projected']){
+        const {pixels,projections}=res[scale]
+        for(const {angle,detached,traced} of projections)if(detached>maxDetached)
+          warnings.push({variant:v,scale,pixels,angle,detached,afterTracing:traced.detached})
+      }
       if(targetDir)sheets.push({variant:v,...res,file:portable?basename(res.file):res.file})
     }
-    assert(worstDetached<=maxDetached,`${id} floating silhouette islands (${worstDetached} > ${maxDetached})`)
+    assert(worstDetached<=maxDetached,`${id} disconnected silhouette at thumbnail or ${sp.ranges[0]} m (${worstDetached} > ${maxDetached})`)
 
     let atlasPreview=null
     if(targetDir&&primaryAtlas&&existsSync(join(workDir,primaryAtlas.file))){
@@ -123,11 +129,12 @@ export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=51
       species:id,label:sp.label,scientific:sp.scientific,archetype:sp.archetype,
       atlases:Object.fromEntries(Object.entries(atlases).map(([k,v])=>[k,{width:v.width,height:v.height}])),
       gltf:{errors:gltf.errors,warnings:gltf.warnings},
-      continuity:{worstDetached,worstIslands,maxDetached},
+      continuity:{worstDetached,worstIslands,maxDetached,warnings},
       variants:statsByVariant,
       sheets,atlasPreview
     }
     if(targetDir)writeFileSync(join(targetDir,`${id}-report.json`),JSON.stringify(summary,null,2))
+    if(exportMesh)await exportMesh({dir:workDir,base:id,species:sp})
     return summary
   }finally{
     rmSync(workDir,{recursive:true,force:true})

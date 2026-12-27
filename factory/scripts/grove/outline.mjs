@@ -76,8 +76,12 @@ export function compare(a,b){
 // faint edge samples. Diagonal connections count, small speckle is separate.
 // A backlit arm or antler can overlap another in projection. Review the
 // worst elevation as well as a moving view before changing a mesh.
-export function fragmentation(cover,aa=4){
+export function fragmentation(cover,aa=4,{traceThin=false}={}){
   const w=Math.sqrt(cover.length),full=aa**2,threshold=Math.ceil(.25*full)
+  // Keep the 25% area threshold. In a second pass only, follow visible
+  // samples of a subpixel stalk between these opaque regions. Never add
+  // their coverage to the area and never fill an empty pixel.
+  const link=traceThin?1:threshold
   assert(Number.isInteger(w)&&w>0&&Number.isInteger(aa)&&aa>0)
   const seen=new Uint8Array(cover.length),queue=new Int32Array(cover.length)
   let area=0,large=0,other=0,clusters=0,speckle=0
@@ -87,10 +91,10 @@ export function fragmentation(cover,aa=4){
     seen[i]=1;queue[0]=i
     for(let k=0;k<n;k++){
       const index=queue[k],x=index%w
-      size+=cover[index]
+      if(cover[index]>=threshold)size+=cover[index]
       for(let y=index-w;y<=index+w;y+=w){
         if(y<0||y>=cover.length)continue
-        for(let j=y-(x>0);j<=y+(x+1<w);j++)if(!seen[j]&&cover[j]>=threshold){
+        for(let j=y-(x>0);j<=y+(x+1<w);j++)if(!seen[j]&&cover[j]>=link){
           seen[j]=1;queue[n++]=j
         }
       }

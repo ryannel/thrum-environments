@@ -9,23 +9,16 @@
 //     and matching the species fingerprint, thrum-environments reuses it as a
 //     fast pre-built cache; otherwise it falls back to procedural generation.
 import assert from 'node:assert/strict'
-import {copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
-import {dirname,join,relative,resolve} from 'node:path'
-import {tmpdir} from 'node:os'
+import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {join,resolve} from 'node:path'
 import sharp from 'sharp'
-import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
-import {compilePnwAtlases} from './botanical-atlas.mjs'
-import {growSpecies} from './archetypes.mjs'
-import {traceLeafAtlas} from './in-situ.mjs'
+import {SPECIES} from './species-registry.mjs'
 import {Model} from './mesh.mjs'
-import {Document,describe} from './gltf.mjs'
 import {library} from './read.mjs'
-import {topology} from './topology.mjs'
-import {bearing,growthEvidence} from './production.mjs'
-import {inspectModelSheet} from './macro-inspect.mjs'
 import {catalogFiles} from './components.mjs'
 import {dependencyHash} from './deps.mjs'
-import {fileHash,json,repo,save,sha,sourceIndex,tools} from './files.mjs'
+import {fileHash,json,repo,sha,sourceIndex,tools} from './files.mjs'
+export {rebuildAssetsIndex} from './kit-library.mjs'
 import {families} from './recipe.mjs'
 
 export function defaultAssetsRoot(){
@@ -95,7 +88,7 @@ export function loadPrebuiltSpecies(id,variantIds,targetDir,{assetsRoot=defaultA
   let manifest
   try{manifest=json(manifestPath)}catch{return null}
   if(manifest?.schema!==1||manifest.id!==id||manifest.biome!==sp.biome||manifest.license!=='MIT'||
-    !Array.isArray(manifest.variants)||!manifest.files)return null
+    (manifest.kind??'species')!=='species'||!Array.isArray(manifest.variants)||!manifest.files)return null
   if(!allowStale&&manifest.fingerprint!==speciesFingerprint(id))return null
   for(const v of variantIds)if(!manifest.variants.includes(v))return null
   // Reject partial packs too. A missing manifest entry would otherwise
@@ -104,6 +97,7 @@ export function loadPrebuiltSpecies(id,variantIds,targetDir,{assetsRoot=defaultA
   const textures=[]
   try{
     const files=manifest.files,required=[id+'.gltf',id+'.bin','preview.png']
+    if(manifest.kind)required.push('LICENSE')
     if(!required.every(k=>Object.hasOwn(files,k)))return null
     for(const [rel,expected] of Object.entries(files)){
       if(!required.includes(rel)){
@@ -140,160 +134,9 @@ export function loadPrebuiltSpecies(id,variantIds,targetDir,{assetsRoot=defaultA
   return {byVariant,manifest,assetDir}
 }
 
-// Rebuild thrum-assets/index.json from every published asset manifest.json.
-export function rebuildAssetsIndex(assetsRoot){
-  const base=join(assetsRoot,'assets')
-  const items=[]
-  if(existsSync(base)){
-    for(const biome of readdirSync(base).sort()){
-      const bDir=join(base,biome)
-      for(const id of readdirSync(bDir).sort()){
-        const mp=join(bDir,id,'manifest.json')
-        if(!existsSync(mp))continue
-        const m=json(mp)
-        items.push({
-          id:m.id,label:m.label,scientific:m.scientific,biome:m.biome,
-          archetype:m.archetype,layer:m.layer,variants:m.variants,
-          ranges:m.ranges,license:m.license,fingerprint:m.fingerprint,
-          path:`assets/${biome}/${id}`,
-          gltf:`assets/${biome}/${id}/${m.id}.gltf`,
-          preview:`assets/${biome}/${id}/preview.png`
-        })
-      }
-    }
-  }
-  save(join(assetsRoot,'index.json'),{schema:1,license:'MIT',count:items.length,assets:items})
-  return items
-}
-
-// Publish a verified, ready-to-use species asset kit into thrum-assets:
-//   assets/<biome>/<id>/
-//     <id>.gltf + <id>.bin       (quantized glTF 2.0, all variants x 3 LODs)
-//     textures/<maps...>         (shared lossless PNG-9 / PBR textures)
-//     preview.png                (lossless PNG-9 6-panel macro inspection sheet)
-//     manifest.json              (metadata, LODs, wind, transmission, SHA-256)
-export async function publishSpeciesAsset(id,assetsRoot,{panelSize=512,maxDetached=.05}={}){
-  const sp=SPECIES[id]
-  assert(sp,`Unknown botanical species "${id}"`)
-  assert(!sp.gameModule,'Game species require a separate release review')
-  const fingerprint=speciesFingerprint(id)
-  const outRoot=resolve(assetsRoot)
-  const assetDir=join(outRoot,'assets',sp.biome,id)
-  const texDir=join(assetDir,'textures')
-  const workDir=mkdtempSync(join(tmpdir(),`publish-${id}-`))
-
-  try{
-    await compilePnwAtlases(workDir,sp.atlas)
-    let env=null
-    const primaryAtlas=ATLAS_GROUPS[sp.atlas[0]]
-    if(sp.compound==='trifoliate'||primaryAtlas?.traceGrid){
-      env={leafForms:await traceLeafAtlas(join(workDir,primaryAtlas.file),primaryAtlas?.traceGrid??2)}
-    }
-
-    const doc=new Document()
-    const usedTextures=new Set()
-    const variantStats={}
-    for(const v of sp.variants){
-      let prevTri=Infinity,prevBytes=Infinity
-      const levels=[]
-      for(const lod of [0,1,2]){
-        const model=growSpecies(id,v,lod,env)
-        for(const p of model.parts()){
-          const mat=describe(p.material)
-          for(const k of ['base','normal','orm'])if(mat[k])usedTextures.add(mat[k])
-        }
-        const stats=doc.add(model)
-        doc.place(model.name)
-        assert(stats.triangles<prevTri,`${model.name} triangles did not decrease`)
-        assert(stats.bytes<prevBytes,`${model.name} bytes did not decrease`)
-        prevTri=stats.triangles;prevBytes=stats.bytes
-        levels.push({lod,triangles:stats.triangles,bytes:stats.bytes})
-      }
-      variantStats[v]=levels
-    }
-
-    // Write & validate glTF in workDir first before touching assetsRoot
-    doc.write(workDir,id)
-    const {inspect}=await import('./catalog.mjs')
-    const val=await inspect(join(workDir,`${id}.gltf`))
-    assert.equal(val.errors,0,`${id} glTF validation failed: ${JSON.stringify(val)}`)
-    assert.equal(val.warnings,0,`${id} glTF warnings: ${JSON.stringify(val)}`)
-
-    const lib=library(workDir,id)
-    for(const v of sp.variants){
-      for(const lod of [0,1,2]){
-        const m=lib[`${id}-${v}-${lod}`]
-        const t=topology(m)
-        assert.equal(t.degenerate+t.uvZero+t.shading.opposing+t.shading.inverted+t.inconsistentWind,0,
-          `${m.name} failed topology: ${JSON.stringify(t)}`)
-        bearing(`${id}-${v}`,m.parts)
-        growthEvidence(m)
-      }
-    }
-
-    // Render 6-panel macro preview and check silhouette continuity
-    const v0=modelFromRead(lib[`${id}-${sp.variants[0]}-0`])
-    const previewTmp=join(workDir,'preview.png')
-    const sheet=await inspectModelSheet(v0,workDir,previewTmp,panelSize,{title:sp.label,
-      subtitle:sp.scientific+'   /   Variant '+sp.variants[0]+'   /   LOD 0'})
-    assert(sheet.worstDetached<=maxDetached,`${id} failed continuity: ${JSON.stringify(sheet)}`)
-    await optimizeLosslessPng(previewTmp)
-
-    // Stage cleanly into assetDir with relative textures/ URIs inside <id>.gltf
-    rmSync(assetDir,{recursive:true,force:true})
-    mkdirSync(texDir,{recursive:true})
-
-    const gltfObj=json(join(workDir,`${id}.gltf`))
-    for(const img of gltfObj.images??[]){
-      if(img.uri&&!img.uri.startsWith('textures/'))img.uri='textures/'+img.uri
-    }
-    save(join(assetDir,`${id}.gltf`),gltfObj)
-    copyFileSync(join(workDir,`${id}.bin`),join(assetDir,`${id}.bin`))
-    copyFileSync(previewTmp,join(assetDir,'preview.png'))
-
-    for(const tex of [...usedTextures].sort()){
-      const src=join(workDir,tex),dst=join(texDir,tex)
-      copyFileSync(src,dst)
-      const original=sp.atlas.some(id=>ATLAS_GROUPS[id].file===tex&&ATLAS_GROUPS[id].source)
-      if(tex.endsWith('.png')&&!original)await optimizeLosslessPng(dst)
-    }
-
-    // Validate the final published glTF with its textures/ URIs!
-    const finalVal=await inspect(join(assetDir,`${id}.gltf`))
-    assert.equal(finalVal.errors,0,`Published ${id}.gltf invalid: ${JSON.stringify(finalVal)}`)
-    assert.equal(finalVal.warnings,0,`Published ${id}.gltf warnings: ${JSON.stringify(finalVal)}`)
-
-    // Compute SHA-256 manifest covering every file in the published kit
-    const files={}
-    for(const rel of [`${id}.gltf`,`${id}.bin`,'preview.png',...[...usedTextures].sort().map(t=>'textures/'+t)]){
-      files[rel]=fileHash(join(assetDir,rel))
-    }
-    const manifest={
-      schema:1,
-      license:'MIT',
-      id,
-      label:sp.label,
-      scientific:sp.scientific,
-      biome:sp.biome,
-      archetype:sp.archetype,
-      layer:sp.layer,
-      variants:sp.variants,
-      ranges:sp.ranges,
-      pitch:sp.pitch,
-      crownRadius:sp.crownRadius,
-      stemRadius:sp.stemRadius,
-      wind:sp.wind,
-      transmission:sp.transmission,
-      roughness:sp.roughness,
-      fingerprint,
-      stats:variantStats,
-      continuity:{worstDetached:sheet.worstDetached,worstIslands:sheet.worstIslands},
-      files
-    }
-    save(join(assetDir,'manifest.json'),manifest)
-    rebuildAssetsIndex(outRoot)
-    return {assetDir,manifest}
-  }finally{
-    rmSync(workDir,{recursive:true,force:true})
-  }
+// Preserve the original programmatic entry for stock species. All release
+// paths now run the same gates and stage a complete kit before the swap.
+export async function publishSpeciesAsset(id,assetsRoot,options={}){
+  const {publishAsset}=await import('./release-asset.mjs')
+  return publishAsset('species',id,assetsRoot,options)
 }

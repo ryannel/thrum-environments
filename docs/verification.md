@@ -117,6 +117,10 @@ Use `--craft --crossing --cold --metal` in the [layout study](../factory/scripts
 
 The structure fixtures must have one supported assembly each. The check rejects even a single collapsed UV triangle, open edge or non-manifold join. Look at the shelter from above for trim protruding through the roof and from below for space between the brace and beam. Repeat the walk after a change to the mesh.
 
+For silhouettes, measure the area of connected regions with at least four of 16 samples covered per pixel. The first pass reports what the player can lose when a thin stem fades. The second follows any visible subpixel samples between those same regions. A faint edge contributes no extra area and an empty pixel breaks the connection. The 5% detached-area limit applies to the traced result in all four views at both scales. Keep first-pass exceedances as review warnings. Both measurements use static projections. Neither proves physical attachment or wind behaviour.
+
+The publisher tests also import an approved local species, check the licence and all mesh levels, verify that an unrelated file prevents replacement and force an index failure after a kit swap to check rollback.
+
 ### Compare published kits with procedural builds
 
 Run the [cache study](../factory/scripts/grove/integration/cache-study.mjs) with `node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/cache-study.mjs "$THRUM_RUN/kits"'`. Append species IDs inside the quotes for a subset. This publishes into the temporary run only. It checks every requested level, forces an empty library and a verified cache hit in separate output directories and compares the SHA-256 of every resulting kit file.

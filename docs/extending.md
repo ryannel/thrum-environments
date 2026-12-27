@@ -88,6 +88,21 @@ The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's exis
 
 The [game guide](../factory/scripts/grove/README.md#inspect-an-asset-offline) describes `craft`. The repository entry point accepts the same arguments, for example `node factory/scripts/grove/verify-asset.mjs prop shelter --game /path/to/game --out /path/to/reviews`. Both run the [same verifier](../factory/scripts/grove/verify-asset.mjs). Reproduce the [installed test](verification.md#review-a-games-art) before changing any results.
 
+### Package a reviewed asset
+
+Use the [publisher](../factory/scripts/grove/publish-asset.mjs) only for a deliberate release after inspecting the sheets, continuity warnings, in-game views and permissions. First exercise it in a temporary library. The explicit form takes the same kind, id and optional source or terrain role as `craft`. Game files also require `--game`, `--out` and [a release decision](../factory/scripts/grove/README.md#keep-review-and-release-separate) pinned to the current input hashes.
+
+```sh
+node factory/scripts/grove/publish-asset.mjs family rock --out "$THRUM_RUN/kits"
+node factory/scripts/grove/publish-asset.mjs prop shelter --game "$GAME" --out "$THRUM_RUN/kits"
+```
+
+The original `publish-asset.mjs cedar alder` form still accepts a list of stock species. Only select a shared library as the output when those assets are ready for release. Publishing writes files locally. It never pushes to another repository.
+
+The [release step](../factory/scripts/grove/release-asset.mjs) packages the verified interchange. Species go under `assets/<biome>/<id>`. Other types use `families`, `props`, `leaves`, `bark` or `materials` in place of the biome. A mesh has one selectable glTF scene per level, referenced textures, a preview, a licence and a manifest of SHA-256 hashes. A prop retains metre positions and quantizes the normal and tangent directions. Texture studies supply only their finished maps and records. Existing JPEG channels retain their reviewed encoding. The source GLB and private photographs remain in the game.
+
+The [library writer](../factory/scripts/grove/kit-library.mjs) verifies the staged files, checks the previous kit against its manifest and rebuilds the index under a short writer lock. It refuses to overwrite an edited kit or unrelated index. If indexing fails it restores the prior kit. If a process stops during replacement, inspect `.grove-publish` for the previous kit before recovering the library.
+
 ## 7. Upcoming extension surfaces
 
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).

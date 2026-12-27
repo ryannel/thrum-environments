@@ -20,13 +20,14 @@ import {modelFromRead} from './thrum-assets.mjs'
 import {inspectModelSheet} from './macro-inspect.mjs'
 import {verifySpecies} from './verify-species.mjs'
 
-async function family(root,id,inputs,dir,cache,panelSize){
+async function family(root,id,inputs,dir,cache,panelSize,exportMesh){
   const file='world/families/'+id+'.json'
   const brief=existsSync(local(root,file))?inputs.recipe(file):{kind:id}
   const {kind}=brief
   assert(extensionName(kind)&&(brief.id??kind)===id,'Invalid family brief '+id)
   return withGameSpecies(root,[kind],async()=>{
     assert(families[kind],'Unknown family '+kind)
+    assert(!exportMesh||!SPECIES[kind],'Publish a botanical family through the species gate')
     if(SPECIES[kind])inputs.species(kind)
     const {makeFamily}=await import('./family.mjs')
     const {dir:folder,kit}=await makeFamily(cache,brief)
@@ -38,14 +39,15 @@ async function family(root,id,inputs,dir,cache,panelSize){
       const row=registry[key],model=modelFromRead(models[asset.levels[0].name])
       const file=key+'.png'
       const shot=await inspectModelSheet(model,kit.dir,join(dir,file),panelSize,
-        {title:name,subtitle:key+'   /   LOD 0   /   '+row.levels.length+' levels'})
+        {title:name,distance:asset.ranges[0],subtitle:key+'   /   LOD 0   /   '+row.levels.length+' levels'})
       sheets.push({asset:key,...shot,file})
     }
+    if(exportMesh)await exportMesh({dir:kit.dir,base:'library',registry:kit.registry})
     return {label:name,kit:kit.key,registry,sheets}
   })
 }
 
-export async function verifyAsset(root,kind,id,{outDir,source,panelSize=448}={}){
+export async function verifyAsset(root,kind,id,{outDir,source,panelSize=448,exportMesh,maxDetached}={}){
   assert(['species','prop','family','leaves','bark','material'].includes(kind)&&extensionName(id),
     'Use craft <species|family|prop|leaves|bark|material> <id> [image or material role]')
   const study=['leaves','bark','material'].includes(kind)
@@ -62,10 +64,10 @@ export async function verifyAsset(root,kind,id,{outDir,source,panelSize=448}={})
     if(kind==='species'){
       data=await withGameSpecies(root,[id],async()=>{
         inputs.species(id)
-        const result=await verifySpecies(id,{outDir:dir,panelSize,allVariants:true,portable:true})
+        const result=await verifySpecies(id,{outDir:dir,panelSize,allVariants:true,portable:true,exportMesh,maxDetached})
         return {...result,biome:SPECIES[id].biome,ranges:SPECIES[id].ranges}
       })
-    }else if(kind==='family')data=await family(root,id,inputs,dir,cache,panelSize)
+    }else if(kind==='family')data=await family(root,id,inputs,dir,cache,panelSize,exportMesh)
     else if(kind==='prop'){
       const {inspectProp}=await import('./prop-review.mjs')
       const plan=inputs.recipe('world/props/'+id+'.json',true)
@@ -93,7 +95,7 @@ export async function craft(root,pos,{out,size}={}){
   const {directory,report}=await verifyAsset(root,kind,id,{source,outDir:out,panelSize:size==null?448:Number(size)})
   return {kind,id,directory,report:join(directory,'product.json'),license:report.provenance.license,
     review:report.provenance.missing,sheets:report.sheets.map(s=>join(directory,s.file)),
-    misses:report.sheets.flatMap(s=>s.misses??[])}
+    misses:report.sheets.flatMap(s=>s.misses??[]),continuity:report.continuity}
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

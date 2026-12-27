@@ -126,7 +126,7 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
 
 // Compute silhouette-island fragmentation across multi-elevation views to catch
 // floating blossoms, disconnected petals, or unattached sprigs automatically.
-export async function checkContinuity(model,textureDir){
+export async function checkContinuity(model,textureDir,distance){
   const parts=model.parts().map(p=>p.buffers())
   const images=new Map()
   for(const p of parts){
@@ -137,14 +137,30 @@ export async function checkContinuity(model,textureDir){
   const {center,span}=modelBounds(model)
   const frame={center,span:span*1.12}
   const views=[[0,0],[90,0],[45,28],[135,-24]]
-  let worstDetached=0,worstIslands=0
-  for(const angle of views){
-    const cover=project(parts,images,frame,angle,96,4)
-    const f=fragmentation(cover,4)
-    worstDetached=Math.max(worstDetached,f.detached??0)
-    worstIslands=Math.max(worstIslands,f.islands)
+  function sample(pixels){
+    const projections=views.map(angle=>{
+      const cover=project(parts,images,frame,angle,pixels,4)
+      const core=fragmentation(cover,4)
+      const traced=core.islands?fragmentation(cover,4,{traceThin:true}):core
+      return {angle,...core,traced}
+    })
+    return {pixels,projections,worstDetached:Math.max(...projections.map(f=>f.detached??0)),
+      worstIslands:Math.max(...projections.map(f=>f.islands)),
+      detached:Math.max(...projections.map(f=>f.traced.detached??0)),
+      islands:Math.max(...projections.map(f=>f.traced.islands))}
   }
-  return {worstDetached,worstIslands}
+  const thumbnail=sample(96)
+  if(distance==null)return thumbnail
+  assert(Number.isFinite(distance)&&distance>0,'Expected a positive LOD distance')
+  // How many pixels does this orthographic frame subtend at the last
+  // metre of the tier? A 96 px thumbnail can lose a physical petiole.
+  // Retain that observation separately for every model and elevation.
+  const height=720,fov=60,focal=height/(2*Math.tan(fov*Math.PI/360))
+  const pixels=clamp(Math.round(frame.span*focal/distance),96,height)
+  const result=pixels===96?thumbnail:sample(pixels)
+  return {projected:result,reference:{height,fov,distance,span:frame.span},thumbnail,
+    worstDetached:Math.max(result.detached,thumbnail.detached),
+    worstIslands:Math.max(result.islands,thumbnail.islands)}
 }
 
 // Draw three complete silhouettes and three details. A missing inspection
@@ -190,6 +206,6 @@ export async function inspectSurfaces(model,textures,outFile,panelSize=512,optio
 export async function inspectModelSheet(model,textureDir,outFile,panelSize=512,options={}){
   const textures=await loadTextures(textureDir,[model])
   const report=await inspectSurfaces(model,textures,outFile,panelSize,options)
-  const continuity=await checkContinuity(model,textureDir)
+  const continuity=await checkContinuity(model,textureDir,options.distance)
   return {...report,...continuity}
 }

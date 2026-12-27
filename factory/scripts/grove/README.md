@@ -717,6 +717,8 @@ Set `projection.uplands` in a Thrum settings file to shade the distant terrain f
 - `turf` mixes the moss and duff maps. Higher `rock` exposes gneiss on gentler slopes. `bands` adds stripes following the direction and spacing of `transects.beds`. It defaults to their strength, otherwise zero. Each takes a value from zero to one.
 - Omit `snow` to keep rock exposed. `line` sets elevation in metres and `fade` the width of the transition. A higher `hold` restricts snow to flatter ledges. This is a material treatment. It leaves ground height, footing and the tree population intact.
 
+On both Thrum targets the detail pass projects rock grain in metres over the standing faces. It follows `transects.beds` across the edges of the ground pages. Bands without an explicit bed use horizontal layers spaced 4.2 m apart. With both bands and beds absent, the grain follows `strata`. Set `strata.fracture` to vary the broken joints, or omit it for unbroken stone. A worn path retains its own surface. The upright grain adds no texture allocation.
+
 Check the full scene in backlight and side light. A surface can meet the budget and still show a change of scale at the edge of a detailed tile.
 
 ### Thrum browser

@@ -25,7 +25,7 @@ test('a game-local library can move with the project and has no playtest executa
   const record=json(receipt)
   assert.equal(record.version,plan.version)
   for(const name of ['main.rs','walk.rs','browser.rs','window.rs','measure.rs'])assert(!existsSync(join(root,name)))
-  for(const name of ['host.rs','composition.rs','support.rs','scatter.rs','scatter.wgsl'])
+  for(const name of ['host.rs','composition.rs','support.rs','scatter.rs','scatter.wgsl','uplands.wgsl'])
     assert.equal(fileHash(join(root,name)),record.files[name])
   delete record.files['host.rs']
   save(receipt,record)

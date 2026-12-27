@@ -72,6 +72,21 @@ test('the snowline follows elevation and upward slope and never paints a path at
   assert.notDeepEqual(full,near)
 })
 
+test('unbanded rock reaches the walkable side of a cliff without recolouring level ground or a worn trail',()=>{
+  const seen=[]
+  const blend=transition(bounds,(...p)=>seen.push(p.slice(2)),controls({},world))
+  const rgb=Buffer.alloc(3)
+  blend(rgb,0,0,3,-4,.17,0,.25,0)
+  blend(rgb,0,0,2,-4,-1.36,0,2,1)
+  assert.equal(seen.length,0)
+  blend(rgb,0,0,2,-4,-1.36,0,2,0)
+  blend(rgb,0,0,2,-4,-1.36,0,2,.75)
+  assert.deepEqual(seen.map(p=>p.at(-1)),[1,.25])
+  const [x,y,z,nx,up,nz]=seen[0]
+  assert.deepEqual([x,y,z],[0,2,-4])
+  assert(Math.abs(nx/up-2)<1e-6&&nz===0)
+})
+
 test('uplands use regional material and snow controls with bounded dimensions',()=>{
   for(const [key,options] of [['side',{side:4000}],['snow/hold',{snow:{...snow,hold:3}}],
     ['snow/line',{snow:{}}],['snow/fade',{snow:{...snow,fade:0}}],['turf',{turf:-1}],

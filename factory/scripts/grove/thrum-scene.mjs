@@ -2,7 +2,7 @@
 // choice feeds back into the world's terrain, ecology or asset selection.
 import assert from 'node:assert/strict'
 import {clamp} from './math.mjs'
-import {bedding} from './fracture.mjs'
+import {bedding,chartBeds} from './fracture.mjs'
 import {daylight} from './daylight.mjs'
 const rad=Math.PI/180
 function opening(shot,i,n,returnToStart){
@@ -61,7 +61,17 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
   }
   a.grove={construction:!!a.construction,snowline:scene.hinterland?.snowline,packed:!!a.fineSoil,indexed:true,detail:true,stage:a.water?[world.river.datum??0,world.river.fall]:null,breeze:[1.24,.49],gust:.28,...options.vegetation}
   const frame=bedding(scene.strata)
-  if(frame)a.grove.bedding=frame
+  if(a.uplands){
+    // The survey chart and the upright grain must agree on the exact
+    // bedding plane. If no chart beds exist use the geology of the scene.
+    const {strike=18,dip=19,spacing=8.4,fracture=0}=scene.strata??{}
+    const beds=world.transects?.beds||a.uplands.bands?chartBeds(world):{strike,dip,interval:spacing,above:0}
+    const angle=beds.strike*rad
+    a.grove.uplands={frame:[Math.cos(angle),Math.sin(angle),Math.tan(beds.dip*rad),beds.interval],
+      above:beds.above,bands:a.uplands.bands,fracture}
+    delete a.grove.bedding
+    delete a.uplands
+  }else if(frame)a.grove.bedding=frame
   if(flags['still-air'])Object.assign(a.grove,{breeze:[0,0],gust:0})
   assert(Array.isArray(a.grove.breeze)&&a.grove.breeze.length===2&&a.grove.breeze.every(Number.isFinite)&&
     Number.isFinite(a.grove.gust)&&a.grove.gust>=0&&a.grove.gust<=.9,'Specify horizontal wind in m/s and gust from 0 to 0.9')

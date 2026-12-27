@@ -111,3 +111,26 @@ test('distant and walkable materials follow the terrain beds regardless of lens,
   assert.equal(look('browser',{...strata,fracture:0}),undefined)
   assert.throws(()=>look('browser',{...strata,dip:90}),/bedding/)
 })
+
+test('charted slopes inherit the actual survey beds and never double up the near joint shader',()=>{
+  const strata={strike:56,dip:31,spacing:9.6,fracture:.86}
+  const initial={...probe,uplands:{bands:.78}}
+  const render=(device,beds)=>{
+    const terrain={...world,transects:{beds}}
+    return shooting(initial,{world:terrain,strata},'stills',deviceSettings(settings,device))
+  }
+  const beds={strike:90,dip:-45,above:3,interval:5.8}
+  const shot=render('metal',beds),map=shot.grove.uplands
+  assert.deepEqual(map,render('browser',beds).grove.uplands)
+  assert.equal(shot.grove.bedding,undefined)
+  assert.equal(shot.uplands,undefined)
+  assert.deepEqual(initial.uplands,{bands:.78})
+  const [c,s,d,m]=map.frame
+  assert(Math.abs(c)<1e-8&&s===1&&Math.abs(d+1)<1e-8&&m===5.8)
+  assert.deepEqual([map.bands,map.fracture,map.above],[.78,.86,3])
+  assert.deepEqual(render('metal',{interval:7}).grove.uplands.frame,[1,0,0,7])
+  assert.deepEqual(render('metal').grove.uplands.frame,[1,0,0,4.2])
+  const rock=shooting({...probe,uplands:{bands:0}},{world,strata},'stills').grove.uplands
+  assert.equal(rock.frame[3],9.6)
+  assert(Math.abs(rock.frame[2]-Math.tan(31*Math.PI/180))<1e-7)
+})

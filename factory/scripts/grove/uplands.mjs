@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import {clamp,ramp,mix,noise} from './math.mjs'
 import {requireValue} from './problems.mjs'
 import {mountainChart,paintFaces,padChart} from './mountain-chart.mjs'
+import {chartBeds} from './fracture.mjs'
 
 const sat=n=>Math.max(0,Math.min(255,Math.round(n)))
 const inside=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b
@@ -36,7 +37,7 @@ const texture=(kit,role)=>sharp(join(kit,role+'.jpg')).removeAlpha().resize(edge
 export function uplandPaint(world,options,{gneiss,duff,moss,gravel}){
   const {snow,turf,bands,rock}=options
   const {line=0,fade=18,hold=.56}=snow??{}
-  const {interval=4.2,strike=0,dip=0,above=0}=world.transects?.beds??{}
+  const {interval,strike,dip,above}=chartBeds(world)
   const {seed,river}=world
   const angle=strike*Math.PI/180,tan=Math.tan(dip*Math.PI/180)
   const sx=Math.sin(angle)*tan,sz=-Math.cos(angle)*tan
@@ -102,7 +103,10 @@ export function transition(bounds,paint,settings){
     const distance=Math.min(x-l,r-x,z-t,b-z)
     const seam=1-ramp(.3,8,distance)
     const frost=snow?ramp(snow.line-(snow.fade??18)*1.6,snow.line,y):0
-    const face=clamp(Math.max(ramp(.71,1.83,grade)*settings.bands,frost))*(1-wear)
+    // At a cliff the near and far material must agree even if the rock
+    // has no bands. Foreshortened pages otherwise stretch a soil colour
+    // all the way up the near part of an exposed face.
+    const face=clamp(Math.max(ramp(.62,1.45,grade),frost))*(1-wear)
     const weight=Math.max(seam,face)
     if(weight<=0)return
     const inv=1/Math.sqrt(dx*dx+.68*.68+dz*dz)
@@ -129,5 +133,5 @@ export async function uplands({world,kit,outer,range,bounds,dir,normals,options}
   padChart(rgb,mask,side)
   await sharp(rgb,{raw:{width:side,height:side,channels:3}})
     .jpeg({quality:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,'uplands.jpg'))
-  return {stats:{side,apron,ridges,snow},chart,blend:transition(bounds,paint,settings)}
+  return {stats:{side,apron,ridges,snow},chart,blend:transition(bounds,paint,settings),bands:settings.bands}
 }

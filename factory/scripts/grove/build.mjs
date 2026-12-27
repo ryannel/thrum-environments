@@ -1,3 +1,4 @@
+import {gradeLayout,layoutFor,hasLayout} from './layout.mjs'
 import {join,resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {writeFileSync,renameSync,readFileSync} from 'node:fs'
@@ -36,7 +37,7 @@ export function geography(spec,world,study,kit,stepHeight=.23){
   // level still invalidates the render product and route bounds below.
   const sizes=Object.entries(kit.registry).map(([id,e])=>[id,e.ranges.at(-1),e.canopy,e.radius,e.reach,e.height,e.role,e.baseEdges?stamp(e.baseEdges):null,e.cluster?stamp(e.cluster):null,e.foot,e.bole,e.twig?stamp(e.twig):null,id.startsWith('rock-')?[e.levels[0].bounds,stamp(e.hull??null)]:id.startsWith('maple-')?e.levels[0].bounds[1][1]:null])
   if(spec.corridor)recipe.silhouettes=stamp(Object.entries(kit.registry).map(([id,e])=>[id,e.levels.map(l=>l.bounds)]))
-  const tools=fingerprint(['plant.mjs','cohorts.mjs','forest-floor.mjs','balance.mjs',...(forest?.disturbance?['disturbance.mjs']:[]),...(ground?.wrack?['strandline.mjs']:[]),...(ground?.jointing?['jointing.mjs']:[]),...(spec.shallows?['shoal.mjs']:[]),'zones.mjs','survey.mjs','ecology.mjs','land.mjs',...(ground?.plates?['bedrock.mjs','plate-plan.mjs']:[]),'rooting.mjs','formation.mjs','mineral-footing.mjs','patch.mjs','neighbours.mjs','embed.mjs',...(spec.strata?.fracture?['fracture.mjs']:[]),'grounding.mjs','emergence.mjs','sediment.mjs','stone-hull.mjs','foot.mjs','windthrow.mjs','pack.mjs','regions.mjs','pages.mjs','../../viewers/grove/relief.js',
+  const tools=fingerprint(['plant.mjs','cohorts.mjs','forest-floor.mjs','balance.mjs',...(forest?.disturbance?['disturbance.mjs']:[]),...(ground?.wrack?['strandline.mjs']:[]),...(ground?.jointing?['jointing.mjs']:[]),...(spec.shallows?['shoal.mjs']:[]),'zones.mjs','survey.mjs','layout.mjs','ecology.mjs','land.mjs',...(ground?.plates?['bedrock.mjs','plate-plan.mjs']:[]),'rooting.mjs','formation.mjs','mineral-footing.mjs','patch.mjs','neighbours.mjs','embed.mjs',...(spec.strata?.fracture?['fracture.mjs']:[]),'grounding.mjs','emergence.mjs','sediment.mjs','stone-hull.mjs','foot.mjs','windthrow.mjs','pack.mjs','regions.mjs','pages.mjs','../../viewers/grove/relief.js',
     'stream.mjs','probe.mjs','math.mjs','files.mjs','../world/habitat.mjs',...(spec.corridor?['route.mjs','earthworks.mjs']:[])])
   return {survey,logs:study.logs,recipe,sizes,tools,node:process.version,zlib:process.versions.zlib}
 }
@@ -84,7 +85,7 @@ export function landscape(config,{wild=false,trial=false,profile}={}){
     spec.id+='-wild';spec.name+=' · Wild'
     spec.anchors=[];spec.forest.clearings=[]
     delete spec.cut;delete spec.study;delete spec.reserved
-    world.trail=false
+    world.trail=false;delete world.paths
   }
   if(!world.trail||world.trail.enabled===false){
     world.trail={width:1,side:1,offset:world.grid.width*3+32,enabled:false}
@@ -118,6 +119,20 @@ export function landscape(config,{wild=false,trial=false,profile}={}){
     spec.construction=stamp([definition,works.track,works.plots])
     source={h:works.h}
     spec.ground.locked=true
+  }
+  if(world.paths!==undefined||world.features!==undefined){
+    const layout=layoutFor(world)
+    if(hasLayout(world)){
+      assert(!works,'Keep racing courses and open layouts in separate surveys')
+      const altered=layout.routes.length||layout.sites.some(f=>['pad','terrace','plaza'].includes(f.kind))
+      if(altered){
+        assert(!spec.surface||spec.surface.detail,'Enable surface.detail before grading imported heights')
+        const base=survey(world,source)
+        source={...source,h:gradeLayout(world,base)}
+        const hash=h=>sha(Buffer.from(h.buffer,h.byteOffset,h.byteLength))
+        spec.grading={source:hash(base.h),result:hash(source.h)}
+      }
+    }
   }
   const study=spec.study?json(join(base,spec.study)):{sites:[],logs:fixtures?.logs||[]}
   const views=[...world.views,...study.sites,...spec.marks||[]]

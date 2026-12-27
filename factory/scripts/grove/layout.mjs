@@ -1,0 +1,225 @@
+// Optional world-space layers. The survey is immutable. Every path samples the
+// same pad-adjusted field so branch order cannot change a junction's height.
+import assert from 'node:assert/strict'
+import {clamp,mix,ramp} from './math.mjs'
+import {sample} from '../world/terrain.mjs'
+
+const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
+export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
+const positive=x=>Number.isFinite(x)&&x>0
+const boxes=new Set(['pad','terrace','parcel','plaza'])
+const flat=new Set(['pad','terrace','plaza'])
+const kinds=new Set([...boxes,'clearing','meadow','sightline'])
+function spans(points){
+  return points.slice(1).map(([a,b],i)=>{
+    const [x,z]=points[i],dx=a-x,dz=b-z
+    return {x,z,dx,dz,length:Math.hypot(dx,dz)}
+  })
+}
+function projection(s,x,z){
+  return clamp(((x-s.x)*s.dx+(z-s.z)*s.dz)/(s.length*s.length))
+}
+function distance(s,x,z,t=projection(s,x,z)){
+  return Math.hypot(x-s.x-s.dx*t,z-s.z-s.dz*t)
+}
+export function featureDistance(f,x,z){
+  if(f.kind==='sightline'){
+    let d=Infinity
+    for(const s of f.segments)d=Math.min(d,distance(s,x,z))
+    return d-f.width/2
+  }
+  const a=x-f.center[0],b=z-f.center[1]
+  if(!f.size)return Math.hypot(a,b)-f.radius
+  const u=Math.abs(a*f.cos+b*f.sin)-f.size[0]/2,v=Math.abs(b*f.cos-a*f.sin)-f.size[1]/2
+  return Math.hypot(Math.max(0,u),Math.max(0,v))+Math.min(0,Math.max(u,v))
+}
+
+export function compileLayout(world){
+  const {grid:{origin:[x,z],width,length},paths=[],features=[]}=world
+  const inside=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&
+    p[0]>=x&&p[0]<=x+width&&p[1]>=z&&p[1]<=z+length
+  assert(Array.isArray(paths)&&Array.isArray(features),'Expected paths and features arrays')
+  const ids=new Set(['trail'])
+  function check(row,keys){
+    assert(typeof row?.id==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(row.id)&&!ids.has(row.id),
+      'Duplicate or invalid layout id '+row?.id+' (trail is reserved)')
+    ids.add(row.id)
+    for(const k of Object.keys(row))assert(['id','kind',...keys].includes(k),'Unknown layout field '+row.id+'.'+k)
+  }
+  function line(row){
+    assert(Array.isArray(row.points)&&row.points.length>=2&&row.points.every(inside),
+      row.id+' needs at least two [x,z] points inside the survey')
+    assert(positive(row.width)&&row.width<=64,row.id+' width must be in (0,64] metres')
+    const segments=spans(row.points)
+    assert(segments.every(s=>s.length>=.01),row.id+' has duplicate or coincident points')
+    return segments
+  }
+  const routes=paths.map(p=>{
+    check(p,['points','width','shoulder','maxGrade','crossing'])
+    const {kind='footpath',shoulder=kind==='road'?4:2}=p
+    assert(['road','footpath'].includes(kind)&&positive(shoulder)&&shoulder<=64,'Invalid path type or shoulder on '+p.id)
+    assert(p.width>=1,p.id+' needs at least one survey interval of width')
+    assert(p.crossing===undefined||p.crossing==='ford','Use crossing "ford" to preserve the stream bed at '+p.id)
+    assert(p.maxGrade===undefined||positive(p.maxGrade),p.id+' maxGrade must be a positive rise/run ratio')
+    return {...p,kind,shoulder,segments:line(p)}
+  }).sort(byId)
+  const sites=features.map(f=>{
+    assert(f&&typeof f==='object','Expected a layout feature object')
+    const {kind,feather=3,yaw=0}=f
+    assert(kinds.has(kind),'Unknown feature kind '+kind)
+    assert(positive(feather)&&feather<=64,'Invalid feather on '+f.id)
+    if(kind==='sightline'){
+      check(f,['points','width','feather'])
+      return {...f,feather,segments:line(f)}
+    }
+    const box=boxes.has(kind)
+    check(f,['center','feather',...(box?['size','yaw']:['radius']),...(flat.has(kind)?['elevation']:[])])
+    assert(inside(f.center),f.id+' needs a center [x,z] inside the survey')
+    assert(box?Array.isArray(f.size)&&f.size.length===2&&f.size.every(positive)&&Number.isFinite(yaw):
+      positive(f.radius),'Invalid feature dimensions on '+f.id)
+    assert(f.elevation===undefined||Number.isFinite(f.elevation),'Invalid elevation on '+f.id)
+    return {...f,feather,cos:Math.cos(yaw*Math.PI/180),sin:Math.sin(yaw*Math.PI/180)}
+  }).sort(byId)
+  // Population and surface passes make millions of local queries. Index
+  // only the zone of influence. Site queries still get exact distances
+  // outside that zone, including the direction to the nearest path.
+  const cells=new Map(),stride=24
+  const col=v=>Math.floor((v-x)/stride),row=v=>Math.floor((v-z)/stride)
+  const cell=(x,z)=>col(x)+row(z)*1024
+  const all=routes.flatMap(p=>p.segments.map(s=>({p,s})))
+  for(const entry of all){
+    const {p,s}=entry,pad=p.width/2+Math.max(12,p.shoulder+1)
+    const a=col(s.x+Math.min(s.dx,0)-pad),b=col(s.x+Math.max(s.dx,0)+pad)
+    const c=row(s.z+Math.min(s.dz,0)-pad),d=row(s.z+Math.max(s.dz,0)+pad)
+    for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){
+      const key=i+1024*j
+      if(!cells.has(key))cells.set(key,[])
+      cells.get(key).push(entry)
+    }
+  }
+  function nearest(x,z,local=false){
+    let edge=Infinity,hit
+    const candidates=local?cells.get(cell(x,z)):all
+    if(!candidates)return
+    for(const {p,s} of candidates){
+      const t=projection(s,x,z),d=distance(s,x,z,t)-p.width/2
+      if(d<edge){
+        edge=d
+        hit={edge,x:s.x+s.dx*t,z:s.z+s.dz*t,path:p}
+      }
+    }
+    return hit
+  }
+  const unchanged={canopy:1,floor:1,level:0,meadow:0}
+  const envelopes=sites.map(f=>{
+    const r=(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2)+f.feather
+    const points=f.points??[f.center]
+    const box={f,l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}
+    for(const [x,z] of points){
+      box.l=Math.min(box.l,x-r);box.t=Math.min(box.t,z-r)
+      box.r=Math.max(box.r,x+r);box.b=Math.max(box.b,z+r)
+    }
+    return box
+  })
+  function cover(x,z){
+    let canopy=1,floor=1,level=0,meadow=0
+    for(const box of envelopes){
+      if(x<box.l||x>box.r||z<box.t||z>box.b)continue
+      const {f}=box
+      const weight=ramp(0,f.feather,featureDistance(f,x,z))
+      if(f.kind==='meadow')meadow=Math.max(meadow,1-weight)
+      canopy=Math.min(canopy,weight)
+      if(flat.has(f.kind)||f.kind==='parcel')floor=Math.min(floor,weight)
+      if(flat.has(f.kind))level=Math.max(level,1-weight)
+    }
+    return canopy===1?unchanged:{canopy,floor,level,meadow}
+  }
+  // Check full swept cylinders, including a log whose ends both lie off
+  // the route. Non-intersecting segments are closest at an endpoint.
+  function blocker({x,z,endX=x,endZ=z,radius}){
+    const dx=endX-x,dz=endZ-z,log={x,z,dx,dz,length:Math.hypot(dx,dz)}
+    for(const p of routes)for(const s of p.segments){
+      const margin=radius+p.width/2
+      if(distance(s,x,z)<margin||distance(s,endX,endZ)<margin)return p.id
+      if(!log.length)continue
+      if(distance(log,s.x,s.z)<margin||distance(log,s.x+s.dx,s.z+s.dz)<margin)return p.id
+      const det=dx*s.dz-dz*s.dx
+      if(!det)continue
+      const a=s.x-x,b=s.z-z,u=(a*s.dz-b*s.dx)/det,v=(a*dz-b*dx)/det
+      if(u>=0&&u<=1&&v>=0&&v<=1)return p.id
+    }
+  }
+  return {routes,sites,nearest,cover,blocker}
+}
+
+// Cache only a parsed, immutable game recipe, never terrain-dependent levels.
+const layouts=new WeakMap()
+export function layoutFor(world){
+  if(!layouts.has(world))layouts.set(world,compileLayout(world))
+  return layouts.get(world)
+}
+export function trailEdge(world,row,x,z,local=false){
+  const legacy=world.trail.enabled===false?Infinity:Math.abs(x-row.path)-world.trail.width/2
+  return world.paths?.length?Math.min(legacy,layoutFor(world).nearest(x,z,local)?.edge??Infinity):legacy
+}
+
+export function gradeLayout(world,data){
+  const {routes,sites}=layoutFor(world)
+  const {grid:{origin:[ax,az],width,length}}=world
+  const {nx,h,rows}=data,graded=h.slice()
+  const at=(x,z)=>sample(data,world,x,z)
+  const pads=sites.filter(f=>flat.has(f.kind)).map(f=>({...f,y:f.elevation??at(...f.center)}))
+  function visit(l,t,r,b,fn){
+    const j1=Math.min(length,Math.floor(b-az)),i1=Math.min(width,Math.floor(r-ax))
+    for(let j=Math.max(0,Math.ceil(t-az));j<=j1;j++)for(let i=Math.max(0,Math.ceil(l-ax));i<=i1;i++)
+      fn(i+nx*j,ax+i,az+j,rows[j])
+  }
+  const occupied=new Map()
+  for(const f of pads){
+    const [x,z]=f.center,r=Math.hypot(...f.size)/2+f.feather
+    visit(x-r,z-r,x+r,z+r,(k,a,b,row)=>{
+      const d=featureDistance(f,a,b)
+      if(d>=f.feather)return
+      if(world.river.enabled!==false){
+        const wet=h[k]<=row.stage
+        assert(d>0||!wet&&f.y>row.stage,f.id+' pad enters water at '+a+','+b)
+        if(wet)return
+      }
+      if(d<=0){
+        assert(!occupied.has(k),'Overlapping pad interiors at '+f.id+' and '+occupied.get(k))
+        occupied.set(k,f.id)
+      }
+      if(!occupied.has(k)||d<=0)graded[k]=mix(f.y,graded[k],ramp(0,f.feather,d))
+    })
+  }
+  if(!routes.length)return graded
+  const base={...data,h:graded}
+  const blend=new Map()
+  for(const path of routes){
+    const half=path.width/2,r=half+path.shoulder
+    for(const s of path.segments){
+      // A level every four metres follows switchbacks without tracing every
+      // bump in the relief. The nearest point on a segment owns its crossfall.
+      const n=Math.ceil(s.length/4),levels=[]
+      for(let i=0;i<=n;i++)levels.push(sample(base,world,s.x+s.dx*i/n,s.z+s.dz*i/n))
+      visit(s.x+Math.min(s.dx,0)-r,s.z+Math.min(s.dz,0)-r,
+        s.x+Math.max(s.dx,0)+r,s.z+Math.max(s.dz,0)+r,(k,x,z,row)=>{
+          const u=projection(s,x,z),d=distance(s,x,z,u)
+          if(d>=r||occupied.has(k))return
+          let w=1-ramp(half,r,d)
+          if(world.river.enabled!==false){
+            const dy=h[k]-row.stage
+            assert(d>half||dy>0||path.crossing==='ford',path.id+' enters water at '+x+','+z+'; mark a ford or reroute')
+            w*=ramp(0,.52,dy)
+          }
+          if(!w)return
+          const j=Math.min(n-1,Math.floor(u*n)),y=mix(levels[j],levels[j+1],u*n-j)
+          const b=blend.get(k)??{sum:0,weight:0,influence:0}
+          b.sum+=y*w*w;b.weight+=w*w;b.influence=Math.max(b.influence,w)
+          blend.set(k,b)
+        })
+    }
+  }
+  for(const [k,b] of blend)graded[k]=mix(graded[k],b.sum/b.weight,b.influence)
+  return graded
+}

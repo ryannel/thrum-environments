@@ -1,0 +1,219 @@
+import sharp from 'sharp'
+import {clamp,mix} from './math.mjs'
+
+const ink='#193733',paper='#f6f3e8',quiet='#4c665f',orange='#f4a445',red='#bc3d29',teal='#076b70'
+const xml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s
+const fmt=x=>+x.toFixed(2)
+const steps=n=>{
+  const pow=10**Math.floor(Math.log10(n))
+  return [1,2,5,10].find(v=>v*pow>=n)*pow
+}
+function frame(bounds,left,top,width,height){
+  const [l,t,r,b]=bounds,scale=Math.min(width/(r-l),height/(b-t))
+  const w=Math.max(1,Math.round(scale*(r-l))),h=Math.max(1,Math.round(scale*(b-t)))
+  left+=Math.floor((width-w)/2);top+=Math.floor((height-h)/2)
+  const X=x=>fmt(left+(x-l)*w/(r-l)),Y=z=>fmt(top+(z-t)*h/(b-t))
+  return {left,top,w,h,scale,X,Y,bounds}
+}
+
+// Evaluate the same two triangles as the engine at each pixel. Contour
+// softness is in screen pixels, independent of elevation range and zoom.
+export function relief({data,summary},f,interval){
+  const {h:height,nx,nz,rows}=data,{bounds:[ax,az],elevation:[lo,hi],water}=summary
+  const {w,h,bounds:[l,t,r,b],scale}=f
+  const buf=Buffer.alloc(w*h*3)
+  for(let j=0,k=0;j<h;j++){
+    const z=t-az+(j+.5)*(b-t)/h,iz=clamp(Math.floor(z),0,nz-2),v=z-iz
+    const stage=mix(rows[iz].stage,rows[iz+1].stage,v)
+    for(let i=0;i<w;i++){
+      const x=l-ax+(i+.5)*(r-l)/w,ix=clamp(Math.floor(x),0,nx-2),u=x-ix
+      const p=iz*nx+ix,y0=height[p],qx=height[p+1],qz=height[p+nx],end=height[p+nx+1]
+      const dx=u>v?qx-y0:end-qz,dz=u>v?end-qx:qz-y0
+      const y=y0+dx*u+dz*v
+      if(water.enabled&&y<stage){
+        const depth=clamp((stage-y)/2.8)**.58
+        buf[k++]=mix(145,27,depth);buf[k++]=mix(202,109,depth);buf[k++]=mix(190,123,depth)
+        continue
+      }
+      const band=clamp((y-lo)/Math.max(1,hi-lo))**.61
+      const slope=Math.sqrt(dx*dx+dz*dz)
+      const n=Math.round(y/interval),dist=Math.abs(y-n*interval)*scale/Math.max(.00001,slope)
+      const line=slope<.003?0:clamp((n%5===0?1.48:1.04)-dist)*(n%5===0?.37:.25)
+      const light=(.58+.47*clamp((.88+.56*dx+.46*dz)/Math.sqrt(1+slope*slope),0,1.22))*(1-line)
+      const bank=water.enabled?clamp((.86-y+stage)*1.45):0
+      buf[k++]=clamp(mix(mix(139,246,band),230,bank)*light,0,255)
+      buf[k++]=clamp(mix(mix(171,224,band),215,bank)*light,0,255)
+      buf[k++]=clamp(mix(mix(139,184,band),171,bank)*light,0,255)
+    }
+  }
+  return buf
+}
+
+export async function drawBlueprint(chart,file){
+  const {summary:s,profiles,track}=chart,W=1560,H=1110
+  const overview=frame(s.bounds,56,70,650,976)
+  const detail=frame(s.detail,770,198,740,490)
+  const layers=[]
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">`
+  function label(x,y,value,size=17,fill=ink,weight=400,anchor='start',space=0){
+    svg+=`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${space}">${xml(value)}</text>`
+  }
+  const line=(x,y,a,b,color=ink,width=1,extra='')=>{
+    svg+=`<path d="M${x} ${y}L${a} ${b}" stroke="${color}" stroke-width="${width}" ${extra}/>`
+  }
+  const rect=(x,y,w,h,fill,stroke='none',extra='')=>{
+    svg+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" ${extra}/>`
+  }
+  const circle=(x,y,r,fill,stroke='none',extra='')=>{
+    svg+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" ${extra}/>`
+  }
+  const poly=(d,color,width,extra='')=>{
+    svg+=`<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
+  }
+  const title=(x,y,s)=>label(x,y,s,15,teal,700,'start',2)
+  title(56,44,'01   /   TERRAIN')
+  label(706,44,'+X east     ·     −Z up',17,quiet,400,'end')
+  title(770,45,'THRUM    /    WORLD BLUEPRINT')
+  label(1510,45,s.id,16,quiet,400,'end')
+  label(770,106,short(s.name,28),s.name.length>21?39:54,ink,700)
+  const [l,t,r,b]=s.bounds
+  label(770,139,`${r-l} × ${b-t} m     /     Elevation ${s.elevation[0]} to ${s.elevation[1]} m     /     ${s.contourInterval} m contours`,18,quiet)
+  line(770,155,1510,155,'#9dac9a')
+  title(770,182,'02   /   DETAIL')
+  label(1510,182,s.detail.slice(0,2).join(', ')+'   to   '+s.detail.slice(2).join(', ')+' m',16,quiet,400,'end')
+  for(const [index,f] of [overview,detail].entries()){
+    const {w,h,left,top,scale,X,Y,bounds:[x0,z0,x1,z1]}=f
+    const interval=index?Math.max(.5,s.contourInterval/4):s.contourInterval
+    layers.push({input:relief(chart,f,interval),raw:{width:w,height:h,channels:3},left,top})
+    svg+=`<defs><clipPath id="frame${index}"><rect x="${left}" y="${top}" width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#frame${index})">`
+    const grid=steps(100/scale)
+    for(let x=Math.ceil(x0/grid)*grid;x<x1;x+=grid)line(X(x),top,X(x),top+h,ink,1,'opacity=".15"')
+    for(let z=Math.ceil(z0/grid)*grid;z<z1;z+=grid)line(left,Y(z),left+w,Y(z),ink,1,'opacity=".15"')
+    const project=points=>'M'+points.map(([x,z])=>X(x)+' '+Y(z)).join('L')
+    if(track)poly(project(track.rows.map(q=>[q.x,q.z])),ink,track.width*scale)
+    for(const {samples,summary:p} of profiles)
+      poly(project(samples.map(q=>[q.x,q.z])),'#6b4c29',Math.max(2.4,p.width*scale)+1.9)
+    for(const {samples,summary:p} of profiles){
+      const d=project(samples.map(q=>[q.x,q.z]))
+      const width=Math.max(2.4,p.width*scale)
+      poly(d,orange,width)
+      for(let j=1;j<samples.length;j++)if(samples[j].blocked)
+        line(X(samples[j-1].x),Y(samples[j-1].z),X(samples[j].x),Y(samples[j].z),red,width)
+    }
+    for(const feat of s.features){
+      const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
+      if(feat.points){
+        poly(project(feat.points),teal,Math.max(2,scale*(feat.width??2*feat.radius)),'opacity=".55"')
+        continue
+      }
+      const x=X(feat.center[0]),y=Y(feat.center[1])
+      if(feat.size){
+        const [a,b]=feat.size.map(v=>v*scale)
+        rect(x-a/2,y-b/2,a,b,paper,ink,style+' transform="rotate('+(feat.yaw??0)+' '+x+' '+y+')"')
+      }else circle(x,y,Math.max(3,scale*(feat.radius??0)),paper,ink,style)
+    }
+    const unit=steps(48/scale),bar=unit*scale
+    const marks=[]
+    for(const v of s.sightlines){
+      const x=X(v.from[0]),y=Y(v.from[1])
+      if(!index)continue
+      line(x,y,X(v.to[0]),Y(v.to[1]),ink,1.8,'stroke-dasharray="5 4"')
+      circle(X(v.to[0]),Y(v.to[1]),3,paper,ink)
+      marks.push({x,y,name:v.name})
+    }
+    if(index){
+      for(const p of s.paths)if(p.kind!=='trail'){
+        const [x,z]=p.points[Math.floor(p.points.length/2)]
+        marks.unshift({x:X(x),y:Y(z),name:p.id})
+      }
+      for(const f of s.features){
+        const p=f.center??f.points[0]
+        marks.unshift({x:X(p[0]),y:Y(p[1]),name:f.id})
+      }
+      const labels=[]
+      const pins=[...marks,...s.sightlines.map(v=>({x:X(v.to[0]),y:Y(v.to[1])})),
+        ...s.choices.filter(c=>c.center).map(c=>({x:X(c.center[0]),y:Y(c.center[1])}))]
+      for(const {x,y,name} of marks){
+        if(x<left||x>left+w||y<top||y>top+h)continue
+        circle(x,y,4.6,ink,paper,'stroke-width="1.5"')
+        const text=short(name,20),tw=text.length*8.6+20
+        for(const [a,b] of [[x+9,y-14],[x-tw-9,y-14],[x+9,y+8],[x-tw-9,y-33],[x+9,y-38]]){
+          if(a<left||a+tw>left+w||b<top||b+25>top+h||
+             (a<left+bar+106&&b+25>top+h-50)||
+             pins.some(p=>p.x>a-7&&p.x<a+tw+7&&p.y>b-7&&p.y<b+31)||
+             labels.some(([u,v,r])=>a<r+4&&a+tw>u-4&&Math.abs(v-b)<29))continue
+          rect(a,b,tw,24,ink,'none','rx="3" opacity=".92"')
+          label(a+tw/2,b+17,text,14,paper,600,'middle')
+          labels.push([a,b,a+tw]);break
+        }
+      }
+    }
+    for(const c of s.choices)if(c.center){
+      const x=X(c.center[0]),y=Y(c.center[1])
+      rect(x-5,y-5,10,10,'#b23956',paper,'stroke-width="2" transform="rotate(45 '+x+' '+y+')"')
+    }
+    for(const p of s.paths)for(const issue of p.issues){
+      const [x,z]=issue.at
+      circle(X(x),Y(z),5.5,red,paper,'stroke-width="2"')
+    }
+    if(!index){
+      const [a,b,c,d]=s.detail
+      rect(X(a),Y(b),X(c)-X(a),Y(d)-Y(b),'none',ink,'stroke-width="4"')
+      rect(X(a),Y(b),X(c)-X(a),Y(d)-Y(b),'none',paper,'stroke-width="2" stroke-dasharray="9 4"')
+    }
+    if(w>200&&h>80){
+      rect(left+12,top+h-46,bar+90,34,paper,'none','opacity=".92"')
+      line(left+24,top+h-29,left+24+bar,top+h-29,ink,4)
+      label(left+bar+34,top+h-24,unit+' m',14,ink,700)
+    }
+    svg+='</g>'
+    rect(left,top,w,h,'none',ink)
+    if(!index){
+      for(let z=Math.ceil(z0/grid)*grid;z<z1;z+=grid)label(left-8,Y(z)+5,z,13,quiet,400,'end')
+      for(let x=Math.ceil(x0/grid)*grid;x<x1;x+=grid)label(X(x),top+h+22,x,13,quiet,400,'middle')
+    }
+  }
+  const key=[['Water','#247e8c'],['Path',orange],['Over limit',red],['Sightline',ink],['Held tree','#b23956'],['Feature','#92ad89']]
+  for(const [i,[name,color]] of key.entries()){
+    const x=770+i*124
+    rect(x,710,15,15,color);label(x+23,723,name,16)
+  }
+  line(770,753,1510,753,'#9dac9a')
+  const profile=profiles.find(v=>v.summary.issues.length)??profiles.find(v=>v.summary.kind!=='trail')??profiles[0]
+  if(profile){
+    const {summary:p,samples}=profile
+    title(770,790,'03   /   PATH PROFILE')
+    label(1510,790,short(p.id,32)+'    ·    '+p.length+' m',18,ink,600,'end')
+    let low=Infinity,high=-Infinity
+    for(const {y} of samples){low=Math.min(low,y);high=Math.max(high,y)}
+    const X=d=>fmt(844+d/p.length*654),Y=y=>fmt(945-(y-low)/Math.max(.01,high-low)*98)
+    const d='M'+samples.map(q=>X(q.s)+' '+Y(q.y)).join('L')
+    svg+='<path d="'+d+'L1498 952L844 952Z" fill="#d1dfcd"/>'
+    for(let i=0;i<=4;i++){
+      const x=X(p.length*i/4)
+      line(x,829,x,952,'#829a89',1,'opacity=".5"')
+      label(x,974,Math.round(p.length*i/4)+' m',14,quiet,400,i===0?'start':i===4?'end':'middle')
+    }
+    label(831,853,fmt(high)+' m',14,quiet,400,'end')
+    if(high-low>.01)label(831,949,fmt(low)+' m',14,quiet,400,'end')
+    poly(d,teal,2.6)
+    for(let j=1;j<samples.length;j++)if(samples[j].blocked)
+      line(X(samples[j-1].s),Y(samples[j-1].y),X(samples[j].s),Y(samples[j].y),red,4)
+    label(770,822,`Rise ${p.ascent} m     /     Descent ${p.descent} m     /     Peak grade ${fmt(100*p.maxGrade)}%     /     Limit ${fmt(100*p.gradeLimit)}%`,17)
+  }else{
+    title(770,790,'03   /   OPEN GROUND')
+    label(770,844,'No walking paths in this survey.',23)
+  }
+  const issues=s.paths.flatMap(p=>p.issues)
+  line(770,1000,1510,1000,'#9dac9a')
+  const count=(n,unit)=>n+' '+unit+(n===1?'':'s')
+  label(770,1034,[count(s.paths.length,'path'),count(s.features.length,'feature'),count(s.sightlines.length,'sightline'),
+    count(issues.length,'route warning')].join('     /     '),18,issues.length?red:ink,600)
+  const first=issues[0]
+  label(770,1066,first?short(first.path,22)+'   /   '+first.code+' at ['+first.at.join(', ')+']    ·    '+fmt(first.actual)+' measured, '+first.limit+' limit':
+    'Survey heights only. Verify contacts and movement after population.',16,quiet)
+  layers.push({input:Buffer.from(svg+'</svg>'),left:0,top:0})
+  await sharp({create:{width:W,height:H,channels:3,background:paper}})
+    .composite(layers).png({compressionLevel:4}).toFile(file)
+}

@@ -1,3 +1,4 @@
+import {trailEdge,layoutFor,hasLayout} from './layout.mjs'
 import {random,noise,rounded,seed,ramp,mix,TAU,clamp} from './math.mjs'
 import {strandline} from './strandline.mjs'
 import {planPlates} from './plate-plan.mjs'
@@ -48,7 +49,13 @@ export function grow(spec,world,data,kit,logs,works){
   const {grid:{origin:[x0,z0],width,length,step}}=world
   const ground=(x,z)=>sample(data,world,x,z)
   const forms=Object.fromEntries(Object.entries(kit.registry).filter(([,e])=>e.canopy))
+  const layout=hasLayout(world)?layoutFor(world):null
   const art=artDirection(spec.zones)
+  if(layout?.sites.some(f=>f.kind==='meadow')){
+    const density=art.density
+    art.density=(kind,x,z)=>density(kind,x,z)*(1+layout.cover(x,z).meadow*
+      (kind==='tuft'||kind==='flower'?.55:kind==='salal'||kind==='willow'?-.85:0))
+  }
   const storm=disturbance(treeSeed,forest.disturbance)
   const sites=[],solids=[]
   const map=[x0,z0,x0+width,z0+length]
@@ -58,7 +65,7 @@ export function grow(spec,world,data,kit,logs,works){
   const grid=new Map(),crowns=new Map()
   const bank=(x,z)=>{
     const y=ground(x,z),row=section(world,z)
-    const clearance=Math.abs(x-row.path)-world.trail.width*.5
+    const clearance=trailEdge(world,row,x,z,true)
     const dy=y-row.stage
     const dx=(ground(x+.5,z)-ground(x-.5,z)),dz=(ground(x,z+.5)-ground(x,z-.5))
     const slope=Math.hypot(dx,dz)
@@ -119,6 +126,19 @@ export function grow(spec,world,data,kit,logs,works){
     assert(kit.registry[asset],asset)
     if(!owned(q.x,q.z,owner)||!owned(q.x,q.z,map))return
     const info=kit.registry[asset]
+    if(layout){
+      const tree=info.canopy||asset.startsWith('maple-')||SPECIES[asset.split('-')[0]]?.layer==='tree'
+      const radius=tree?info.radius*s*1.16:asset.startsWith('rock')?s*.72:asset.startsWith('column')?s*.89:asset.startsWith('stump')?s*.4:0
+      const authored=held.has(id)||spec.anchors?.some(a=>id===a[0])
+      const edge=layout.nearest(q.x,q.z,true)?.edge??Infinity
+      const cover=layout.cover(q.x,q.z)
+      if(edge<radius||!cover.floor){
+        assert(!authored,'Layout conflicts with authored placement '+id)
+        return
+      }
+      const weight=tree?cover.canopy:cover.floor
+      if(!authored&&weight<1&&random(spec.seed,'feature',id)()>=weight)return
+    }
     if(works&&works.blocked(q.x,q.z,Math.max(.15,info.canopy?info.reach*s:Math.max(s,sz)),.15+extent.get(asset)*Math.max(s,sz))){
       assert(!held.has(id)&&!spec.anchors?.some(a=>id===a[0]),'Authored plant conflicts with construction '+id)
       return
@@ -156,6 +176,13 @@ export function grow(spec,world,data,kit,logs,works){
     if(works){
       const samples=Math.ceil(Math.hypot(x-endX,z-endZ))+1
       for(let j=0;j<=samples;j++)assert(!works.blocked(mix(x,endX,j/samples),mix(z,endZ,j/samples),radius+.5),'Construction conflicts with '+id)
+    }
+    if(layout){
+      const n=Math.ceil(Math.hypot(endX-x,endZ-z)*4)+1
+      for(let j=0;j<=n;j++){
+        const a=mix(x,endX,j/n),b=mix(z,endZ,j/n)
+        assert((layout.nearest(a,b)?.edge??Infinity)>radius&&layout.cover(a,b).floor,'Layout conflicts with log '+id)
+      }
     }
     obstacle({id,x,z,endX,endZ,radius,asset:'fall'})
   }
@@ -855,5 +882,5 @@ export function grow(spec,world,data,kit,logs,works){
     for(const kind of ['rock','willow','salal','fern','flower','glass','tuft','litter','sorrel',...extraFloor])sow(kind,bounds)
     return output
   }
-  return {sites,solids,detail,context,works}
+  return {sites,solids,detail,context,works,terrain:data}
 }

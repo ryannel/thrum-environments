@@ -212,6 +212,39 @@ node "$KIT/integration/spots.mjs" build/grove river-bend "$LAYER"
 
 The example verifies the current play area. A larger survey can have many valid interaction sites outside it. The browser test in `integration/ranger.mjs` uses the WebAssembly ground, matching layer identity, approaching and backing out of each local site. It leaves NPC behaviour to the host.
 
+## Block out paths and features
+
+Run `node tools/grove.mjs blueprint all` from the game before building any assets. For a closer look at a fork, use `node tools/grove.mjs blueprint river-bend --bounds=-15,-55,75,5`. The bounds select the detail panel in metres. The overview, route checks and JSON still cover the whole survey.
+
+The command prints one JSON record per world. Follow `map` for the PNG, `summary` for the spatial report and `schema` for its JSON Schema. Each folder under `build/grove/blueprints` holds a verified, content-addressed revision. The map shows elevation contours, the water surface against the bed, worn routes, features, held trees and camera rays. The dashed rays stop at the first ground or water intersection or the map boundary. They cannot see future foliage or buildings. The detail panel uses a quarter of the overview contour interval, with a 0.5 m minimum.
+
+Add these two fields to the **terrain JSON** named by a world's `terrain` field. In the River Bend starter that file is `world/grove/world.json`. This example leaves the existing riverside trail in place. A dirt road branches off at the second point of the lookout walk.
+
+```json
+{
+  "paths": [
+    {"id":"lookout","width":2.4,"points":[[25,-24],[30,-22],[33,-26],[35,-35],[39,-41],[42,-38],[40,-24]]},
+    {"id":"spur","kind":"road","width":3.4,"points":[[30,-22],[31,-13],[29,-5]]}
+  ],
+  "features": [
+    {"id":"shelf","kind":"pad","center":[40,-24],"size":[6,5],"yaw":18,"feather":5},
+    {"id":"glade","kind":"meadow","center":[31,-11],"radius":5},
+    {"id":"vista","kind":"sightline","points":[[40,-24],[22,-33]],"width":3}
+  ]
+}
+```
+
+All layout coordinates use `[x,z]` in metres. The older river recipe uses `[z,x]`. Give each path and feature a distinct lowercase ID. The name `trail` belongs to the original trail. Set `trail: false` in the terrain to use only the open network. The `--wild` revision also removes open paths.
+
+- **Paths** follow the listed points in order. Use at least two points, a full width from 1 to 64 m and an optional `shoulder` in (0, 64] m. The default shoulder is 2 m for a `footpath` and 4 m for a `road`. Paths sample the terrain after pads, blend at junctions and feather the cut or fill back into the hillside. A path entering water needs `"crossing":"ford"`. The bed stays submerged and the game still checks wading depth.
+- **Pads, terraces and plazas** take `center`, `size` in local X and Z, optional `yaw` in degrees from +X towards +Z, and optional absolute `elevation`. The centre height is the default. Keep level interiors separate. A `parcel` reserves the same footprint without levelling. These footprints exclude new plants. They do not generate buildings.
+- **Clearings and meadows** take `center` and `radius`. Both open the canopy. Meadows also favour tufts and flowers over salal and willow where the game already grows those families. A `sightline` takes `points` and full `width` to open a corridor through the canopy. Terrain, low growth, held trees and explicit anchors can still interrupt the view. Feature `feather` defaults to 3 m outside each footprint.
+- **Protected surveys** remain unchanged on disk. Imported heights need `surface.detail: true` for grading. Keep racing courses and open layouts on separate surveys. Resolve conflicts with a held tree by adjusting the layout. The generator never releases a choice.
+
+Read each path's `issues` before building. Grade is absolute rise divided by horizontal run. The stricter of `player.maxGrade` (default 1) and the path's optional `maxGrade` applies. The profile follows the centreline. Peak grade and depth also include probes one player radius to either side. A separate `footing` issue reports where the slope under the player's foot exceeds the game limit, even on a level traverse. The chart profiles the first path with a warning, otherwise the first named open path, then the original trail. Red segments mark excessive grade or depth. Red pins locate warnings.
+
+Run `node tools/grove.mjs check river-bend` after population. It tests open paths again on detailed terrain, checks width, wading depth and solid footprints, and preserves the game's budgets. The pre-build preview cannot certify the motor or clearance under branches. Inspect the result at player height in the target renderer.
+
 ## Change a site without repainting the map
 
 Pick an existing canopy tree or vine maple. Preserve a specific ID by copying it from the result. `move river-bend maple/6/9 17.65 21.3 144` transplants the sample maple and keeps its identity. The optional last value is yaw in degrees. Use `omit` to remove one or `release` to let it follow subsequent regrowth. The durable decision stores the selected tree. Editing a camera or a review marker alone does not author a world change.

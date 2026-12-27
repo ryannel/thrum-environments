@@ -1,3 +1,4 @@
+import {trailEdge} from './layout.mjs'
 // Grow selected high-salience plants directly into the finished environment:
 // terrain relief, boulders, outcrops, fallen timber, buttress roots, soil depth,
 // moisture and 3D raymarched sky openings. Instanced stamping carries the bulk
@@ -197,9 +198,9 @@ export function environmentField({source,dir,floor,draws,bank,ground,openings,li
   }
 
   function trailClearance(x,z){
-    if(world.trail?.enabled===false)return 99
+    if(world.trail?.enabled===false&&!world.paths?.length)return 99
     const row=section(world,z)
-    return Math.abs(x-row.path)-(world.trail?.width??2.4)*.5
+    return trailEdge(world,row,x,z)
   }
 
   function aboveWater(x,z){

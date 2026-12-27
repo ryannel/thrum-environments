@@ -1,3 +1,4 @@
+import {trailEdge} from './layout.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
 import {existsSync,readFileSync} from 'node:fs'
@@ -29,7 +30,7 @@ function prepare(base,dir){
   const bytes=readFileSync(file),mesh=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4)
   const ground=(x,z)=>floorAt(nav,mesh,x,z)
   const wet=nav.water?(x,z)=>ground(x,z)<nav.water[0]-z*nav.water[1]:null
-  const margin=world.trail.enabled===false?null:(x,z)=>Math.abs(x-section(world,z).path)-world.trail.width/2
+  const margin=world.trail.enabled===false&&!world.paths?.length?null:(x,z)=>trailEdge(world,section(world,z),x,z)
   const grid=coverageGrid(reach,readFileSync(join(dir,'reach.u8')),margin,wet)
   const shot=camera.shots[0]
   assert.deepEqual(horizontal(shot.eye).map(Math.fround),reach.origin)

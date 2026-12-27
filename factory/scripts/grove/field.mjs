@@ -1,3 +1,4 @@
+import {trailEdge} from './layout.mjs'
 // A headless map survey for an agent, an art review and a repeatable camera
 // list. Read a page at a time. This code cannot alter the population.
 import {join} from 'node:path'
@@ -159,7 +160,7 @@ export function readField(area,scene,g,focus){
       elevation[k]=y;grade[k]=slope
       hmin=Math.min(hmin,y);hmax=Math.max(hmax,y)
       light[k]=clamp((.69+.48*ddx+.52*ddz)/Math.sqrt(1+slope*slope))
-      trail[k]=world.trail.enabled===false?10000:Math.abs(x-row.path)-world.trail.width/2
+      trail[k]=Math.min(10000,trailEdge(world,row,x,z))
       water[k]=dry?-10000:row.stage-y
       const [m,a,c,d]=climateAt(climate,habitat,x,z)
       wet[k]=m;sun[k]=a;shelter[k]=c;decay[k]=d

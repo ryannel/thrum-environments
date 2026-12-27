@@ -1,0 +1,107 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {tmpdir} from 'node:os'
+import {join,dirname} from 'node:path'
+import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
+import Ajv from 'ajv'
+import sharp from 'sharp'
+import {init} from './project.mjs'
+import {gamePlan} from './game.mjs'
+import {landscape} from './build.mjs'
+import {blueprint,publishBlueprint} from './blueprint.mjs'
+import {json,save,tools,fileHash} from './files.mjs'
+import {blueprintSchema} from './blueprint-schema.mjs'
+import {relief} from './blueprint-draw.mjs'
+
+const validate=new Ajv().compile(blueprintSchema)
+function fresh(t){
+  const root=mkdtempSync(join(tmpdir(),'blueprint-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  init(root,'preview','both')
+  return root
+}
+
+test('blueprint all works before a build, preserves choices and publishes schema-valid chart pairs',async t=>{
+  const root=fresh(t),out=join(root,'build/grove')
+  const choices=join(root,'world/grove/river-bend.choices.json'),prior=fileHash(choices)
+  const rows=execFileSync(process.execPath,[join(tools,'cli.mjs'),'--game',root,'blueprint','all'],{encoding:'utf8'})
+    .trim().split('\n').map(s=>JSON.parse(s))
+  assert.deepEqual(rows.map(r=>r.id),['river-bend','cinder'])
+  assert(!existsSync(join(out,'products')))
+  assert.equal(fileHash(choices),prior)
+  for(const [i,row] of rows.entries()){
+    const s=json(row.summary)
+    assert.deepEqual(json(row.schema),blueprintSchema)
+    assert(validate(s),JSON.stringify(validate.errors))
+    assert(!validate({...s,heights:undefined}))
+    assert.equal(s.heights,[
+      '069cd3d2192effe4a76fc7d0142a2981d949e110f8eea76266d80e7e72028910',
+      '86d70be209bd38f8361f9ea9c4cacd34e80b42360267127823b6b30860bf2919'
+    ][i])
+    assert.equal(s.paths.length,1)
+    assert.deepEqual(s.paths[0].issues,[])
+    assert(s.sightlines.some(v=>v.hit==='ground'||v.hit==='water'))
+    const {width,height}=await sharp(row.map).metadata()
+    assert.deepEqual([width,height],[1560,1110])
+  }
+  assert.equal(json(rows[0].summary).choices[0].id,'fir/-6/-8')
+})
+
+test('dry imported survey renders on a negative grid, with stable relief and no invented river',async t=>{
+  const root=fresh(t),plan=gamePlan(root,'cinder')[0]
+  const spec=json(plan.file),dir=dirname(plan.file)
+  delete spec.strata;delete spec.shoals
+  spec.surface={file:'ground.f32',detail:true}
+  spec.marks=[]
+  save(plan.file,spec)
+  const path=join(dir,spec.terrain)
+  const recipe={seed:52,grid:{origin:[-8,-8],width:16,length:16,step:1},trail:false,
+    paths:[{id:'fork',width:2,points:[[-6,-3],[0,-3],[3,3]]}],
+    features:[{kind:'pad',id:'shelf',center:[3,3],size:[4,3],yaw:10}],
+    views:[{name:'Up & <away>',x:0,z:0,height:1.6,yaw:90,pitch:0}]}
+  save(path,recipe)
+  const source=join(dir,spec.surface.file)
+  writeFileSync(source,Buffer.from(Float32Array.from({length:17**2},(_,i)=>
+    Math.abs(i%17-8)*.25+Math.floor(i/17)*.125).buffer))
+  const original=fileHash(source)
+  const land=landscape(plan.file,plan)
+  const chart=blueprint(land,plan.profile.player)
+  assert.equal(fileHash(source),original)
+  assert(validate(chart.summary),JSON.stringify(validate.errors))
+  assert(!chart.summary.water.enabled)
+  assert.equal(chart.summary.water.submergedSampleFraction,0)
+  assert.equal(chart.summary.paths[0].id,'fork')
+  assert.throws(()=>blueprint(land,plan.profile.player,[-10,-10,5,5]),/bounds/)
+  // Compare decoded RGB, excluding system fonts and platform PNG encoding.
+  const pixels=relief(chart,{w:96,h:96,bounds:chart.summary.bounds,scale:6},1)
+  const golden=await sharp(join(tools,'fixtures/blueprint-relief.png')).raw().toBuffer()
+  assert(pixels.equals(golden),'Graded terrain relief differs from the reference PNG')
+  const publish=()=>publishBlueprint(join(root,'out'),land,plan.profile.player,[-7,-6,5,6])
+  const first=await publish(),bytes=readFileSync(first.map)
+  assert.deepEqual(await publish(),first)
+  assert.equal(readdirSync(join(root,'out/blueprints')).length,1)
+  assert(bytes.equals(readFileSync(first.map)))
+  writeFileSync(first.map,'corrupt')
+  await assert.rejects(publish,/Changed product/)
+  spec.surface.detail=false;save(plan.file,spec)
+  assert.throws(()=>landscape(plan.file,plan),/surface.detail/)
+})
+
+test('Cinder catches an over-limit switchback before population and accepts a contour route',t=>{
+  const root=fresh(t),plan=gamePlan(root,'cinder')[0],file=join(dirname(plan.file),'cinder-terrain.json')
+  const w=json(file)
+  const preview=points=>{
+    w.paths=[{id:'lookout',width:2.4,points},{id:'spur',kind:'road',width:3.4,points:[[19,-22],[20,-13],[18,-5]]}]
+    w.features=[{id:'shelf',kind:'pad',center:points.at(-1),size:[6,5],yaw:18,feather:5}]
+    save(file,w)
+    const land=landscape(plan.file,plan)
+    return blueprint(land,plan.profile.player).summary.paths.find(p=>p.id==='lookout')
+  }
+  const rejected=preview([[14,-24],[19,-22],[23,-25],[25,-32],[29,-39],[32,-36],[29,-24]])
+  assert.equal(rejected.issues[0].code,'grade')
+  assert(rejected.maxGrade>1.5)
+  const revised=preview([[14,-24],[19,-22],[20,-27],[21,-36],[23,-45],[26,-43],[27,-31]])
+  assert.deepEqual(revised.issues,[])
+  assert(revised.maxGrade<.8)
+})

@@ -13,6 +13,8 @@ Prioritized milestones following the active Pacific Northwest AAA botanical libr
 ## Phase 1: Declarative Spatial Building Blocks (`blueprint`, `paths`, `features`)
 **Repo**: `thrum-environments`
 
+**In progress.** [The layout guide](../../factory/scripts/grove/README.md#block-out-paths-and-features) covers open paths and roads, fords, pads, terraces, clearings, meadows, sightlines, parcels, plazas and the pre-build map. The next steps are to refine route edges in both biomes, then add watercourses, boulder clusters and cliff ledges with their own physical checks.
+
 Give agents fast, composable spatial primitives to sketch and iterate on the bones of any map before populating millions of instances:
 - **Open path & road networks (`paths`)**: Arbitrary branching footpaths, switchbacks, dirt roads, and creek crossings with automatic terrain shoulder grading, worn tread + feathered verge surface blending, trunk clearing, and stone/litter/undergrowth edge dressing.
 - **Landform & clearing features (`features`)**: Declarative metres-based clearings, flat pads/terraces, meadows, ponds/streams, boulder clusters, cliff ledges, sightline corridors, and placeholder parcel/plaza footprints (cleanly extensible to future town/city layouts).

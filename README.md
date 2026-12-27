@@ -25,7 +25,7 @@ Thrum Environments gives an agent the tools to make that edit inside your game. 
 |  |  |
 | --- | --- |
 | **01 · Read the game** | Start with the camera, movement, art direction, existing content and device limits. A river bank that looks good from a ridge still has to work at walking height. |
-| **02 · Shape the ground** | Generate a landscape or use an existing height survey. Establish drainage, exposed rock, soil and access before planting. |
+| **02 · Shape the ground** | Generate a landscape or use an existing survey. [Draw paths, clearings and pads](factory/scripts/grove/README.md#block-out-paths-and-features), then run `blueprint` to see the terrain and check grades before planting. |
 | **03 · Grow the families** | Search the [source library](https://github.com/ryannel/thrum-assets), grow variants and prepare their materials, collision and levels of detail. Blender, Nano Banana and Tripo can help create missing source material. |
 | **04 · Populate the landscape** | Place older features first. Check soil depth, moisture, spacing and support across the map. A tree can survive beside a boulder where it would fail on top of it. |
 | **05 · Play and refine** | Inspect from above and below, leave the trail and measure streaming during movement. Keep intentional edits, rebuild affected areas and compare the same views. |

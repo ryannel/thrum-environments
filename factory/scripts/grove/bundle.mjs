@@ -12,7 +12,9 @@ const dist=join(tools,'distribution')
 const own=join(repo,'skills')
 const text=file=>readFileSync(file,'utf8')
 const pretty=data=>JSON.stringify(data,null,2)+'\n'
-const named=(root,re)=>readdirSync(root).sort().filter(f=>!f.startsWith('.')&&re.test(f))
+// Workspace tests can use development packages and reference images that
+// aren't part of the portable game's dependency graph.
+const named=(root,re)=>readdirSync(root).sort().filter(f=>!f.startsWith('.')&&!f.endsWith('.test.mjs')&&re.test(f))
 
 export function bundle(out,sample=join(repo,'examples'),archive=true){
   mkdirSync(out,{recursive:true})

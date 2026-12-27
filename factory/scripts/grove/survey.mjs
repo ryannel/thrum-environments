@@ -1,3 +1,4 @@
+import {trailEdge} from './layout.mjs'
 // The contract is metres, Y up. Rows run from small Z to large Z with X
 // varying fastest. A raw survey is the game's geometry, never a guide to
 // reconstruct or smooth. Erosion and relief are opt-in before delivery.
@@ -56,7 +57,7 @@ export function survey(world,input){
     for(let i=0;i<nx;i++){
       const p=i+nx*j,shore=h[p]-row.stage
       const slope=Math.hypot(h[p+(i<width?1:0)]-h[p-(i?1:0)],h[p+(j<length?nx:0)]-h[p-(j?nx:0)])*.5
-      const path=Math.abs(ax+i-row.path)-world.trail.width*.5
+      const path=trailEdge(world,row,ax+i,az+j,true)
       const role=path<0?0:shore<.7?2:slope>.94?3:1
       const mask=role===1?ramp(.7,1.52,shore)*ramp(0,2,path)*ramp(1,.5,slope):0
       surface[p]=role|Math.round(255*mask)<<8|[8,11,18,24][role]<<16
@@ -69,7 +70,7 @@ export function survey(world,input){
 export async function publishSurvey(out,world,input){
   const {views,name,...region}=world
   const key='terrain-'+stamp([region,input?.geology,input?.relief,input&&sha(Buffer.from(input.h.buffer,input.h.byteOffset,input.h.byteLength)),
-    fileHash(join(tools,'survey.mjs')),fileHash(join(tools,'../world/terrain.mjs')),fileHash(join(tools,'math.mjs')),sharp.versions,process.version])
+    fileHash(join(tools,'survey.mjs')),fileHash(join(tools,'layout.mjs')),fileHash(join(tools,'../world/terrain.mjs')),fileHash(join(tools,'math.mjs')),sharp.versions,process.version])
   const dir=join(out,key)
   const report=await publish(dir,async path=>{
     const {h,surface,nx,nz,rows}=survey(world,input)

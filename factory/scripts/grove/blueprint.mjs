@@ -1,0 +1,82 @@
+import {blueprintSchema} from './blueprint-schema.mjs'
+import sharp from 'sharp'
+import assert from 'node:assert/strict'
+import {join} from 'node:path'
+import {survey} from './survey.mjs'
+import {pathProfiles,sightline} from './path-profile.mjs'
+import {clamp,rounded} from './math.mjs'
+import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
+import {drawBlueprint} from './blueprint-draw.mjs'
+
+function detailWindow(bounds,views,window){
+  const [l,t,r,b]=bounds
+  if(window){
+    const [x,z,u,v]=window
+    assert(window.length===4&&window.every(Number.isFinite)&&x>=l&&z>=t&&u<=r&&v<=b&&u-x>=4&&v-z>=4,
+      'Use --bounds=x0,z0,x1,z1 inside the survey, at least 4 metres across')
+    return window
+  }
+  const span=(lo,hi,values,min)=>{
+    const a=values.length?Math.min(...values):(lo+hi)/2
+    const c=values.length?Math.max(...values):a
+    const size=Math.min(hi-lo,Math.max(min,c-a+24))
+    const start=clamp(Math.round((a+c-size)/2),lo,hi-size)
+    return [start,start+size]
+  }
+  const [x,u]=span(l,r,views.map(v=>v.x),120)
+  const [z,v]=span(t,b,views.map(v=>v.z),80)
+  return [x,z,u,v]
+}
+
+export function blueprint({world,spec,views,source,works,study},player,bounds){
+  const data=survey(world,source)
+  const {grid:{origin:[x,z],width,length}}=world
+  const extent=[x,z,x+width,z+length]
+  const cameras=views.filter(v=>[v.x,v.z,v.height,v.yaw,v.pitch].every(Number.isFinite)&&
+    v.x>=x&&v.x<=x+width&&v.z>=z&&v.z<=z+length)
+  const detail=detailWindow(extent,cameras.filter(v=>v.height<4),bounds)
+  const profiles=pathProfiles(world,data,player)
+  const paths=profiles.map(p=>p.summary)
+  const dry=world.river.enabled===false
+  let low=Infinity,high=-Infinity,wet=0
+  for(let i=0;i<data.h.length;i++){
+    const y=data.h[i]
+    low=Math.min(low,y);high=Math.max(high,y)
+    if(!dry&&y<data.rows[Math.floor(i/data.nx)].stage)wet++
+  }
+  const features=[
+    ...world.features??[],
+    ...(spec.forest?.clearings??[]).map(({x,z,radius},i)=>({id:'clearing-'+i,kind:'clearing',center:[x,z],radius})),
+    ...(spec.reserved??[]).map(([x,z,radius],i)=>({id:'reserve-'+i,kind:'reserve',center:[x,z],radius})),
+    ...(spec.anchors??[]).map(([id,asset,x,z])=>({id,asset,kind:'anchor',center:[x,z]})),
+    ...(spec.zones??[]).map(f=>({id:f.id,kind:'zone',radius:f.radius,...(f.path?{points:f.path}:{center:f.center})})),
+    ...(world.edits??[]).map(({x,z,radius,raise=0},i)=>({id:'edit-'+i,kind:'edit',center:[x,z],radius,raise})),
+    ...(study.logs??[]).map(({id,start,end,radius})=>({id,kind:'log',points:[start,end],radius})),
+    ...(works?.plots??[]).map(({id,x,z,width})=>({id,kind:'lot',center:[x,z],size:[width,width]}))
+  ]
+  const choices=(spec.decisions??[]).map(({action,id,x,z})=>action==='keep'?{action,id,center:[x,z]}:{action,id})
+  const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
+    elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
+    heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),
+    water:{enabled:!dry,submergedSampleFraction:rounded(wet/data.h.length,5),
+      course:dry?[]:world.river.course.map(([z,x])=>[x,z])},
+    player:{radius:player.radius,maxGrade:player.maxGrade??1,wadingDepth:player.wadingDepth},
+    paths,features,choices,sightlines:cameras.map(v=>sightline(world,data,v))}
+  return {summary,profiles,data,world,track:works?.track}
+}
+
+export async function publishBlueprint(out,land,player,bounds){
+  const chart=blueprint(land,player,bounds)
+  const {summary}=chart
+  const key=stamp([summary,blueprintSchema,land.world,land.spec.construction,sharp.versions,process.platform,
+    ...['blueprint-draw','blueprint','path-profile'].map(name=>fileHash(join(tools,name+'.mjs')))])
+  const dir=join(out,'blueprints',summary.id+'-'+key)
+  await publish(dir,async folder=>{
+    save(join(folder,'blueprint.json'),summary)
+    save(join(folder,'blueprint.schema.json'),blueprintSchema)
+    await drawBlueprint(chart,join(folder,'blueprint.png'))
+    return {key,files:Object.fromEntries(['blueprint.json','blueprint.png','blueprint.schema.json'].map(f=>[f,fileHash(join(folder,f))]))}
+  })
+  return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
+    elevation:summary.elevation,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,sightlines:summary.sightlines.length}
+}

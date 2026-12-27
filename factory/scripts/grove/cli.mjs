@@ -26,6 +26,7 @@ const help=`Grove • asset families and game worlds
 
 With grove.json in the game root
   route      [world]       Check handling and export a road, districts and survey
+  blueprint  [world|all]   Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
   terrain    [world|all]   Generate or verify elevation without placing assets
   build      [world|all]   Rebuild changed inputs and publish an offline scene
   why        world x z [file [layer]]  Inspect ground, potential growth and optional prefab fit
@@ -401,7 +402,7 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     const {publishWorks}=await import('./structures.mjs')
     return log(await publishWorks(base,world,spec,works))
   }
-  assert(['terrain','build','check','preview','evidence','portable','surfaces','appearance','deliver','attach'].includes(cmd),'Unknown command. Run with --help')
+  assert(['blueprint','terrain','build','check','preview','evidence','portable','surfaces','appearance','deliver','attach'].includes(cmd),'Unknown command. Run with --help')
   assert(pos.length<=1,'Choose a world or all')
   const plans=gamePlan(root,pos[0],f)
   const engine=plans[0].profile.engine
@@ -415,6 +416,13 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   const {make,landscape}=await import('./build.mjs')
   for(const plan of plans){
     const {file,id,profile}=plan
+    if(cmd==='blueprint'){
+      const {publishBlueprint}=await import('./blueprint.mjs')
+      assert(f.bounds==null||typeof f.bounds==='string','Use --bounds=x0,z0,x1,z1')
+      const bounds=f.bounds?.split(',').map(s=>s.trim()?Number(s):NaN)
+      log(await publishBlueprint(base,landscape(file,plan),profile.player,bounds))
+      continue
+    }
     if(cmd==='terrain'){
       const {publishSurvey}=await import('./survey.mjs')
       const {world,source}=landscape(file,plan)
@@ -472,7 +480,7 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     const checks=join(base,'checks')
     mkdirSync(checks,{recursive:true})
     receipt(checks,id,stats)
-    log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,contact:stats.fits,stand:stats.stand})
+    log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,pathIssues:stats.paths?.flatMap(p=>p.issues),contact:stats.fits,stand:stats.stand})
     if(!stats.ok)throw Error('The game checks failed for '+id+'. See the report before packaging.')
     if(cmd!=='deliver'&&cmd!=='attach')continue
     const dest=join(base,engine)

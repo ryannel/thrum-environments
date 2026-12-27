@@ -1,3 +1,5 @@
+import {pathProfiles} from './path-profile.mjs'
+import {layoutFor} from './layout.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -99,6 +101,7 @@ export function census(source,{full=true}={}){
   const cells=Array.from({length:cols*rows},(_,i)=>({cell:[i%cols,Math.floor(i/cols)],instances:0,shapes:0,bytes:0,examples:[]}))
   const keys=new BigUint64Array(siteReport.instances)
   const counts={},populations={},solids=[]
+  const paths=world.paths?.length?layoutFor(world):null
   let next=0,shapes=0,samples=0,maxError=0
   const cell=(x,z)=>cells[Math.floor((z-az)/edge)*cols+Math.floor((x-ax)/edge)]
   const {check,probes,fits}=supportCheck(source)
@@ -134,6 +137,10 @@ export function census(source,{full=true}={}){
       const [x,z]=s.root??[s.x,s.z]
       assert(s.radius>0&&Number.isFinite(s.radius)&&s.id&&[s.x,s.z,s.endX??s.x,s.endZ??s.z,x,z].every(Number.isFinite)
         &&x>=ax&&z>=az&&x<ax+width&&z<az+length&&cellKey(...cellAt(layout,x,z))===key,'Collision '+s.id)
+      if(paths){
+        const hit=paths.blocker(s)
+        assert(!hit,'Solid '+s.id+' blocks path '+hit)
+      }
       solids.push(s)
       cell(x,z).shapes++;shapes++
     }
@@ -166,17 +173,20 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
   assert.equal(area.key,descriptor.area)
   assert.equal(siteReport.heights,area.files['heights.f32'])
   const settings=json(join(s.site,'inputs.json'))
+  const grading=settings.spec.grading
+  if(grading)assert.equal(grading.result,siteReport.heights,'The path and pad elevations differ from the design')
+  const original=grading?.source??siteReport.heights
   if(settings.spec.course){
     assert(settings.spec.construction&&scene.construction===settings.spec.construction,'Missing engineered surface')
     assert.equal(settings.spec.graded,siteReport.heights,'The graded elevations differ from the design')
-  }else if(settings.spec.surface)assert.equal(settings.spec.surface.sha256,siteReport.heights)
+  }else if(settings.spec.surface)assert.equal(settings.spec.surface.sha256,original)
   else {
     const {shallows,strata,geology}=settings.spec
     if(shallows){
       assert.deepEqual(scene.shallows,shallows,'The bed recipe differs from the delivered shallows')
-      assert.equal(shallows.result,siteReport.heights,'The riverbed differs from the declared shoal result')
+      assert.equal(shallows.result,original,'The riverbed differs from the declared shoal result')
     }
-    if(strata)assert.equal(geology.result,shallows?.source??siteReport.heights,'The relief differs from the declared erosion result')
+    if(strata)assert.equal(geology.result,shallows?.source??original,'The relief differs from the declared erosion result')
   }
   const choices=verifyChoices(s,settings.spec.decisions)
   const metrics=census(s,{full})
@@ -199,8 +209,13 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     ...metrics,surface,stitching:stitching(),pages:Object.keys(scene.layout.index).length,
     packedBytes:siteReport.packedBytes,roamMetres:scene.roam?.metres,checkedCanopy:scene.roam?.checkedCanopy,
     description:'Compressed profile and cold upload frames are estimates. The payload excludes runtime overhead and local root attachments.'}
+  if(scene.world.paths?.length){
+    result.paths=pathProfiles(scene.world,s.data,scene.game?.player,{
+      includeTrail:false,height:s.ground,resolution:settings.spec.ground.resolution
+    }).map(p=>p.summary)
+  }
   if(scene.game?.delivery)result.budget=budget(result,scene.game.delivery,format)
-  result.ok=(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
+  result.ok=!result.paths?.some(p=>p.issues.length)&&(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
     &&!metrics.stand?.collisions&&!metrics.stand?.overLimit
   return result
 }

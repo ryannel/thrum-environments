@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Forest cushion moss (Hylocomium splendens) to AAA bryophyte craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -30,7 +30,9 @@
           ],
           "target": "species-macro",
           "builder_result": "pass",
-          "evidence": ".orchestrate/evidence/cushionmoss/cushionmoss-report.json and .orchestrate/evidence/CUSHIONMOSS/WP1/cushionmoss-report.json (0 glTF errors/warnings, 0 topology/bearing/wind errors, worstDetached === 0, 512x512 cushionmoss.cutout.png POT atlas blockMips 349,525, 224.8 KiB total serialized glTF across 6 models <= 280 KiB, raw in-situ cost 76.7 KiB v0 / 89.8 KiB v1 <= 96 KiB, growSpecies with env === undefined and growInSituNurseFlora draping pass; npm test 478/478 pass); see .orchestrate/evidence/CUSHIONMOSS/WP1/notes.md"
+          "evidence": ".orchestrate/evidence/cushionmoss/cushionmoss-report.json and .orchestrate/evidence/CUSHIONMOSS/WP1/cushionmoss-report.json (0 glTF errors/warnings, 0 topology/bearing/wind errors, worstDetached === 0, 512x512 cushionmoss.cutout.png POT atlas blockMips 349,525, 224.8 KiB total serialized glTF across 6 models <= 280 KiB, raw in-situ cost 76.7 KiB v0 / 89.8 KiB v1 <= 96 KiB, growSpecies with env === undefined and growInSituNurseFlora draping pass; npm test 478/478 pass); see .orchestrate/evidence/CUSHIONMOSS/WP1/notes.md",
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CUSHIONMOSS/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -39,8 +41,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/cushionmoss/cushionmoss-v0.png and .orchestrate/evidence/cushionmoss/cushionmoss-v1.png (mirrored under .orchestrate/evidence/CUSHIONMOSS/WP1/) inspected at full resolution beside docs/references/gold-salal.png and docs/references/gold-salmonberry.png; checklist in .orchestrate/evidence/CUSHIONMOSS/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CUSHIONMOSS/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -49,8 +51,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/cushionmoss/cushionmoss-v0.png, .orchestrate/evidence/cushionmoss/cushionmoss-v1.png, and .orchestrate/evidence/cushionmoss/cushionmoss-atlas.png (mirrored under .orchestrate/evidence/CUSHIONMOSS/WP1/) showing gametophyte-fronds, sporophyte-capsules, and cushion-margin close-ups beside gold references; notes in .orchestrate/evidence/CUSHIONMOSS/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CUSHIONMOSS/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -59,8 +61,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/CUSHIONMOSS/WP1/notes.md (code diff strictly confined to factory/scripts/grove/species/cushionmoss.mjs; bare MIT source keys moss/bough/fan/salal/patina/bark verified against factory/environments/grove/sources/inputs.json; dedicated 512x512 cushionmoss-sheet atlas group blockMips 349,525 at spec.atlas[0]; total serialized glTF mesh 230,236 B / 224.8 KiB <= 280 KiB; spec.estMeshKiB = 235)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CUSHIONMOSS/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

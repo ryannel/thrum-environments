@@ -23,7 +23,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "cf6c5470f33db35bed70f69a84f9a671e6a1c6dbe1a87b5e2042de2e3ce061ed",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "63264171cf4574f3863324a26660053754e0b5ea",
+          "review": ".orchestrate/evidence/CUSHIONMOSS/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: [cushionmoss.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/cushionmoss.mjs) upgrades Forest cushion moss (*Hylocomium splendens*) to a self-contained **species module** backed by a dedicated `512\u00d7512` POT MIT photographic cutout **atlas group** (`cushionmoss.cutout.png`, `blockMips: 349,525`), coalescing multi-lobed bryophyte pillows with a ground-hugging `y \u2248 0` skirt, shingled 3D feathery bipinnate gametophyte sprays, and C1-continuous 3D reddish-amber swan-neck sporophyte setae topped by nodding 3D olive-amber spore capsules. Independent **species gate** execution (`--max-detached 0`), unscripted back-azimuth/underside/play-scale/LOD renders, curved log/boulder/slope `growInSituNurseFlora()` draping renders, and `publishSpeciesAsset()` round-trip verification confirm `0` glTF or topology errors, `worstDetached === 0` across all 6 variant-LOD models (`224.84 KiB <= 280 KiB` total serialized glTF; `76.69` / `89.77 KiB <= 96 KiB` raw in-situ cost), strict single-file isolation, and MIT provenance. Side-by-side full-resolution inspection against [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) and [gold-salmonberry.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salmonberry.png) passes every whole-specimen and close-up checklist line with zero Must Fix findings and two verified Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 5145154,
+            "output": 68913,
+            "turns": 1
+          },
+          "at": "2026-12-27T09:18:17Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The owner added to docs/plans/VISION.md on 2026-12-27: \"Let's get the remaining pnw species in\". Plan the final 4 Pacifi",
@@ -51,6 +77,13 @@
           "output": 125381,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "63264171cf4574f3863324a26660053754e0b5ea",
+        "review": ".orchestrate/evidence/CUSHIONMOSS/WP1-review.md",
+        "checked": "abc25b6d9d7b921a73b32ca1f10f07fe71f156e9",
+        "at": "2026-12-27T09:18:17Z"
       }
     }
   },

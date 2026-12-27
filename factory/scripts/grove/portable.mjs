@@ -99,7 +99,7 @@ export async function bake(source,dir,side,options={}){
   // relief by itself. Sharp detail is reserved for the runtime near field.
   const cut=cleavage(world,source.scene.strata)
   const survey=source.mineralSurvey??mineralSurvey(source)
-  const ledge=(packed||cut)&&source.maps.textures['gneiss.jpg']?basalt?duff:await texture('gneiss'):null
+  const ledge=(packed||cut||source.uplands)&&source.maps.textures['gneiss.jpg']?basalt?duff:await texture('gneiss'):null
   const needles=basalt?await texture('gneiss'):source.maps.textures['needles.jpg']?await texture('needles'):null
   const albedo=Buffer.alloc(side*side*3),normal=colorOnly?null:Buffer.alloc(side*side*3),orm=colorOnly?null:Buffer.alloc(side*side*3)
   const {height,cover}=localSurface(source)
@@ -202,6 +202,7 @@ export async function bake(source,dir,side,options={}){
         albedo[k+f]=sat(lum*colour)
         if(normal)normal[k+f]=sat(mix(mix(surface,moss.n[m+f],brush),rock.n[r+f],rockiness))
       }
+      source.uplands?.(albedo,k,x,y+row.stage,z,dx,dz,grade,path)
       if(orm){orm[k]=sat(ao*contact);orm[k+1]=sat(216+15*(irregular-.7));orm[k+2]=0}
     }
   }

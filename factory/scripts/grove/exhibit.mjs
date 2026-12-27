@@ -17,6 +17,7 @@ import {floorAt} from './reach.mjs'
 import {rootBed} from './land.mjs'
 import {outcrops,stonePlate} from './escarpment.mjs'
 import {apron} from './apron.mjs'
+import {uplands} from './uplands.mjs'
 import {publishOpenings} from './aperture.mjs'
 import {growInSitu} from './in-situ.mjs'
 import {splitBanks} from './light-banks.mjs'
@@ -239,6 +240,7 @@ export async function projection(products,delivery,dest,settings={}){
   assert(Number.isFinite(textureMiB)&&textureMiB>0)
   const key=stamp([delivery.descriptor,limits,selected,options,textureMiB,bindings.hashes,fileHash(resolve(process.env.THRUM_COOK)),
     ...(bindings.embeds?[bindings.embeds]:[]),
+    ...(settings.uplands!==undefined?['uplands.mjs','mountain-chart.mjs'].map(k=>fileHash(join(tools,k))):[]),
     ...[...(settings.surround?['surround.mjs']:[]),...(settings.escarpment?['escarpment.mjs','jointing.mjs','bedrock.mjs','plate-plan.mjs','mesh-contact.mjs']:[]),...(settings.inSitu?['in-situ.mjs']:[]),'exhibit.mjs','projection-store.mjs','mineral.mjs','scatter.mjs','meadow.mjs','stone-hull.mjs','land.mjs','formation.mjs','mineral-footing.mjs','neighbours.mjs','zones.mjs','reach.mjs','math.mjs','../world/terrain.mjs','impostor.mjs','crown-tiles.mjs','woodline.mjs','cohorts.mjs','plates.mjs','walk.mjs','banks.mjs','balance.mjs','twig-batches.mjs','cane-contact.mjs','slope-batches.mjs','ecology.mjs','holdfast.mjs','mesh.mjs','substrate.mjs','inclination.mjs','lens.mjs','integration/root-clearance.mjs','rigid.mjs','surface-tier.mjs','scarp-tier.mjs','burial.mjs','hills.mjs','apron.mjs','drape.mjs','litter-support.mjs','clast.mjs','spatial-batches.mjs','shed.mjs','wind.mjs','throat.mjs','pigment.mjs','cuticle.mjs','current.mjs','wake.mjs','wood.mjs','buttress.mjs','materials.mjs','fracture.mjs','joint-face.mjs','portable.mjs','occlusion.mjs','contact-rim.mjs','aperture.mjs','aperture-mask.mjs','light-banks.mjs','grounding.mjs','emergence.mjs','foot.mjs','../../viewers/grove/ridges.js','read.mjs','thrum.mjs'].map(k=>fileHash(join(tools,k)))])
   const destination=join(dest,id+'-'+key)
   return publishProjection(destination,!!settings.final,fileHead,async dir=>{
@@ -346,15 +348,22 @@ export async function projection(products,delivery,dest,settings={}){
       triangles+=total
       stats.embeds={draws:props.length,triangles:total,meshCount,placements}
     }
-    const horizon=name=>({...base(name,'gneiss',scene.canopy==='fir'?[.24,.301,.256,1]:[.318,.382,.378,1],.936),
+    const landscape=settings.uplands===undefined?null:await uplands({
+      world,kit:source.kit,outer,range:ridgeline,bounds,dir:now,normals:surfaceNormals,options:settings.uplands})
+    if(landscape){
+      stats.uplands=landscape.stats
+      source.uplands=landscape.blend
+    }
+    const horizon=name=>landscape?{...base(name,'uplands',settings.fineSoil?[.412,.396,.381,1]:[.83,.81,.76,1],.926),
+      normal:'gneiss-normal',relief:[2.78,.41]}:({...base(name,'gneiss',scene.canopy==='fir'?[.24,.301,.256,1]:[.318,.382,.378,1],.936),
       normal:'gneiss-normal',relief:[2.78,.53]})
     if(outer){
       stats.apron=outer.stats
       const publish=(name,...args)=>{
         triangles+=mesh(name,now,...args)
-        floor.push(settings.surround?horizon(name):{...base(name,'gneiss',scene.canopy==='fir'?[.14,.18,.17,1]:[.36,.41,.38,1],.932),normal:'gneiss-normal',relief:[2.78,.53]})
+        floor.push(landscape||settings.surround?horizon(name):{...base(name,'gneiss',scene.canopy==='fir'?[.14,.18,.17,1]:[.36,.41,.38,1],.932),normal:'gneiss-normal',relief:[2.78,.53]})
       }
-      const {positions:p,indices:i}=outer,uv=new Float32Array(outer.uv)
+      const {positions:p,indices:i}=outer,uv=landscape?.chart.apron??new Float32Array(outer.uv)
       if(settings.staticDetail?.surveyError&&settings.staticDetail.extraMiB!==0){
         const n=surfaceNormals(p,i)
         for(const [j,ids] of sectors(p,i,limits,12).entries())publish('far-survey-'+j,...gather(p,uv,n,ids).args)
@@ -366,10 +375,10 @@ export async function projection(products,delivery,dest,settings={}){
       floor.push(settings.surround?horizon(name):{...base(name,'gneiss',scene.canopy==='fir'?[.14,.18,.17,1]:[.36,.41,.38,1],.932),normal:'gneiss-normal',relief:[2.78,.53]})
     }
     const {pos,indices}=ridgeline
-    const distantUV=settings.surround?Float32Array.from({length:pos.length*2/3},(_,i)=>pos[3*Math.floor(i/2)+2*(i%2)]/3.8):null
+    const distantUV=landscape?.chart.ridges??(settings.surround?Float32Array.from({length:pos.length*2/3},(_,i)=>pos[3*Math.floor(i/2)+2*(i%2)]/3.8):null)
     const ridge=(name,...args)=>{
       triangles+=mesh(name,now,...args)
-      floor.push(settings.surround?horizon(name):scene.hinterland?base(name,'ivory',[.071,.081,.099,1],.937):
+      floor.push(landscape||settings.surround?horizon(name):scene.hinterland?base(name,'ivory',[.071,.081,.099,1],.937):
         base(name,'gneiss',[.38,.49,.58,1],.935))
     }
     if(settings.staticDetail?.ridgeError&&settings.staticDetail.extraMiB!==0){

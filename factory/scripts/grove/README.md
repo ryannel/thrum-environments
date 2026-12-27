@@ -699,6 +699,20 @@ A successful cook proves the source publication. The Mac player and WebGPU host 
 
 A named lighting preset or the base settings can include `"daylight": {"brokenSky": 1, "softMist": 1, "coolShade": 0.9}`. Each control ranges from zero to one and is off when omitted. They adjust partial cloud, the shape of the existing mist banks and the shadow grade. Check a view looking away from the sun as well as towards it. Quality detail requests High water on both devices unless the profile selects economy or the game explicitly sets `river.lean`. A profile's texture ceiling remains in force.
 
+### Carry materials into the mountains
+
+Set `projection.uplands` in a Thrum settings file to shade the distant terrain from the same material sources as the play area. A single map covers the outer survey and mountain range. Ground pages blend into it over the last eight metres. Keep the apron enabled.
+
+```json
+{"side": 2048, "turf": 0.9, "rock": 0.51, "bands": 0, "snow": {"line": 54, "fade": 29, "hold": 0.38}}
+```
+
+- `side` can be 512, 1024, 1536 or 2048 pixels. The default is 1536. At 2048, allow 5.34 MiB for ASTC4x4 with mips. The allocator reserves this before distributing texture space to ground pages. Inspect `stats.uplands` and `textures` in `projection.json`.
+- `turf` mixes the moss and duff maps. Higher `rock` exposes gneiss on gentler slopes. `bands` adds stripes following the direction and spacing of `transects.beds`. It defaults to their strength, otherwise zero. Each takes a value from zero to one.
+- Omit `snow` to keep rock exposed. `line` sets elevation in metres and `fade` the width of the transition. A higher `hold` restricts snow to flatter ledges. This is a material treatment. It leaves ground height, footing and the tree population intact.
+
+Check the full scene in backlight and side light. A surface can meet the budget and still show a change of scale at the edge of a detailed tile.
+
 ### Thrum browser
 
 Install the Rust `wasm32-unknown-unknown` target and a wasm-bindgen CLI matching the checkout's lock. Set `WASM_BINDGEN` for another location. Set `PLAYWRIGHT_PATH` to a Playwright package and use Chrome with hardware WebGPU for automated inspection. The local server binds to loopback, reads the verified product stores and exposes the game and its required files only. It stops with the command. The package staging directory references those stores and is not a self-contained website.

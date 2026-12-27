@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Prove full 21-species River Bend and Cinder Reach on Thrum Metal",
-      "status": "in_progress",
+      "status": "ready_for_review",
       "depends_on": [
         "HUCKLEBERRY:WP1",
         "DOGWOOD:WP1",

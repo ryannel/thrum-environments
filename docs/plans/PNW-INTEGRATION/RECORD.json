@@ -30,7 +30,32 @@
         "task": "The design review of PNW-INTEGRATION at .orchestrate/evidence/PNW-INTEGRATION/design-review.md asked for changes, with i",
         "at": "2026-12-26T21:43:50Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "a3061caea2399d14390560ef183598a4c2bc185e",
+        "checked": "a3061caea2399d14390560ef183598a4c2bc185e",
+        "at": "2026-12-27T03:51:50Z",
+        "reused": [
+          "WP1.1"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 27097972,
+          "output": 158830,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 27097972,
+          "output": 158830,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

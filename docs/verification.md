@@ -31,16 +31,16 @@ To exercise the installed version, set `KIT` from the [game guide](../factory/sc
 | `--browser` | Open each new world on Chrome WebGPU, inspect its cameras and move with simulated keyboard input. Can run alongside `--metal`. |
 | `--godot` | Build a separate Godot game. Run its stock character and terrain checks, then traverse each new trail and camp spur in both directions. |
 
-With [Thrum 822bd8f](https://github.com/thrum-engine/thrum/commit/822bd8fe4f97d0acee6c1136e00b633a391b15ee), all 29 Metal images had zero clipped pixels. The river and lake simulations were active in all 20 wet views. The nine canyon views used no water. The following figures are MiB. The texture totals include all ASTC4x4 levels and both live cover textures. Geometry includes peak live pages and fixed cover buffers. The upload column adds the largest scene and cover transfers even if they occurred on different frames.
+With [Grove 072fdaf](https://github.com/ryannel/thrum-environments/commit/072fdaf8db2f4fc3ec8310c49be8e4c89655744a) and [Thrum d947b9d](https://github.com/thrum-engine/thrum/commit/d947b9d449db29845bc44a2c4049d27a7ff822bc), all 29 Metal images had zero clipped pixels. The river and lake simulations were active in all 20 wet views. The nine canyon views used no water. The following figures are MiB. The texture totals include all ASTC4x4 levels and both live cover textures. Geometry includes peak live pages and fixed cover buffers. The upload column adds the largest scene and cover transfers even if they occurred on different frames.
 
 | Starter | Metal views | Textures / 64 | Geometry / 96 | Upload upper bound / 8 |
 | --- | ---: | ---: | ---: | ---: |
 | River Bend | 7 | 63.930 | 55.960 | 7.998 |
 | Cinder Reach | 5 | 63.770 | 42.249 | 7.832 |
-| Sundial Canyon | 9 | 61.307 | 23.302 | 7.844 |
-| Kestrel Tarn | 8 | 63.936 | 29.839 | 7.974 |
+| Sundial Canyon | 9 | 61.307 | 22.825 | 7.841 |
+| Kestrel Tarn | 8 | 63.936 | 30.295 | 7.974 |
 
-These are asset costs. They exclude render targets, driver allocations and the rest of the game. On Chrome 159 WebGPU, the canyon and lake used 107.400 and 110.714 MiB of RGBA8 and cover textures respectively, against 112 MiB. Both passed the inspector, including 2.85 m of manual movement in each. Chrome logged a warning about a draw with zero instances. The inspection measures correctness and memory. Use a timed walk to judge playback speed.
+These are asset costs. They exclude render targets, driver allocations and the rest of the game. Chrome 159 WebGPU passed 41 inspector views and 2.85 m of keyboard movement in each world. The RGBA8 and cover textures used 110.308, 109.114, 107.400 and 110.714 MiB respectively, against 112 MiB. Chrome logged a warning about a draw with zero instances. The inspection measures correctness and memory. Use a [timed walk](#compare-live-webgpu-walks) to judge playback speed.
 
 | Walk | To camp in Thrum | Via camp to the trail end in Thrum | Out and back in Godot | Grounded movement ticks in Godot |
 | --- | ---: | ---: | ---: | ---: |
@@ -70,7 +70,7 @@ These are triangle estimates for the main camera. A frame's visual error and ren
 
 ### Recheck a specific transition
 
-In the Kestrel Tarn starter, record `native alpine film --duration 48 --walk --light golden`. Repeat with `--settings` pointing to a copy of the same Thrum settings with `metal.crownBlend` set to 0. Keep the two output directories as `BLEND` and `CUT`. The following comparison keeps the recorded camera and the surrounding scene in the test.
+For the original measurement, use [Grove 80b9e50](https://github.com/ryannel/thrum-environments/commit/80b9e50c7a44424b6fc5e7a9140e064ad7b411eb) with Thrum 822bd8f. Later starters have a different mountain survey. In the Kestrel Tarn starter, record `native alpine film --duration 48 --walk --light golden`. Repeat with `--settings` pointing to a copy of the same Thrum settings with `metal.crownBlend` set to 0. Keep the two output directories as `BLEND` and `CUT`. The following comparison keeps the recorded camera and the surrounding scene in the test.
 
 ```sh
 KEY=9869124302949784516

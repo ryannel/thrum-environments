@@ -223,6 +223,7 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     ...metrics,surface,stitching:stitching(),pages:Object.keys(scene.layout.index).length,
     packedBytes:siteReport.packedBytes,roamMetres:scene.roam?.metres,checkedCanopy:scene.roam?.checkedCanopy,
     description:'Compressed profile and cold upload frames are estimates. The payload excludes runtime overhead and local root attachments.'}
+  if(grading)result.earthwork=grading.earthwork
   if(scene.world.paths?.length){
     result.paths=pathProfiles(scene.world,s.data,scene.game?.player,{
       includeTrail:false,height:s.ground,resolution:settings.spec.ground.resolution

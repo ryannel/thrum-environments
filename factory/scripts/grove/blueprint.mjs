@@ -68,6 +68,7 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     if(p.kind==='log')protect(p.id,p.points[0],p.radius,p.points[1])
   }
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
+    earthwork:spec.grading?.earthwork??null,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
     heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),
     water:{enabled:!dry,submergedSampleFraction:rounded(wet/data.h.length,5),
@@ -90,6 +91,6 @@ export async function publishBlueprint(out,land,player,bounds){
     return {key,files:Object.fromEntries(['blueprint.json','blueprint.png','blueprint.schema.json'].map(f=>[f,fileHash(join(folder,f))]))}
   })
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
-    elevation:summary.elevation,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
+    elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
     conflicts:summary.conflicts,sightlines:summary.sightlines.length}
 }

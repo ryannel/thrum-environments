@@ -104,6 +104,25 @@ export async function drawBlueprint(chart,file){
     for(const feat of s.features){
       const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
       if(feat.points){
+        if(feat.kind==='ledge'){
+          const face=feat.face==='right'?1:-1
+          poly(project(feat.points),'#83624a',Math.max(2,scale*feat.width),'opacity=".26"')
+          // Hachures run from the crest down the face. Keep their pitch
+          // in screen space so the fall direction reads at either scale.
+          for(let i=1;i<feat.points.length;i++){
+            const [a,b]=feat.points[i-1],[u,v]=feat.points[i]
+            const dx=u-a,dz=v-b,len=Math.hypot(dx,dz)
+            const tx=-dz*face/len,tz=dx*face/len
+            const start=(feat.width/2)*scale,n=Math.ceil(len*scale/10)
+            line(X(a)+tx*start,Y(b)+tz*start,X(u)+tx*start,Y(v)+tz*start,'#64452c',1.8)
+            for(let j=0;j<n;j++){
+              const t=(j+.5)/n,h=j%2?7:12
+              const x=X(a+dx*t)+tx*start,y=Y(b+dz*t)+tz*start
+              line(x,y,x+tx*h,y+tz*h,'#64452c',1.5)
+            }
+          }
+          continue
+        }
         poly(project(feat.points),teal,Math.max(2,scale*(feat.width??2*feat.radius)),'opacity=".55"')
         continue
       }
@@ -214,7 +233,8 @@ export async function drawBlueprint(chart,file){
   const first=issues[0]
   label(770,1066,first?.suggestion?short(first.suggestion,84):
     first?short(first.path,22)+'   /   '+first.code+' at ['+first.at.join(', ')+']    ·    '+fmt(first.actual)+' measured, '+first.limit+' limit':
-    'Survey heights only. Verify contacts and movement after population.',16,quiet)
+    s.earthwork?`Survey edit     /     ${fmt(s.earthwork.areaM2)} m²     /     Cut ${fmt(s.earthwork.cutM3)} m³     /     Fill ${fmt(s.earthwork.fillM3)} m³`:
+      'Survey heights only. Verify contacts and movement after population.',16,quiet)
   layers.push({input:Buffer.from(svg+'</svg>'),left:0,top:0})
   await sharp({create:{width:W,height:H,channels:3,background:paper}})
     .composite(layers).png({compressionLevel:4}).toFile(file)

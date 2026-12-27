@@ -3,13 +3,14 @@
 import assert from 'node:assert/strict'
 import {clamp,mix,ramp} from './math.mjs'
 import {sample} from '../world/terrain.mjs'
+import {liftLedges} from './landforms.mjs'
 
 const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
 export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
 const positive=x=>Number.isFinite(x)&&x>0
 const boxes=new Set(['pad','terrace','parcel','plaza'])
 const flat=new Set(['pad','terrace','plaza'])
-const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders'])
+const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge'])
 function spans(points){
   return points.slice(1).map(([a,b],i)=>{
     const [x,z]=points[i],dx=a-x,dz=b-z
@@ -23,7 +24,7 @@ function distance(s,x,z,t=projection(s,x,z)){
   return Math.hypot(x-s.x-s.dx*t,z-s.z-s.dz*t)
 }
 export function featureDistance(f,x,z){
-  if(f.kind==='sightline'){
+  if(f.segments){
     let d=Infinity
     for(const s of f.segments)d=Math.min(d,distance(s,x,z))
     return d-f.width/2
@@ -81,6 +82,13 @@ export function compileLayout(world){
       check(f,['points','width','feather'])
       return {...f,feather,segments:line(f)}
     }
+    if(kind==='ledge'){
+      check(f,['points','width','feather','face','rise'])
+      assert(['left','right'].includes(f.face),f.id+' needs a left or right cliff face')
+      assert(f.width>=2&&positive(f.rise)&&f.rise<=24&&feather>=1,
+        f.id+' needs a width of at least 2 m, rise in (0,24] m and feather of at least 1 m')
+      return {...f,feather,segments:line(f)}
+    }
     const box=boxes.has(kind)
     check(f,['center','feather',...(box?['size','yaw']:['radius']),...(flat.has(kind)?['elevation']:[])])
     assert(inside(f.center),f.id+' needs a center [x,z] inside the survey')
@@ -131,7 +139,7 @@ export function compileLayout(world){
     return result
   }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
-  const envelopes=sites.filter(f=>f.kind!=='boulders').map(f=>{
+  const envelopes=sites.filter(f=>f.kind!=='boulders'&&f.kind!=='ledge').map(f=>{
     const r=(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2)+f.feather
     const points=f.points??[f.center]
     const box={f,l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}
@@ -184,7 +192,8 @@ export function compileLayout(world){
       if(u>=0&&u<=1&&v>=0&&v<=1)return p.id
     }
   }
-  return {routes,sites,nearest,windows,cover,reserved,blocker}
+  const grades=routes.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
+  return {routes,sites,grades,nearest,windows,cover,reserved,blocker}
 }
 
 // Pedestrians favour the centre. On a cart road the wheel tracks compact
@@ -219,13 +228,14 @@ export function gradeLayout(world,data){
   const {routes,sites}=layoutFor(world)
   const {grid:{origin:[ax,az],width,length}}=world
   const {nx,h,rows}=data,graded=h.slice()
-  const at=(x,z)=>sample(data,world,x,z)
-  const pads=sites.filter(f=>flat.has(f.kind)).map(f=>({...f,y:f.elevation??at(...f.center)}))
   function visit(l,t,r,b,fn){
     const j1=Math.min(length,Math.floor(b-az)),i1=Math.min(width,Math.floor(r-ax))
     for(let j=Math.max(0,Math.ceil(t-az));j<=j1;j++)for(let i=Math.max(0,Math.ceil(l-ax));i<=i1;i++)
       fn(i+nx*j,ax+i,az+j,rows[j])
   }
+  liftLedges(world,data,sites,graded,visit)
+  const base={...data,h:graded}
+  const pads=sites.filter(f=>flat.has(f.kind)).map(f=>({...f,y:f.elevation??sample(base,world,...f.center)}))
   const occupied=new Map()
   for(const f of pads){
     const [x,z]=f.center,r=Math.hypot(...f.size)/2+f.feather
@@ -245,7 +255,6 @@ export function gradeLayout(world,data){
     })
   }
   if(!routes.length)return graded
-  const base={...data,h:graded}
   const blend=new Map()
   for(const path of routes){
     const half=path.width/2,r=half+path.shoulder

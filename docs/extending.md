@@ -64,6 +64,8 @@ Read [Block out paths and features](../factory/scripts/grove/README.md#block-out
 
 The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's existing rock palette. A `boulders` group enters the mineral pass before new vegetation. Keep its stable IDs and footprint checks when extending the generator. Test both a crowded bank where the requested count fails and a successful layout with a held tree and a reserved parcel.
 
+[Landforms](../factory/scripts/grove/landforms.mjs) shape the underlying relief before pads and paths. Compare the resulting cut and fill in `earthwork`. For a directed ledge, reverse the point sequence and exchange left and right to verify that the same cliff remains on the same side.
+
 ## 5. Upcoming extension surfaces (Roadmap)
 
 - **Universal structure/prop embedding & spline dressers**: planned in [ROADMAP.md — Phase 2](plans/ROADMAP.md#phase-2-universal-structure--prop-embedding--spline-dressers).

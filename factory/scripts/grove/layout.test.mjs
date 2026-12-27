@@ -4,6 +4,7 @@ import {compileLayout,gradeLayout,layoutFor,trailEdge} from './layout.mjs'
 import {pathProfiles,traverse,sightline} from './path-profile.mjs'
 import {survey} from './survey.mjs'
 import {regionInputs} from './regions.mjs'
+import {earthwork} from './landforms.mjs'
 
 const grid={origin:[-16,-16],width:32,length:32,step:1}
 const trail={enabled:false,offset:99,width:1,side:1}
@@ -145,4 +146,35 @@ test('rotated reserves test full cylinders and logs while allowing open ground a
   assert.equal(blocker({x:-1,z:2,radius:.2}),undefined)
   assert.equal(blocker({x:1,z:1.6,radius:.2}),'court')
   assert.equal(blocker({x:1,z:1.6,radius:.1}),undefined)
+})
+
+test('a ledge has a steep face, a tapering back and a dry shelf that can carry a level pad',()=>{
+  const f={id:'rim',kind:'ledge',points:[[-9,0],[0,0],[9,0]],width:4,rise:3,face:'right',feather:5}
+  const land={...world,paths:[],features:[f]}
+  const data=terrain(()=>2,land),h=gradeLayout(land,data)
+  assert.equal(h[index(0,0)],5)
+  assert(h[index(-2,-3)]>h[index(-2,3)]+1.6)
+  assert.equal(h[index(0,7)],2)
+  assert.equal(h[index(16,0)],2)
+  const reversed={...f,points:[...f.points].reverse(),face:'left'}
+  assert.deepEqual(gradeLayout({...land,features:[reversed]},data),h)
+  const pad={id:'table',kind:'pad',center:[-2,0],size:[3,2]}
+  const field=gradeLayout({...land,features:[pad,f]},data)
+  assert.equal(field[index(-3,1)],5)
+  assert.deepEqual(gradeLayout({...land,features:[f,pad]},data),field)
+  const wet={...land,river:{...river,enabled:true,width:3}}
+  const cross=terrain(x=>Math.abs(x)-1,wet)
+  assert.equal(gradeLayout(wet,cross)[index(0,0)],-1)
+  assert.throws(()=>gradeLayout(wet,terrain(()=>-1,wet)),/needs dry ground/)
+  assert.throws(()=>compileLayout({...land,features:[{...f,face:'north'}]}),/left or right/)
+  assert.throws(()=>compileLayout({...land,features:[{...f,width:.5}]}),/width/)
+  assert.throws(()=>compileLayout({...land,features:[{...f,rise:0}]}),/rise/)
+})
+
+test('earthwork splits opposing cut and fill inside each 00–11 survey triangle',()=>{
+  const ground={h:new Float32Array(4),nx:2,nz:2}
+  assert.deepEqual(earthwork(ground,[1,-1,-1,-1]),{areaM2:1,cutM3:.417,fillM3:.083,maxCutM:1,maxFillM:1})
+  assert.deepEqual(earthwork(ground,[-1,1,1,1]),{areaM2:1,cutM3:.083,fillM3:.417,maxCutM:1,maxFillM:1})
+  assert.deepEqual(earthwork(ground,[0,3,0,0],2),{areaM2:2,cutM3:0,fillM3:2,maxCutM:0,maxFillM:3})
+  assert.throws(()=>earthwork(ground,[0,Infinity,0,0]),/finite/)
 })

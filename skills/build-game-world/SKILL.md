@@ -11,7 +11,9 @@ Use the [local toolchain](references/game.md) to do repeatable work cheaply. Sel
 
 Read `describe` before editing an unfamiliar game. Use `describe schema feature` for placement examples and `describe command blueprint` for argument lists. Inspect game biome defaults before changing individual worlds.
 
-Start layout work with `blueprint <world>`. Check the sightlines and route warnings, then adjust the terrain recipe’s `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
+In a new game without a Grove profile, `init` can start from `river-bend`, `cinder`, `canyon` or `alpine`. Use `both` for the first two or `all` for all four. See [the trail examples](references/game.md) for a camp on a dry wash and one beside a mountain lake.
+
+Start layout work with `blueprint <world>`. Check sightlines, route warnings and `pads`. Inspect the companion layout and the terrain recipe before editing `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
 
 Use `edit <world> show` to find existing additions. Preview a clearing, path, structure or thinning zone with `--dry-run --map`. Combine related changes in one `edit <world> apply FILE`. Read the proposed diff before using `--expect` to replace any existing addition. Preserve designer choices when resolving a conflict.
 

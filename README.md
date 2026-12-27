@@ -34,7 +34,14 @@ Thrum Environments gives an agent the tools to make that edit inside your game. 
 
 *River Bend · Chrome WebGPU. The settings for the light, weather and visit belong to the game.*
 
-## One toolchain, two ecologies
+## One toolchain, four ecologies
+
+| Sundial Canyon · dry wash | Kestrel Tarn · alpine meadow |
+| --- | --- |
+| [![A pale trail winds past cactus and red sandstone fins](docs/images/sundial-canyon.png)](examples/starters/canyon) | [![Sunlight on a mountain lake beside a trail through the meadow](docs/images/kestrel-tarn.png)](examples/starters/alpine) |
+| A 92 m trail through layered sandstone. A side path leads to a camp under the western wall. | An 84 m lakeside trail. Take the uphill branch to camp above the water. |
+
+*Thrum Metal · Opening views from two starters in a clean game. [Read the canyon map](docs/images/sundial-map.png) or [compare the walks and device budgets](docs/verification.md#compare-the-four-starters).*
 
 | River Bend · temperate forest | Cinder Reach · volcanic basin |
 | --- | --- |
@@ -43,9 +50,11 @@ Thrum Environments gives an agent the tools to make that edit inside your game. 
 
 ![A shallow river crosses an alien basin below a stand of thermal collectors](docs/images/host-cinder-webgpu.png)
 
-*Cinder Reach · Thrum on Chrome WebGPU. The same game controller and terrain checks run in both worlds.*
+*Cinder Reach · Thrum on Chrome WebGPU. All four landscapes use the same walking controller and terrain checks.*
 
 ## Install in your game
+
+For **Sundial Canyon and Kestrel Tarn**, [build the installer from main](#build-from-source). These starters arrived after v0.2.0. Choose [one or all four](factory/scripts/grove/README.md#start-from-a-playable-landscape) when you initialise a new project.
 
 Use Node.js 24 and npm. The [release](https://github.com/ryannel/thrum-environments/releases/tag/v0.2.0) includes a verified source pack, three game-local skills and the headless CLI. Rebuilding the supplied worlds needs no provider account. The CLI keeps the original `grove` command for compatibility.
 
@@ -78,7 +87,7 @@ Open a fresh chat in the game and describe the place or attach a reference. Star
 
 **Thrum** is the primary target. The Mac Metal and Chrome WebGPU adapters use a compatible engine checkout and cooker. [Valley Showcase](https://github.com/ryannel/valley-showcase) contains the game profiles and play instructions. The **Godot 4** adapter was exercised with a separate game's movement and collision in headless mode. Unity and Unreal adapters are still prospective.
 
-The images above are real Thrum captures from the December 2026 development checkpoint. The two measured walks had no missing ground pages in 16,884 checks. The recorded Chrome run averaged 8.68 submissions per second. Detail transitions in young firs and smooth exposed banks still need work. [See the measurement notes](docs/verification.md).
+The images above are real Thrum captures. In the original forest and basin study, two measured walks had no missing ground pages in 16,884 checks. The recorded Chrome run averaged 8.68 submissions per second. Detail transitions in young firs and smooth exposed banks still need work. [See the measurement notes](docs/verification.md).
 
 ## Build from source
 
@@ -89,6 +98,8 @@ npm run setup
 npm test
 npm run bundle
 ```
+
+Use the installer directory printed by `npm run bundle`. In a new game with the launcher installed, try `node tools/grove.mjs init thrum all` and `node tools/grove.mjs blueprint canyon`. The map and height checks work without an engine checkout. [The game guide](factory/scripts/grove/README.md#install-into-an-existing-game) covers installation and delivery.
 
 The [source lock](assets.lock.json) pins the local MIT ingredients. Install Git LFS before cloning. To limit LFS transfers, use a full clone with `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/ryannel/thrum-environments.git`, enter the checkout and run `npm run setup -- --recover`. [Recovery](docs/development.md#recover-a-checkout-with-limited-lfs-downloads) uses the historical archive and Git history where possible. Newer files need the local LFS cache or a working LFS endpoint. Packaging uses Python 3 and writes to `dist/`.
 

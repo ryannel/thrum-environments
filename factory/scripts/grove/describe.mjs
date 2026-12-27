@@ -15,7 +15,7 @@ import {kitFiles} from './kit-library.mjs'
 const edition='0123456789abcdef0123'
 const examples={
   doctor:[[]],describe:[['schema','world'],['command','blueprint'],['assets']],
-  init:[['preview','both']],list:[['rock']],reference:[['art/reference.png']],
+  init:[['preview','both'],['thrum','canyon'],['godot','alpine'],['thrum','all']],list:[['rock']],reference:[['art/reference.png']],
   craft:[['family','rock'],['species','cedar'],['prop','shelter'],['material','rust','gravel'],['leaves','summer','art/study.png']],
   material:[['gravel','art/bed.png','--as','rust']],asset:[['fir']],adopt:[['brief.json']],
   review:[['rock','rock-6']],outlines:[['fir']],blueprint:[['all'],['river-bend','--bounds=-40,-60,40,40']],
@@ -66,7 +66,7 @@ function flags(name,options){
   return Object.fromEntries(keys.map(k=>[k,options[k].type]))
 }
 const related={
-  init:['game','world','terrain','trial'],blueprint:['world','terrain','layout','path','feature','blueprint'],
+  init:['game','world','terrain','trial','layout','biome'],blueprint:['world','terrain','layout','path','feature','blueprint'],
   edit:['layout','path','feature','zone','choices','error'],
   embed:['feature','prop'],craft:['brief','prop','material'],material:['material'],
   asset:['brief'],adopt:['brief'],zone:['zone'],build:['game','world','terrain','biome','species','atlasGroups'],

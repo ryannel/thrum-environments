@@ -8,6 +8,7 @@ A game owns its recipes, placement overrides and movement budgets. This reposito
 | --- | --- |
 | CLI and game discovery | [Command router](../factory/scripts/grove/cli.mjs) · [Project](../factory/scripts/grove/project.mjs) |
 | Agent guidance | [Game-local skills](../skills) |
+| Starter worlds | [Template inventory](../factory/scripts/grove/starters.mjs) · [Trail worlds](../examples/starters) · [Installed checks](verification.md#compare-the-four-starters) |
 | Source packs | [Resolver](../cli/assets.mjs) · [Version lock](../assets.lock.json) |
 | Families and material production | [Recipes](../factory/environments/grove/recipes) · [Catalogue](../factory/scripts/grove/catalog.mjs) · [Materials](../factory/scripts/grove/materials.mjs) |
 | Terrain and structures | [Survey](../factory/scripts/grove/survey.mjs) · [Terrain](../factory/scripts/world/terrain.mjs) · [Earthworks](../factory/scripts/grove/earthworks.mjs) |

@@ -1,6 +1,6 @@
 # What the screenshots show
 
-The [gallery](../README.md) uses actual 1280 × 720 Thrum output from the December 2026 development checkpoint. The images predate the repository split. They are visual baselines for the new package. No synthetic reference art or stock photographs are included.
+The [gallery](../README.md) uses actual 1280 × 720 Thrum output. The original River Bend and Cinder Reach captures predate the repository split. The two trail views come from the starter study below.
 
 | Capture | Host | Point of comparison |
 | --- | --- | --- |
@@ -8,10 +8,50 @@ The [gallery](../README.md) uses actual 1280 × 720 Thrum output from the Decemb
 | [Before](images/host-before-metal.png) and [after](images/host-after-metal.png) | Metal offscreen | Same controller at tick 60, in a clean host |
 | [Bank](images/bank-metal.png) and [Cinder](images/cinder-metal.png) | Metal offscreen | Forest frame 450 and basin frame 477 |
 | [Cinder basin](images/host-cinder-webgpu.png) | Chrome WebGPU | Clean host at tick 60 |
+| [Sundial Canyon](images/sundial-canyon.png) | Metal offscreen | Opening view on the dry wash, default light |
+| [Kestrel Tarn](images/kestrel-tarn.png) | Metal offscreen | Opening view from the meadow, `--light golden` |
+
+## Compare the four starters
+
+The [starter study](../factory/scripts/grove/integration/starter-study.mjs) creates a new game from the installed templates. By default it exercises the canyon and lake. Use `--all` for all four worlds. The short pass below needs no external engine and retains the maps and survey measurements, including [the canyon blueprint](images/sundial-map.png).
+
+```sh
+mkdir -p tmp/evidence/starters
+npm run scratch -- sh -ec '
+  node factory/scripts/grove/integration/starter-study.mjs "$THRUM_RUN/study" --plan --all
+  cp -R "$THRUM_RUN/study/proof/." tmp/evidence/starters/
+'
+```
+
+To exercise the installed version, set `KIT` from the [game guide](../factory/scripts/grove/README.md#install-into-an-existing-game) in the receiving game, then run `export KIT="$PWD/$KIT"` before returning to this checkout. Substitute `"$KIT/integration/starter-study.mjs"` for the script above. Replace `--plan --all` with the desired test. Use a fresh directory per run.
+
+| Flags | What is exercised |
+| --- | --- |
+| `--metal --all` | Cook and check every world. Capture the developer’s viewpoints. Walk to each new camp and repeat the route through the fork to the far end. |
+| `--browser` | Open each new world on Chrome WebGPU, inspect its cameras and move with simulated keyboard input. Can run alongside `--metal`. |
+| `--godot` | Build a separate Godot game. Run its stock character and terrain checks, then traverse each new trail and camp spur in both directions. |
+
+With [Thrum 822bd8f](https://github.com/thrum-engine/thrum/commit/822bd8fe4f97d0acee6c1136e00b633a391b15ee), all 29 Metal images had zero clipped pixels. The river and lake simulations were active in all 20 wet views. The nine canyon views used no water. The following figures are MiB. The texture totals include all ASTC4x4 levels and both live cover textures. Geometry includes peak live pages and fixed cover buffers. The upload column adds the largest scene and cover transfers even if they occurred on different frames.
+
+| Starter | Metal views | Textures / 64 | Geometry / 96 | Upload upper bound / 8 |
+| --- | ---: | ---: | ---: | ---: |
+| River Bend | 7 | 63.930 | 55.960 | 7.998 |
+| Cinder Reach | 5 | 63.770 | 42.249 | 7.832 |
+| Sundial Canyon | 9 | 61.307 | 23.302 | 7.844 |
+| Kestrel Tarn | 8 | 63.936 | 29.839 | 7.974 |
+
+These are asset costs. They exclude render targets, driver allocations and the rest of the game. On Chrome 159 WebGPU, the canyon and lake used 107.400 and 110.714 MiB of RGBA8 and cover textures respectively, against 112 MiB. Both passed the inspector, including 2.85 m of manual movement in each. Chrome logged a warning about a draw with zero instances. The inspection measures correctness and memory. Use a timed walk to judge playback speed.
+
+| Walk | To camp in Thrum | Via camp to the trail end in Thrum | Out and back in Godot | Grounded movement ticks in Godot |
+| --- | ---: | ---: | ---: | ---: |
+| Sundial Canyon | 49.81 m | 118.46 m | 270.77 m | 9,164 / 9,164 |
+| Kestrel Tarn | 56.13 m | 86.36 m | 202.25 m | 6,834 / 6,834 |
+
+Thrum starts at the opening camera and plans a walk through the supplied waypoints. Both circuits completed with zero blocked steps or wading. The [Godot 4.5.1 test](../factory/scripts/grove/integration/host/trail.gd) follows each knot from the trailhead, visits camp on both legs, then returns to the start. All 324 physical rays across the pads met the expected surface within 1 mm, with 25 terrain pages resident at peak. These walks cover the authored trails. Off-trail play still needs visual and physical review.
 
 ## Repeat the layout study
 
-The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with the two starter biomes. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.
+The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with River Bend and Cinder Reach. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.
 
 Run the blueprint pass after `npm run setup`. This example saves the two maps before the temporary game closes.
 

@@ -19,6 +19,40 @@ npm needs access to its registry on the first install or a warm cache with `--of
 
 From the Thrum Environments checkout use `node factory/scripts/grove/cli.mjs --game /path/to/game` in place of the launcher. `npm run bundle` creates an installer in `dist/` using the pinned sources and starter templates. The archive excludes third-party engines, downloaded dependencies, API credentials, captures, prior builds and stock reference photos.
 
+## Start from a playable landscape
+
+Run `init` once in a game without a Grove profile. Select a single world, `both` for the original pair or `all` for all four. Omitting the selection keeps the original pair. Choose `thrum`, `godot` or `preview` for the host. A preview project can plan and build without an engine.
+
+| Selection | World | First thing to try |
+| --- | --- | --- |
+| `river-bend` | River Bend | Retain the marked fir while changing the stand around it. |
+| `cinder` | Cinder Reach | Inspect the route between basalt columns and the thermal collectors. |
+| `canyon` | Sundial Canyon | Follow the dry wash. Look for beavertail cactus on the warm slope and take the spur beneath the rock face. |
+| `alpine` | Kestrel Tarn | Walk the lake shore. Turn uphill to a level camp above the meltwater. |
+
+```sh
+node tools/grove.mjs init thrum all
+node tools/grove.mjs blueprint canyon
+node tools/grove.mjs edit canyon show
+node tools/grove.mjs craft species beavertail
+node tools/grove.mjs blueprint alpine
+```
+
+The two trail worlds install their own `world/biomes/<id>.json`, terrain, layout and trial files. The canyon also installs `world/species/beavertail.mjs`, a solid surface in `world/art` and its provenance in `world/rights/species`. The module runs as game code when building or inspecting the species. Keep the files together in version control. The original pair installs no game-local species.
+
+With the Thrum checkout and cooker configured, run the following from the same game.
+
+```sh
+node tools/grove.mjs deliver alpine
+node tools/grove.mjs native alpine physics --walk
+node tools/grove.mjs native alpine stills --light golden
+node tools/grove.mjs native alpine play --light golden
+```
+
+In either new world, `camp-spur` connects the main path to the centre of an empty 6 × 5 m pad. Edit `world/grove/<id>.layout.json` to move the camp and its trail endpoint together. The game owns their positions. Check `paths`, `pads` and `conflicts` on the blueprint, then check the delivered ground. Replace the pad with an `embed` to fit a building and an approach.
+
+The automatic walking check prefers a long authored path when the first 68 m clear the player, water and camera tests. It tries other paths and searches the banks and interior if needed. The settings file `world/<id>.thrum.json` or `world/<id>.godot.json` controls a directed camera visit independently. Revise its opening, visit and look targets when moving the route.
+
 ## What a fresh chat can do
 
 In a chat at the game root, ask for a location, show a reference or specify a change. The installed skills are `build-game-world`, `build-asset-family` and `review-game-asset`. For example, “I want to hear the water before I see it. Keep the old leaning fir and open a view to the opposite bank when I come around it.” Inspect the game’s camera height, handling, speed, art and texture scale. `doctor` suggests local evidence and reports tool availability. Check actual controller and art sources before adopting any sample values.

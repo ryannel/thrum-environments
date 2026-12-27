@@ -73,6 +73,8 @@ Remove tribal knowledge so a fresh agent can inspect capabilities and edit world
 ## Phase 5: `thrum-assets` Forest Stamp Library & Contrasting Multi-Biome Templates
 **Repos**: `thrum-environments` and `../thrum-assets`
 
+**The contrasting starter worlds are implemented.** [Sundial Canyon](../../examples/starters/canyon) and [Kestrel Tarn](../../examples/starters/alpine) use game-owned terrain sections, biomes, trail layouts and level camp pads. [The installed study](../verification.md#compare-the-four-starters) checks both routes in Thrum and Godot and measures device costs including live ground cover. [The cache study](../verification.md#compare-published-kits-with-procedural-builds) compares fresh and cached species. The forest stamp expansion and publication into `thrum-assets` remain separate work.
+
 Scale reusable ready-to-use assets and prove generalizability beyond River Bend and Cinder Reach:
 - **Forest-stamping variant packs (`../thrum-assets`)**: Expand canopy trees (`fir`, `cedar`, `hemlock`, `alder`, `maple`) to 6–10 diverse stamp variations each (paired with `in-situ.mjs` for unique hero foreground trees), plus ready-to-use rock, log, and trail-prop kits — all quantized glTF 2.0 + shared lossless PBR textures + `manifest.json` + `preview.png`.
 - **2nd & 3rd contrasting biome starter templates (`thrum-environments`)**: Add contrasting biome templates (e.g., arid canyon and alpine meadow with embedded trails and camp pads) built purely from declarative biome specs, layout blueprints, and game-local extension hooks.

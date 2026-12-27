@@ -4,7 +4,8 @@ import {join,resolve,dirname,basename,delimiter,relative,extname,sep,isAbsolute}
 import {existsSync,readFileSync,readdirSync,lstatSync,statSync,mkdirSync,renameSync,mkdtempSync,rmSync,copyFileSync,writeFileSync,accessSync,constants} from 'node:fs'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
-import {repo,family,json,save,sha,fileHash} from './files.mjs'
+import {repo,family,json,save,sha,fileHash,sources,sourceIndex} from './files.mjs'
+import {selectStarters,starters,starterFiles} from './starters.mjs'
 import {detect,game} from './game.mjs'
 import {search,familySpec} from './recipe.mjs'
 export const templates=join(repo,'examples')
@@ -119,26 +120,23 @@ export function init(root,target,example='both'){
   const context=host(root),engine=target??(context.engines.length===1?context.engines[0]:null)
   assert(['godot','thrum','preview'].includes(engine),'Set the target to godot, thrum or preview')
   assert(engine==='preview'||!context.engines.length||context.engines.includes(engine),'Target differs from this game')
-  assert(['river-bend','cinder','both'].includes(example),'Select river-bend, cinder or both')
+  const ids=selectStarters(example)
   const profile=json(join(templates,'grove.json'))
   profile.game=context.name
   profile.engine=engine
-  const files=[]
-  if(example!=='cinder')files.push('world','habitat','stand','stand-trial')
-  else delete profile.worlds['river-bend']
-  if(example!=='river-bend')files.push('cinder','cinder-trial','cinder-terrain')
-  else delete profile.worlds.cinder
-  if(example!=='cinder'&&existsSync(join(templates,'world','river-bend.choices.json')))files.push('river-bend.choices')
+  profile.worlds=Object.fromEntries(ids.map(id=>[id,'world/grove/'+starters[id].file+'.json']))
+  if(ids.some(id=>starters[id].local))
+    profile.intent='Free first-person exploration on foot, with close views along trails and at camp.'
   if(engine==='godot'){
     profile.delivery.devices={desktop:profile.delivery.devices.mac}
     profile.delivery.textureFormat='bc7'
   }
-  const pairs=files.map(name=>['world/grove/'+name+'.json',readFileSync(join(templates,'world',name+'.json'))])
-  if(engine==='thrum'||engine==='godot')for(const id of Object.keys(profile.worlds)){
-    const settings='world/'+id+'.'+engine+'.json'
-    pairs.push([settings,readFileSync(join(templates,settings))])
+  const pairs=[]
+  for(const id of ids)for(const {to,from,source,optional} of starterFiles(id,[engine])){
+    const file=source?join(sources,sourceIndex([source])[source].file):join(templates,from)
+    if(optional&&!existsSync(file))continue
+    pairs.push([to,readFileSync(file)])
   }
-  for(const id of Object.keys(profile.worlds))profile.worlds[id]='world/grove/'+basename(profile.worlds[id])
   for(const [name,data] of pairs){
     const path=local(root,name)
     assert(!existsSync(path)||fileHash(path)===sha(data),'A game file already exists at '+name)

@@ -8,12 +8,13 @@ import assert from 'node:assert/strict'
 import {json,save} from './files.mjs'
 import {doctor,init,adopt,find,requestFor,record} from './project.mjs'
 import {gamePlan} from './game.mjs'
+import {selections} from './starters.mjs'
 import {diagnostic,failure,issue,requireValue,rejectChecks} from './problems.mjs'
 
 const help=`Grove • asset families and game worlds
   doctor                          Identify the game, content, settings and tools
   describe [command|schema|biomes|species|assets|tools] [name]  Inspect commands, contracts and available content
-  init [engine] [river-bend|cinder|both]   Add sample inputs to an existing game
+  init [engine] [${selections.join('|')}]   Add editable starter inputs. Default both selects River Bend and Cinder
   reference <image> [intent]      Record a private image brief and palette
   material <role> <base> [normal|-] [orm] [--crop=left,top,size] [--as name]  Pin a ground layer
   adopt <brief.json>              Add a family recipe to this game's library

@@ -88,6 +88,9 @@ function validateGame(root){
     valid('terrain',json(join(dirname(file),recipe.terrain)))
     if(recipe.trial)valid('trial',json(join(dirname(file),recipe.trial)))
     if(recipe.canopyBrief)valid('brief',json(join(dirname(file),recipe.canopyBrief)))
+    if(recipe.biome)valid('biome',json(join(root,'world/biomes',recipe.biome+'.json')))
+    const layout=join(dirname(file),id+'.layout.json')
+    if(existsSync(layout))valid('layout',json(layout))
     const decisions=join(dirname(file),id+'.choices.json')
     if(existsSync(decisions))valid('choices',json(decisions))
   }
@@ -97,7 +100,7 @@ test('every starter world, trial, held tree and family brief round-trips through
   const base=temp(t)
   for(const engine of ['godot','thrum','preview']){
     const root=join(base,engine)
-    init(root,engine,'both')
+    init(root,engine,'all')
     validateGame(root)
   }
   const ridge=join(base,'ridge'),circuit=join(base,'circuit')
@@ -105,7 +108,8 @@ test('every starter world, trial, held tree and family brief round-trips through
   deltaGame(circuit)
   validateGame(ridge)
   validateGame(circuit)
-  const root=join(base,'preview')
+  const root=join(base,'garden')
+  init(root,'preview','both')
   localGarden(root)
   validateGame(root)
   for(const id of ['river-bend','cinder']){

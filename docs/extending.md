@@ -8,6 +8,8 @@ Inspect the [installed contracts](../factory/scripts/grove/README.md#discover-th
 
 When several worlds share terrain, [add a layout to just one world](../factory/scripts/grove/README.md#edit-a-world-without-rewriting-its-survey). Use `edit <world> apply <file> --dry-run --map` to fit the proposed paths, structures and zones together.
 
+For complete examples, [Sundial Canyon](../examples/starters/canyon) combines a dry section survey, treeless biome, planting zones and a game-local cactus. [Kestrel Tarn](../examples/starters/alpine) widens a stream into a lake and thins the forest above the meadow. Both connect an authored trail to an empty camp pad. The [starter guide](../factory/scripts/grove/README.md#start-from-a-playable-landscape) explains how to work with a copy. A game can use these conventions without adding an entry to the installer.
+
 ---
 
 ## 1. Add a new botanical species

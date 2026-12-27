@@ -30,24 +30,40 @@ To exercise the installed version, set `KIT` from the [game guide](../factory/sc
 | `--metal --all` | Cook and check every world. Capture the developer’s viewpoints. Walk to each new camp and repeat the route through the fork to the far end. |
 | `--browser` | Open each new world on Chrome WebGPU, inspect its cameras and move with simulated keyboard input. Can run alongside `--metal`. |
 | `--godot` | Build a separate Godot game. Run its stock character and terrain checks, then traverse each new trail and camp spur in both directions. |
+| `--visits` | Test the [game's ordered stops](../factory/scripts/grove/README.md#check-a-directed-walk) with the actual player at a sprint and a walk. Use `--all` for all four worlds, adding `--godot` for the separate Godot game. |
 
-With [Grove 072fdaf](https://github.com/ryannel/thrum-environments/commit/072fdaf8db2f4fc3ec8310c49be8e4c89655744a) and [Thrum d947b9d](https://github.com/thrum-engine/thrum/commit/d947b9d449db29845bc44a2c4049d27a7ff822bc), all 29 Metal images had zero clipped pixels. The river and lake simulations were active in all 20 wet views. The nine canyon views used no water. The following figures are MiB. The texture totals include all ASTC4x4 levels and both live cover textures. Geometry includes peak live pages and fixed cover buffers. The upload column adds the largest scene and cover transfers even if they occurred on different frames.
+With [Grove 3276589](https://github.com/ryannel/thrum-environments/commit/3276589e4357a102d61761100aac0ea67ec0a69b) and [Thrum d947b9d](https://github.com/thrum-engine/thrum/commit/d947b9d449db29845bc44a2c4049d27a7ff822bc), all 29 Metal images had zero clipped pixels. The river and lake simulations were active in all 20 wet views. The nine canyon views used no water. The following figures are MiB. The texture totals include all ASTC4x4 levels and both live cover textures. Geometry includes peak live pages and fixed cover buffers. The upload column adds the largest scene and cover transfers even if they occurred on different frames. River Bend's upper bound had just 2,888 bytes to spare.
 
 | Starter | Metal views | Textures / 64 | Geometry / 96 | Upload upper bound / 8 |
 | --- | ---: | ---: | ---: | ---: |
-| River Bend | 7 | 63.930 | 55.960 | 7.998 |
-| Cinder Reach | 5 | 63.770 | 42.249 | 7.832 |
-| Sundial Canyon | 9 | 61.307 | 22.825 | 7.841 |
-| Kestrel Tarn | 8 | 63.936 | 30.295 | 7.974 |
+| River Bend | 7 | 63.930 | 56.236 | 7.997 |
+| Cinder Reach | 5 | 63.770 | 42.254 | 7.832 |
+| Sundial Canyon | 9 | 61.307 | 22.831 | 7.841 |
+| Kestrel Tarn | 8 | 63.936 | 30.419 | 7.968 |
 
 These are asset costs. They exclude render targets, driver allocations and the rest of the game. Chrome 159 WebGPU passed 41 inspector views and 2.85 m of keyboard movement in each world. The RGBA8 and cover textures used 110.308, 109.114, 107.400 and 110.714 MiB respectively, against 112 MiB. Chrome logged a warning about a draw with zero instances. The inspection measures correctness and memory. Use a [timed walk](#compare-live-webgpu-walks) to judge playback speed.
 
 | Walk | To camp in Thrum | Via camp to the trail end in Thrum | Out and back in Godot | Grounded movement ticks in Godot |
 | --- | ---: | ---: | ---: | ---: |
-| Sundial Canyon | 49.81 m | 118.46 m | 270.77 m | 9,164 / 9,164 |
-| Kestrel Tarn | 56.13 m | 86.36 m | 202.25 m | 6,834 / 6,834 |
+| Sundial Canyon | 51.59 m | 124.09 m | 270.77 m | 9,164 / 9,164 |
+| Kestrel Tarn | 58.32 m | 89.89 m | 202.25 m | 6,834 / 6,834 |
 
 Thrum starts at the opening camera and plans a walk through the supplied waypoints. Both circuits completed with zero blocked steps or wading. The [Godot 4.5.1 test](../factory/scripts/grove/integration/host/trail.gd) follows each knot from the trailhead, visits camp on both legs, then returns to the start. All 324 physical rays across the pads met the expected surface within 1 mm, with 25 terrain pages resident at peak. These walks cover the authored trails. Off-trail play still needs visual and physical review.
+
+### Check every requested stop
+
+The camp walks above include the corrections to route smoothing. The standard `visit` lists exercise a different contract. The player has to enter each disc in order. Check the horizontal distance from `arrival.at` to `target` against `tolerance`, then look at `arrival.tick` in the physics trace. Keep the final stop even if it returns to the opening. A stop with `arrival: null` is outstanding.
+
+Run `--metal --all --visits` and `--godot --all --visits` in separate fresh runs. The Thrum starter runs on d947b9d reached all 32 stops at both speeds with zero blocked steps. At a sprint, each recorded arrival tick and both coordinates matched Chrome 159 WebGPU exactly, including the final ticks below. Match the fixed physics steps. The number of frames displayed can differ.
+
+| Thrum walk | Stops | Sprint ticks | Walk ticks | Sprint distance |
+| --- | ---: | ---: | ---: | ---: |
+| River Bend | 6 | 1,447 | 4,030 | 119.63 m |
+| Cinder Reach | 6 | 1,470 | 4,075 | 121.02 m |
+| Sundial Canyon | 10 | 1,022 | 2,837 | 84.18 m |
+| Kestrel Tarn | 10 | 921 | 2,555 | 75.83 m |
+
+The sample Godot player reads its own `.godot.json` stops. On a sharp change in slope, the round foot can hit a steep triangle while standing on walkable ground. The player checks all contacts in the slide, the next foot grade and the configured step height. It tests the upward and forward sweeps before climbing a low terrain lip. Downhill it can use the contact angle for a single floor snap on the height map. Decks and props keep their own collision behavior.
 
 ## Check detail transitions against Thrum
 
@@ -95,6 +111,21 @@ node tools/grove.mjs compare "$RUN1" "$RUN2" "$RUN3" "$RUN4"
 The default pace is a sprint. Use `--walk` with a larger callback count for the normal walking pace. Callbacks depend on the machine. Increase the count if the controller does not reach the final knot.
 
 In the Kestrel Tarn sprint on Chrome 159 and Thrum 822bd8f, the player travelled 75.53 m. Each of six pairings matched all 917 fixed steps through arrival. Some quarters of the old recordings had no common submissions at all. The new [comparison tests](../factory/scripts/grove/browser-compare.test.mjs) cover disjoint submissions, altered cameras between submissions, missing steps and lost contact. Only submitted frames contribute to measured throughput. Inspect `paired` and repeat variation before drawing conclusions about performance.
+
+### Compare fixed render settings
+
+These are observed Chrome 159.0.8154.113 WebGPU submissions per second over the moving 15–97% of a sprint at 1280 × 720, with Thrum d947b9d, RGBA8 and recording disabled. Chrome withheld the device name. These measurements predate the change to retain tight stops. All 15 pairs matched 917 fixed steps at Kestrel Tarn and 1,022 at Sundial Canyon. Repeat the test on the target hardware.
+
+| Browser settings in run order | Kestrel Tarn | Sundial Canyon |
+| --- | ---: | ---: |
+| Full detail at 100% | 11.21 | 20.02 |
+| Economy sky at 100% | 13.78 | 21.90 |
+| Economy sky at 75% | 16.47 | 25.19 |
+| Economy sky at 50% | 20.83 | 29.68 |
+| Economy sky at 67% with balanced foliage | 19.28 | 27.45 |
+| Full detail at 100% again | 11.29 | 20.00 |
+
+Set `browser.adaptive` to `false`, vary `browser.economy` and `browser.percent` and keep `browser.detail` at `"quality"` except for the `"balanced"` run. The two full-detail repeats bracket a single pass at each other setting. The faster 50% pass lost fine grass detail. These runs do not establish a sustained 30 Hz profile. Offline films sample a fixed simulation clock.
 
 ## Compare survey views
 

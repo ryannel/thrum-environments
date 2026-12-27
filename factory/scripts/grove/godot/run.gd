@@ -379,6 +379,64 @@ func _lap():
     print("GROVE LAP ",ticks," ticks, ",pilot.distance_m," m, ",pilot.contacts," contacts ",failures)
     get_tree().quit(0 if failures.is_empty() else 1)
 
+# At a sharp change in grade the front of the round foot can meet a
+# small lip as a wall. Only step up a low terrain contact with walkable
+# footing under the next centre. Keep decks and obstacles on their own
+# collision paths, including the upwards and forwards sweeps.
+func _ground_step(motion: Vector3):
+    if not actor.is_on_floor() or not actor.is_on_wall() or motion.length_squared()<.0000001: return
+    var here:=actor.global_position
+    var to:=here+motion
+    var front:=to+motion.normalized()*float(player.radius)
+    if is_finite(habitat.deck_height(here.x,here.z)): return
+    if is_finite(habitat.deck_height(to.x,to.z)) or is_finite(habitat.deck_height(front.x,front.z)): return
+    var rise: float=habitat.height_at(front.x,front.z)-here.y
+    if rise<=.001 or rise>player.stepHeight: return
+    if not _walkable_ground(to): return
+    for i in actor.get_slide_collision_count():
+        var hit:=actor.get_slide_collision(i)
+        # A single slide can contain both the floor and the lip.
+        for j in hit.get_collision_count():
+            var normal:=hit.get_normal(j)
+            if normal.y<=.01 or normal.y>=cos(actor.floor_max_angle) or normal.dot(motion)>=0.: continue
+            if not is_instance_valid(hit.get_collider(j)): continue
+            var shape=hit.get_collider_shape(j)
+            if not shape is CollisionShape3D or not shape.shape is HeightMapShape3D: continue
+            var lip:=hit.get_position(j).y-here.y
+            if lip<=0. or lip>player.stepHeight: continue
+            var up:=Vector3.UP*minf(player.stepHeight,maxf(rise,lip)+.002)
+            var lifted:=actor.global_transform.translated(up)
+            if not actor.test_move(actor.global_transform,up) and not actor.test_move(lifted,motion):
+                actor.move_and_collide(up)
+            return
+
+# Match the foot probes used by the route planner.
+func _walkable_ground(to: Vector3) -> bool:
+    var reach:=minf(.126,player.radius*.46)
+    var slope:=Vector2(habitat.height_at(to.x+reach,to.z)-habitat.height_at(to.x-reach,to.z),
+        habitat.height_at(to.x,to.z+reach)-habitat.height_at(to.x,to.z-reach))/(2.*reach)
+    return slope.length()<=player.get("maxGrade",1.)
+
+# At the downhill side, a single steep triangle under the rim can
+# block Godot's floor snap before it reaches the floor. Try the same
+# sweep with the angle of that contact, only on the height map.
+func _ground_snap():
+    var here:=actor.global_position
+    var collision:=KinematicCollision3D.new()
+    if not actor.test_move(actor.global_transform,Vector3.DOWN*actor.floor_snap_length,collision): return
+    if -collision.get_travel().y>player.stepHeight: return
+    for i in collision.get_collision_count():
+        var shape=collision.get_collider_shape(i)
+        if not shape is CollisionShape3D or not shape.shape is HeightMapShape3D: return
+    var normal:=collision.get_normal()
+    var limit:=actor.floor_max_angle
+    var angle:=normal.angle_to(Vector3.UP)
+    if angle>deg_to_rad(60.) or player.radius*(1.-normal.y)>player.stepHeight: return
+    if not _walkable_ground(here) or is_finite(habitat.deck_height(here.x,here.z)): return
+    actor.floor_max_angle=maxf(limit,angle+.002)
+    actor.apply_floor_snap()
+    actor.floor_max_angle=limit
+
 func _move(drift: Vector3,dt: float):
     if not actor.is_on_floor(): actor.velocity.y=maxf(-18.,actor.velocity.y-13.*dt)
     else: actor.velocity.y=-.55
@@ -387,7 +445,10 @@ func _move(drift: Vector3,dt: float):
         drift=Vector3.ZERO
     actor.velocity.x=drift.x
     actor.velocity.z=drift.z
+    var grounded:=actor.is_on_floor()
+    _ground_step(drift*dt)
     habitat.move_across_decks(actor,dt)
+    if grounded and not actor.is_on_floor(): _ground_snap()
 
 # This follows a route discovered *after* placement. No game-specific path
 # or special collision override is needed.
@@ -397,6 +458,9 @@ func _summary(values: Array):
     return [values[values.size()/2],values[floori(values.size()*.95)],values[-1]]
 
 func _test():
+    if args.has("--test") and FileAccess.file_exists(out.path_join("visit.json")):
+        await _check_visit()
+        return
     var captured: Array=[]
     var id=habitat.site.descriptor.id
     var failures: Array=[]
@@ -528,6 +592,83 @@ func _visit() -> Dictionary:
         return JSON.parse_string(FileAccess.get_file_as_string(file))
     return {}
 
+var checkpoints: Array=[]
+var reached:=0
+
+# Test the actual foot at the assigned knot. Tight corners may require one
+# extra step. Consecutive stops at one knot can share the same arrival.
+func _start_visit(tour: Dictionary):
+    for stop in tour.get("checkpoints",[]):
+        checkpoints.append({"target":stop.target,"tolerance":stop.tolerance,"knot":int(stop.knot),"arrival":null})
+    if not _confirm_stops(0,0):
+        push_error("Opening misses a required stop")
+        get_tree().quit(1)
+
+func _confirm_stops(leg: int,tick: int) -> bool:
+    while reached<checkpoints.size():
+        var stop: Dictionary=checkpoints[reached]
+        if stop.knot>leg: break
+        var dx: float=actor.position.x-float(stop.target[0])
+        var dz: float=actor.position.z-float(stop.target[1])
+        var offset:=sqrt(dx*dx+dz*dz)
+        if offset>stop.tolerance+.0001: return false
+        stop.arrival={"tick":tick,"at":[actor.position.x,actor.position.z],"offset":offset}
+        reached+=1
+    return true
+
+# Exercise a game-directed route with the same collision, deck traversal,
+# wading checks and streamed pages as play. The regular test still samples
+# all the landmarks and discovers its own route.
+func _check_visit():
+    var tour:=_visit()
+    var path: Array=tour.points
+    var dt:=1./Engine.physics_ticks_per_second
+    var speed: float=player.walkMps if tour.walk else player.sprintMps
+    var start:=Vector3(path[0][0],0.,path[0][1])
+    habitat.travel(start,true)
+    actor.position=Vector3(start.x,habitat.standing_height(start.x,start.z)+.007,start.z)
+    actor.velocity=Vector3.ZERO
+    for i in range(8):
+        await get_tree().physics_frame
+        _move(Vector3.ZERO,dt)
+    _start_visit(tour)
+    var leg:=1
+    var floors:=0
+    var metres:=0.
+    var ticks:=0
+    var arrived:=false
+    var failures: Array=[]
+    while true:
+        var delta:=Vector3(path[leg][0],actor.position.y,path[leg][1])-actor.position
+        if delta.length()<.046 and _confirm_stops(leg,ticks):
+            if leg==path.size()-1:
+                arrived=true
+                break
+            leg+=1
+            continue
+        if ticks>=120*Engine.physics_ticks_per_second: break
+        await get_tree().physics_frame
+        var prev:=actor.position
+        _move(delta.normalized()*minf(speed,delta.length()/dt),dt)
+        _look(player.eyeHeight)
+        habitat.travel(actor.position)
+        ticks+=1
+        if actor.is_on_floor(): floors+=1
+        metres+=prev.distance_to(actor.position)
+    if not arrived or reached!=checkpoints.size(): failures.append("Visit stalled at knot "+str(leg))
+    if floors<ticks*.94 or not actor.is_on_floor(): failures.append("Lost contact")
+    if habitat.peak>25: failures.append("Unexpected residency")
+    var id=habitat.site.descriptor.id
+    var report={"world":id,"version":Engine.get_version_info().string,"descriptor":habitat.site.descriptor,
+        "ticks":ticks,"contactTicks":floors,"speed":speed,"travelM":metres,"peakPages":habitat.peak,
+        "grounded":actor.is_on_floor(),"foot":[actor.position.x,actor.position.y,actor.position.z],
+        "leg":leg,"knots":path.size(),"checkpoints":checkpoints,"failures":failures}
+    var file:=FileAccess.open(out.path_join(id+"-test.json"),FileAccess.WRITE)
+    file.store_string(JSON.stringify(report,"  ",false,true))
+    file.close()
+    print("GROVE VISIT ",id," ",reached,"/",checkpoints.size()," stops, ",metres," metres, ",ticks," ticks, leg ",leg," at ",actor.position," failures ",failures)
+    get_tree().quit(0 if failures.is_empty() else 1)
+
 var raw_capture:=false
 var readback_us:=0
 var storage_us:=0
@@ -570,6 +711,7 @@ func _film():
         await get_tree().physics_frame
         _move(Vector3.ZERO,dt)
         _look(eye)
+    _start_visit(tour)
     var current_height:=actor.position.y
     var turn_in:=0.
     for i in range(duration):
@@ -579,7 +721,7 @@ func _film():
         var previous=actor.position
         var destination:=Vector3(path[leg][0],actor.position.y,path[leg][1])
         var diff=destination-actor.position
-        if diff.length()<.046 and leg<path.size()-1:
+        if diff.length()<.046 and leg<path.size()-1 and _confirm_stops(leg,i):
             leg+=1
             destination=Vector3(path[leg][0],actor.position.y,path[leg][1])
             diff=destination-actor.position
@@ -614,7 +756,7 @@ func _film():
             pitch+=clampf((lerpf(base_pitch,clampf(focus,-.67,.87),turn_in)-pitch)*.051,-.0083,.0083)
             var walk=player.walkMps*smoothstep(.0,1.,stroll/44.)
             var move=diff.normalized()*minf(walk,diff.length()/dt)
-            if leg==path.size()-1 and diff.length()<.046:
+            if leg==path.size()-1 and diff.length()<.046 and _confirm_stops(leg,i):
                 move=Vector3.ZERO
                 if arrived<0: arrived=i
             _move(move,dt)
@@ -638,11 +780,11 @@ func _film():
     var report={"world":id,"fps":30,"renderer":"Godot "+Engine.get_version_info().string,"mode":RenderingServer.get_current_rendering_driver_name(),
         "fpsSimulation":Engine.physics_ticks_per_second,"frames":frames,"walkFrames":frames-ceili(hold*.5),"continuous":true,
         "imageStorage":"raw" if raw_capture else "png","imageReadbackUs":readback_us,"imageStorageUs":storage_us,
-        "arrivalTick":arrived,"maxStalledTicks":stalled,"pathSamples":path.size(),"destinationIndex":leg,
+        "arrivalTick":arrived,"maxStalledTicks":stalled,"pathSamples":path.size(),"destinationIndex":leg,"checkpoints":checkpoints,
         "floorTicks":floors,"walkTicks":steps,"speed":player.walkMps,"fov":camera.fov,"maxHorizontalM":distance,"travelM":distance_3d,
         "descriptor":habitat.site.descriptor,"pose":trace}
     var file:=FileAccess.open(out.path_join("motion.json"),FileAccess.WRITE)
-    file.store_string(JSON.stringify(report))
+    file.store_string(JSON.stringify(report,"",false,true))
     file.close()
     print("GROVE_REPLAY ",id," ",frames," frames, displacement ",distance,", travel ",distance_3d)
     get_tree().quit(0 if distance_3d>1. and floors>=steps*.94 else 1)
@@ -711,7 +853,8 @@ func _measure():
     assert(DisplayServer.get_name()!="headless")
     var failures=[]
     var id=habitat.site.descriptor.id
-    var path: Array=_visit().get("points",(habitat.site.roam if habitat.site.roam!=null else {}).get("points",[]))
+    var tour:=_visit()
+    var path: Array=tour.get("points",(habitat.site.roam if habitat.site.roam!=null else {}).get("points",[]))
     var dt:=1./Engine.physics_ticks_per_second
     for j in range(40): await RenderingServer.frame_post_draw
     var warm=[]
@@ -729,6 +872,7 @@ func _measure():
     for j in range(8):
         await get_tree().physics_frame
         _move(Vector3.ZERO,dt)
+    _start_visit(tour)
     var leg:=1
     var metres:=0.
     var ticks:=0
@@ -747,7 +891,7 @@ func _measure():
         await get_tree().physics_frame
         var target:=Vector3(path[leg][0],actor.position.y,path[leg][1])
         var diff=target-actor.position
-        if diff.length()<.09:
+        if diff.length()<.09 and _confirm_stops(leg,ticks):
             if leg==path.size()-1: break
             leg+=1
             target=Vector3(path[leg][0],actor.position.y,path[leg][1])
@@ -787,7 +931,7 @@ func _measure():
     for i in range(keys.size()): counts[keys[i]]=delta[i]
     if visitors!=0: failures.append("No collision in player cell")
     if float(contact)/maxi(1,ticks)<.90: failures.append("Lost contact")
-    if metres<path[-1][2]*.94 or leg<path.size()-1: failures.append("Route stalled at "+str(leg))
+    if metres<path[-1][2]*.94 or leg<path.size()-1 or reached!=checkpoints.size(): failures.append("Route stalled at "+str(leg))
     if samples.size()<60 or stats.pages[-1]>25 or stats.colliders[-1]>9: failures.append("Incomplete counters or unbounded streaming")
     if delta[1]<1: failures.append("No streaming boundary crossed")
     var result={"world":id,"descriptor":habitat.site.descriptor,"game":habitat.site.game.name,"version":Engine.get_version_info().string,
@@ -798,9 +942,9 @@ func _measure():
         "workerMaxUs":habitat.longest_job,"lagM":habitat.max_lag,"colliderMissTicks":visitors,"pendingTicks":delayed,"stream":counts,
         "spawnUs":warm[0],"peakDecodedPayloadBytes":habitat.peak_bytes,
         "memoryBytes":{"static":blocks[0],"staticPeak":blocks[1],"renderTotal":blocks[2],"textures":blocks[3],"buffers":blocks[4]},
-        "failures":failures,"columns":columns,"rows":samples}
+        "checkpoints":checkpoints,"failures":failures,"columns":columns,"rows":samples}
     var file:=FileAccess.open(out.path_join(id+"-measure.json"),FileAccess.WRITE)
-    file.store_string(JSON.stringify(result))
+    file.store_string(JSON.stringify(result,"",false,true))
     file.close()
     print("GROVE_MEASURE ",id," ",metres," metres, frames ",samples.size(),", usec ",stats.frameUs,", stream ",counts,", fail ",failures)
     get_tree().quit(0 if failures.is_empty() else 1)

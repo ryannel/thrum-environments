@@ -131,7 +131,10 @@ Start with the [game command](../factory/scripts/grove/README.md#take-a-trail-pr
 
 The [timber fixtures](../factory/scripts/grove/props/timbers.mjs) share the lamp's [metalwork](../factory/scripts/grove/props/metalwork.mjs). Both ends of a beam use the same cut. The [grain mapper](../factory/scripts/grove/props/timber-grain.mjs) follows the perimeter of each bevel. The far tier retains a chamfer to match the diagonal profile. Check [all three timber axes](../factory/scripts/grove/timber.test.mjs), then inspect [the transition sheets](../factory/scripts/grove/README.md#compare-prop-levels). The stock release gate requires 95% overlap or better on all 11 views at every change. Game props receive the measurements without this stock threshold.
 
-## 7. Upcoming extension surfaces
+## 7. Extend a command or a movement check
 
-- **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).
-- **Towns & cities**: covered in [VISION.md](plans/VISION.md); urban/architectural asset pipelines are explicitly parked for now.
+Add the command to [discovery](../factory/scripts/grove/describe.mjs) and its input examples to the [schemas](../factory/scripts/grove/input-schema.mjs). Run the [contract tests](../factory/scripts/grove/describe.test.mjs). Include [structured diagnostics](../factory/scripts/grove/README.md#handle-a-failed-command) with the failing input path and a suggested correction.
+
+For [directed walks](../factory/scripts/grove/README.md#check-a-directed-walk), retain the stop order, radii and original game coordinates. [Route generation](../factory/scripts/grove/ramble.mjs) checks the fitted terrain. [Arrival checks](../factory/scripts/grove/visit.mjs) use the measured foot position. Verify narrow passages and return trips with `--visits` in the [starter study](verification.md#compare-the-four-starters).
+
+Town and city generation remains [parked](plans/ROADMAP.md#parked-future-scope-not-in-active-execution).

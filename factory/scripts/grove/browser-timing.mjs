@@ -1,6 +1,7 @@
 // Count the frames the shell submitted, including callbacks that didn't
 // get a slot. The monitor's actual scan-out time is unknown to the host.
 import assert from 'node:assert/strict'
+import {checkArrivals} from './visit.mjs'
 export function distribution(samples){
   const values=samples.slice().sort((a,b)=>a-b)
   const p=q=>values[Math.ceil(q*values.length)-1]??null
@@ -9,7 +10,7 @@ export function distribution(samples){
     over100ms:values.filter(n=>n>100).length}
 }
 const vector=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
-function routeProof({physics,rows,final}){
+function routeProof({physics,rows,final,checkpoints}){
   if(physics===undefined)return
   const end=final.player
   assert(Array.isArray(physics)&&physics.length===end.ticks+1,'Incomplete fixed-step route')
@@ -34,7 +35,8 @@ function routeProof({physics,rows,final}){
   assert.equal(last.metres,end.travelM,'Unmatched final distance')
   assert.equal(last.blocked,end.blocked,'Unmatched final obstruction count')
   assert.equal(last.grounded,end.grounded,'Unmatched final contact')
-  return {ticks:end.ticks,unsupportedSteps,blocked:last.blocked}
+  const stops=checkpoints===undefined?undefined:checkArrivals(checkpoints,end,{physics})
+  return {ticks:end.ticks,unsupportedSteps,blocked:last.blocked,...(stops&&{stops})}
 }
 export function fixedState(render){
   if(!render)return 'fixed'

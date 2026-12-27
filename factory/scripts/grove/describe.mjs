@@ -32,7 +32,8 @@ const examples={
   place:[['river-bend','visits.json','--map']],field:[['river-bend']],seek:[['river-bend','26','16','5','tree']],
   keep:[['river-bend','fir/-6/-8']],move:[['river-bend','fir/-6/-8','-25','-36']],
   omit:[['river-bend','fir/-6/-8']],release:[['river-bend','fir/-6/-8']],
-  native:[['river-bend','stills','--light','golden']],browser:[['river-bend','inspect']],
+  native:[['river-bend','stills','--light','golden'],['alpine','physics','--settings','world/alpine.godot.json','--walk']],
+  browser:[['river-bend','inspect']],
   stage:[['river-bend']],editions:[['river-bend']],attach:[['river-bend','--dry-run']],
   revisions:[['before','after','rock-6']],circuit:[['race-demo']],example:[['ridge-demo','preview']],
   route:[['delta']],footing:[['river-bend']],preview:[['cinder']],evidence:[['cinder','--video','30']],
@@ -74,6 +75,7 @@ function flags(name,options){
 const related={
   init:['game','world','terrain','trial','layout','biome'],blueprint:['world','terrain','layout','path','feature','blueprint'],
   edit:['layout','path','feature','zone','choices','error'],
+  native:['visit'],browser:['visit'],
   embed:['feature','prop'],prop:['prop','feature'],craft:['brief','prop','material'],material:['material'],
   asset:['brief'],adopt:['brief'],zone:['zone'],build:['game','world','terrain','biome','species','atlasGroups'],
   check:['game','world'],deliver:['game','world'],keep:['choices'],move:['choices'],omit:['choices'],release:['choices']

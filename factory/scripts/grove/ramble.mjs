@@ -7,6 +7,8 @@ import {scout} from './scout.mjs'
 import {lineOfSight} from './sight.mjs'
 import {walkingSurface} from './layout.mjs'
 import {deckPoint} from '../world/deck.mjs'
+import {requireValue} from './problems.mjs'
+import {visitStops,constrainStop} from './visit.mjs'
 
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const offsets=[[0,-1],[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1],[0,1]]
@@ -142,65 +144,106 @@ export function through({clearance,free:clear,brush,grid},height,bounds,radius,s
   assert(Number.isFinite(radius)&&radius>0&&Number.isFinite(step)&&step>0)
   const free=(a,b,m)=>clear(a,b,m)&&footing(height,a,b,radius,maxGrade,grid)
   const [l,t,r,b]=bounds,margin=radius+.11
-  const allowed=([x,z])=>x>=l+margin&&x<=r-margin&&z>=t+margin&&z<=b-margin
-  assert(allowed(start)&&clearance(...start)>margin,'Unsafe starting point')
-  assert(Array.isArray(stops)&&stops.length>0&&stops.length<=128)
-  const points=[start]
-  for(const [x,z,tolerance=1.5] of stops){
-    const target=[x,z],origin=points.at(-1)
-    assert(allowed(target)&&Number.isFinite(tolerance)&&tolerance>=step*.72,'Stop must be reachable inside play bounds')
+  const inside=[l+margin,t+margin,r-margin,b-margin]
+  const allowed=([x,z])=>x>=inside[0]&&x<=inside[2]&&z>=inside[1]&&z<=inside[3]
+  requireValue(start.every(Number.isFinite)&&allowed(start),'Opening outside play bounds','VISIT_BOUNDS','opening',
+    start,inside,'Move the opening inward to leave room for the player.',{unit:'m'})
+  const room=clearance(...start)
+  requireValue(room>margin,'Unsafe starting point','VISIT_CLEARANCE','opening',room,margin,
+    'Move the opening clear of solids and the edge of the play area.',{at:start,unit:'m'})
+  // Keep the coarse frontier intact during bounded, finer retries.
+  // A pass between two steep triangles can be narrower than the grid.
+  function search(origin,{target,tolerance},spacing){
     const open=queue(),seen=new Map()
-    const links=deckLinks(height.runs,origin,step)
+    const links=deckLinks(height.runs,origin,spacing)
     const first={p:origin,i:0,j:0,cost:0,priority:0,h:height(...origin)}
     open.add(first);seen.set('0/0',first)
-    let goal
-    for(let n=0;n<200000;n++){
-      const q=open.take()
-      if(!q)break
-      if(seen.get(q.i+'/'+q.j)!==q)continue
-      if(length(q.p,target)<=tolerance){goal=q;break}
-      const linked=links?.get(q.i+'/'+q.j)
-      for(const [a,b] of linked??offsets){
-        const i=linked?a:q.i+a,j=linked?b:q.j+b,key=i+'/'+j
-        const u=i-q.i,v=j-q.j
-        const p=[origin[0]+step*i,origin[1]+step*j]
-        if(!allowed(p))continue
-        const last=seen.get(key),dist=step*Math.hypot(u,v)
-        if(last&&last.cost<=q.cost+dist)continue
-        const gap=clearance(...p)
-        if(gap<margin)continue
-        const h=height(...p),slope=Math.abs(q.h-h)/dist
-        const bend=q.back?Math.hypot(q.i-q.back.i-u,q.j-q.back.j-v):0
-        const cost=q.cost+dist*(1+.19/(gap*gap+.07)+2*slope*slope+.13*bend+(brush?.(...p)??0))
-        if(slope>maxGrade&&height.deck?.(...q.p)===undefined&&height.deck?.(...p)===undefined)continue
-        if(last&&last.cost<=cost||!free(q.p,p,margin))continue
-        const item={i,j,p,h,cost,priority:cost+length(p,target),back:q}
-        seen.set(key,item);open.add(item)
+    function advance(limit){
+      for(let n=0;n<limit;n++){
+        const q=open.take()
+        if(!q)break
+        if(seen.get(q.i+'/'+q.j)!==q)continue
+        if(length(q.p,target)<=tolerance)return q
+        const linked=links?.get(q.i+'/'+q.j)
+        for(const [a,b] of linked??offsets){
+          const i=linked?a:q.i+a,j=linked?b:q.j+b,key=i+'/'+j
+          const u=i-q.i,v=j-q.j
+          const p=[origin[0]+spacing*i,origin[1]+spacing*j]
+          if(!allowed(p))continue
+          const last=seen.get(key),dist=spacing*Math.hypot(u,v)
+          if(last&&last.cost<=q.cost+dist)continue
+          const gap=clearance(...p)
+          if(gap<margin)continue
+          const h=height(...p),slope=Math.abs(q.h-h)/dist
+          const bend=q.back?Math.hypot(q.i-q.back.i-u,q.j-q.back.j-v):0
+          const cost=q.cost+dist*(1+.19/(gap*gap+.07)+2*slope*slope+.13*bend+(brush?.(...p)??0))
+          if(slope>maxGrade&&height.deck?.(...q.p)===undefined&&height.deck?.(...p)===undefined)continue
+          if(last&&last.cost<=cost||!free(q.p,p,margin))continue
+          const item={i,j,p,h,cost,priority:cost+length(p,target),back:q}
+          seen.set(key,item);open.add(item)
+        }
       }
     }
-    assert(goal,'No traversable route near '+target.join(', ')+' inside the play area')
+    return {advance,seen}
+  }
+  const checkpoints=visitStops(stops,inside,step),anchors=new Map()
+  const points=[start]
+  for(const [index,stop] of checkpoints.entries()){
+    const {target,tolerance}=stop,origin=points.at(-1)
+    const main=search(origin,stop,step),attempts=[main]
+    let goal=main.advance(4096)
+    for(let depth=1;!goal&&depth<=2;depth++){
+      const spacing=step/2**depth
+      const fine=search(origin,stop,spacing)
+      attempts.push(fine)
+      goal=fine.advance(16384)
+      if(goal)stop.refinedStep=spacing
+    }
+    if(!goal)goal=main.advance(200000-4096)
+    if(!goal){
+      let closest=origin,offset=length(closest,target)
+      for(const {seen} of attempts)for(const {p} of seen.values()){
+        const distance=length(p,target)
+        if(distance<offset){closest=p;offset=distance}
+      }
+      requireValue(false,'No traversable route near '+target.join(', ')+' inside the play area',
+        'VISIT_UNREACHABLE','visit/'+index,offset,tolerance,
+        'Check the slope, water and obstacles between the last stop and this one. Try an intermediate stop or a larger radius.',
+        {at:target,closest,unit:'m',searched:attempts.reduce((n,a)=>n+a.seen.size,0)})
+    }
     const path=[]
     for(;goal.back;goal=goal.back)path.push(goal.p)
     points.push(...path.reverse())
+    stop.knot=points.length-1
+    if(!anchors.has(stop.knot))anchors.set(stop.knot,[])
+    anchors.get(stop.knot).push(stop)
   }
-  assert(points.length>1,'Choose a longer walk')
+  requireValue(points.length>1,'Choose a longer walk','VISIT_LENGTH','visit',points.length,2,
+    'Choose a destination outside the arrival radius of the opening.',{unit:'points'})
   // Smooth without shaving obstacle corners or teleporting through slopes.
   for(let n=0;n<13;n++){
     for(let i=1;i<points.length-1;i++){
       const a=points[i-1],p=points[i],b=points[i+1]
-      const q=p.map((v,k)=>.41*v+.295*(a[k]+b[k]))
-      if(length(q,a)<.12||length(q,b)<.12)continue
+      const q=constrainStop(p.map((v,k)=>.41*v+.295*(a[k]+b[k])),anchors.get(i))
+      if(!q||!allowed(q)||length(q,a)<.12||length(q,b)<.12)continue
       if(brush&&brush(...q)>brush(...p)+.12)continue
       if(free(a,q,margin)&&free(q,b,margin))points[i]=q
     }
   }
-  let metres=0,gap=Infinity
-  for(let i=1;i<points.length;i++){
-    assert(free(points[i-1],points[i],margin))
-    metres+=length(points[i-1],points[i])
-    gap=Math.min(gap,clearance(...points[i]))
+  let metres=0,gap=room
+  for(let i=0;i<points.length;i++){
+    if(i){
+      assert(free(points[i-1],points[i],margin))
+      metres+=length(points[i-1],points[i])
+      gap=Math.min(gap,clearance(...points[i]))
+    }
+    for(const stop of anchors.get(i)??[]){
+      stop.metres=metres
+      stop.offset=length(points[i],stop.target)
+      assert(stop.offset<=stop.tolerance,'Lost a visit during smoothing')
+    }
   }
-  return {points,metres,gap}
+  return {points,metres,gap,checkpoints}
 }
 
 export function trek(products,id,bounds,opening,stops){

@@ -63,6 +63,8 @@ Extend `SPECIES-PIPELINE`'s dynamic discovery from built-in `factory/scripts/gro
 
 [Perspective previews](../../factory/scripts/grove/README.md#see-the-survey-from-the-ground) show the same camera before and after a draft edit. The blueprint includes fitted game geometry, surface coverage and visible placement IDs. [The installed study](../verification.md#compare-survey-views) checks that the original map and measurements survive the extra pass.
 
+[Directed walks](../../factory/scripts/grove/README.md#check-a-directed-walk) retain each stop through smoothing. [Arrival tests](../../factory/scripts/grove/visit.test.mjs) cover overlapping stops, tight bends, circuits and unreachable legs. Browser comparisons check the foot against the fixed simulation tick even between displayed frames.
+
 Remove tribal knowledge so a fresh agent can inspect capabilities and edit worlds accurately in one turn:
 - **Self-describing introspection (`grove describe [command|schema|biomes|species|assets]`)**: Machine-readable JSON Schemas, minimal valid examples, live `../thrum-assets` catalogue hits, and detected local tools (`thrum-cook`, `blender`, `godot`, `nano-banana`).
 - **Structured actionable errors**: Validation, grade, contact, and budget failures return `{code, path, actual, limit, suggestion}` JSON alongside exit codes.

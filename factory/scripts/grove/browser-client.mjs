@@ -103,7 +103,8 @@ async function boot(){
     }
     const final=status()
     const physics=JSON.parse(page.end_trace())
-    return {rows,final,physics,pace:fast?'sprint':'walk'}
+    const checkpoints=JSON.parse(page.arrivals())
+    return {rows,final,physics,checkpoints,pace:fast?'sprint':'walk'}
   }
   return {startup,record:async (begin=false)=>{
     if(begin)page.start(false)

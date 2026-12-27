@@ -52,7 +52,7 @@ export function interests(looks=[],metres=Infinity){
 
 // A game can direct a visit using only a landmark and places of interest.
 // Solve the actual walk against finished products, including local edits.
-export async function planVisit(base,id,file){
+export async function planVisit(base,id,file,{physics=false}={}){
   const {read}=await import('./read.mjs')
   const {trek}=await import('./ramble.mjs')
   const products=join(base,'products')
@@ -63,7 +63,10 @@ export async function planVisit(base,id,file){
   const {x,z,yaw,pitch,fov=58}={...s,...opening}
   assert([x,z,yaw,pitch,fov].every(Number.isFinite)&&Math.abs(pitch)<85&&fov>=24&&fov<115)
   const {origin:[l,t],width,length}=scene.world.grid
-  const path=trek(products,id,[l,t,l+width,t+length],{eye:[x,0,z]},visit)
+  // Godot keeps the foot at least one metre inside the loaded terrain.
+  const edge=Math.max(0,1-scene.game.player.radius-.11)
+  const path=trek(products,id,[l+edge,t+edge,l+width-edge,t+length-edge],{eye:[x,0,z]},visit)
+  if(physics)return path
   assert(path.points.length>=8&&path.metres>5,'Provide a longer visit')
   let run=0
   path.points=path.points.map(([x,z],i,a)=>{

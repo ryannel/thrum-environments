@@ -185,6 +185,9 @@ struct Manifest {
     route: Option<Vec<[f32; 2]>>,
     #[cfg(not(feature = "game-bridge"))]
     #[serde(default)]
+    survey: walk::Survey,
+    #[cfg(not(feature = "game-bridge"))]
+    #[serde(default)]
     looks: Vec<walk::Interest>,
     draws: Vec<Draw>,
     extent: [u32; 2],

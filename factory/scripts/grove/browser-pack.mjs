@@ -120,9 +120,9 @@ export async function packageBrowser(root,id,base,mode,flags){
   const opts=deviceSettings(settings,'browser')
   const data=shooting(json(join(exhibit.dir,'probe.json')),scene,'stills',opts,flags,landmarks)
   if(settings.visit){
-    const {points,metres,gap}=trek(products,id,domain,data.shots[0],settings.visit)
+    const {points,metres,gap,checkpoints}=trek(products,id,domain,data.shots[0],settings.visit)
     data.route=points;data.looks=interests(settings.looks,metres)
-    data.survey={metres,gap}
+    data.survey={metres,gap,checkpoints}
   }
   const rt=await runtime(base,settings,flags)
   const detail=webDetail(data.draws,readFileSync(join(exhibit.dir,'plants.bin')),settings.browser?.detail,

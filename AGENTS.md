@@ -4,6 +4,8 @@ The developer directs the experience. Let their game own the map, intentional ed
 
 ## Core pointers
 
+- **Movement** · [Check a directed walk](factory/scripts/grove/README.md#check-a-directed-walk) through the game's stops at both speeds. The [starter study](docs/verification.md#compare-the-four-starters) accepts `--visits`.
+
 - **Stone and fallen timber** · Use [`stamp`](factory/scripts/grove/README.md#take-a-rock-or-fallen-log) to extract a stock kit or one variant. Compare [fresh and cached results](docs/verification.md#compare-stone-and-fallen-timber) including the end views of logs.
 
 - **Landscapes**. [Cross sections](factory/scripts/grove/README.md#shape-a-valley-from-cross-sections) support dry channels and wet banks. [Local biome defaults](factory/scripts/grove/README.md#share-a-biome-and-its-materials) include optional treeless palettes and material tint.

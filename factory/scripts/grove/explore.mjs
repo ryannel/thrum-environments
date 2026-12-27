@@ -90,7 +90,7 @@ export async function explore(root,base,dir,recordings,flags={}){
   const settings=flags.settings||existsSync(file)?json(file):{}
   assert((settings.opening?.name??settings.opening?.shore??shot.name)===shot.name,'Use the same opening as the reach study')
   const key=stamp([delivery,receipt.manifest,receipt.summary.maskHash,nav.sha256,runs,settings,seconds,
-    ...['explore','coverage','coverage-draw','survey','ramble','scout','sight','stream-audit'].map(name=>fileHash(join(tools,name+'.mjs')))])
+    ...['explore','coverage','coverage-draw','survey','ramble','visit','scout','sight','stream-audit'].map(name=>fileHash(join(tools,name+'.mjs')))])
   const path=join(base,'checks',id,'walk-'+key)
   const result=await publish(path,async out=>{
     let plan

@@ -11,6 +11,7 @@ import {pebbleChart} from './clast.mjs'
 import {makeScatter} from './scatter.mjs'
 import {visibleFlow} from './current.mjs'
 import {trek} from './ramble.mjs'
+import {checkArrivals} from './visit.mjs'
 import {reachMap} from './reach.mjs'
 import {interests,reviewThrum} from './views.mjs'
 import {shores} from './scenic.mjs'
@@ -199,10 +200,10 @@ export async function nativeScene(root,id,base,mode,flags={}){
   // A mounted game can move the sun. A static occlusion proof would go stale.
   if(mode!=='mount')sheltered(args,dir,settings.metal?.shelteredSun??settings.shelteredSun)
   if(settings.visit&&!['mount','stills','play','reach'].includes(mode)){
-    const {points,metres,gap}=trek(products,id,domain,args.shots[0],settings.visit)
+    const {points,metres,gap,checkpoints}=trek(products,id,domain,args.shots[0],settings.visit)
     args.route=points
     args.looks=interests(settings.looks,metres)
-    args.survey={metres,gap,landmarks:settings.visit}
+    args.survey={metres,gap,landmarks:settings.visit,checkpoints}
   }
   const cover=detail&&!args.review?.cutaway&&await makeScatter(dir,base,settings.projection?.scatter,scene.world.seed)
   const profile=nativeProfile(scene.game.delivery.devices,settings.projection?.device)
@@ -303,6 +304,8 @@ export async function thrumRun(root,id,base,mode,flags={}){
     }
     summary={images}
   }else summary=receipt
+  if(mode==='physics'&&args.survey?.checkpoints)
+    checkArrivals(summary.checkpoints,summary,{planned:args.survey.checkpoints})
   const meta={mode,engine:'Thrum',budget,formation:args.review?.cutaway?undefined:exhibit.stats.formation,scatter:exhibit.stats.scatter,detail:detail?.summary,plantBank:detail?fileHash(bank):undefined,consumer:info,projection:basename(dir),delivery:delivery.descriptor,
     reference:args.review?.reference,store:exhibit.publication.head,cooker:exhibit.publication.cooker,final:exhibit.publication.final,
     manifest:fileHash(manifest),hash:fileHash(source),...footprint(result.stderr),summary}

@@ -189,6 +189,9 @@ export function inputSchemas(){
       features:[{id:'camp',kind:'clearing',center:[35,15],radius:5}],
       zones:[{id:'view',center:[32,14],radius:7,density:{fir:.4}}]}),
     trial:sample('Optional authored trial landmarks',trial,example('stand-trial')),
+    visit:sample('Ordered stops for a directed walk',
+      {...list(oneOf(meters,record(number,number,{...number,minimum:.36,description:'Arrival radius in metres. Defaults to 1.5.'})),1),
+        maxItems:128},[[-9,-19.5,2],[-15,-28],[-21,-32,2],[-15,-28,2]]),
     choices:sample('Held, moved and omitted trees',choices,existsSync(join(templates,'world/river-bend.choices.json'))?
       example('river-bend.choices'):{schema:1,id:'river-bend',trees:[]}),
     path:sample('Open path in metres',path,{id:'bank',kind:'footpath',points:[[20,10],[24,18]],width:2}),

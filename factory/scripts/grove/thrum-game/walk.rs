@@ -10,6 +10,23 @@ use std::{
 use thrum_app::{KeyCode, sky::SkyGame};
 
 include!("support.rs");
+#[derive(Deserialize)]
+struct Checkpoint {
+    knot: usize,
+    target: [f64; 2],
+    tolerance: f64,
+}
+impl Checkpoint {
+    fn distance(&self, x: f32, z: f32) -> f64 {
+        (f64::from(x) - self.target[0]).hypot(f64::from(z) - self.target[1])
+    }
+}
+#[derive(Default, Deserialize)]
+pub struct Survey {
+    #[serde(default)]
+    checkpoints: Vec<Checkpoint>,
+}
+
 // Recording cues belong to the observer. They never influence movement,
 // level of detail thresholds, eligibility of a cell, or manual controls.
 #[derive(Deserialize)]
@@ -51,6 +68,8 @@ pub struct Motor {
     pitch: f32,
     fov: f32,
     continuous: bool,
+    survey: Survey,
+    reached: Vec<(u64, f32, f32)>,
     looks: Vec<Interest>,
     held: BTreeSet<KeyCode>,
     speed: Option<f32>,
@@ -87,6 +106,8 @@ impl Motor {
             pitch,
             fov: shot.fov,
             continuous: false,
+            survey: Survey::default(),
+            reached: Vec::new(),
             looks: Vec::new(),
             held: BTreeSet::new(),
             speed: None,
@@ -103,7 +124,7 @@ impl Motor {
             trace: None,
         })
     }
-    pub fn visit(&mut self, route: Vec<[f32; 2]>, looks: Vec<Interest>) -> Result<()> {
+    pub fn visit(&mut self, route: Vec<[f32; 2]>, looks: Vec<Interest>, survey: Survey) -> Result<()> {
         if route.len() < 2
             || route.len() > 32000
             || route.iter().flatten().any(|v| !v.is_finite())
@@ -121,6 +142,16 @@ impl Motor {
         }) {
             return Err("Invalid interest along route".into());
         }
+        if survey.checkpoints.len() > 128 || survey.checkpoints.iter().enumerate().any(|(i, s)| {
+            s.knot >= route.len() || (i > 0 && s.knot < survey.checkpoints[i - 1].knot)
+                || !s.tolerance.is_finite() || s.tolerance <= 0.
+                || s.target.iter().any(|v| !v.is_finite())
+                || s.distance(route[s.knot][0], route[s.knot][1]) > s.tolerance + 0.0001
+        }) {
+            return Err("Invalid checkpoints along route".into());
+        }
+        self.survey = survey;
+        self.reached.clear();
         self.looks = looks;
         self.ground.path = route;
         self.continuous = true;
@@ -139,6 +170,9 @@ impl Motor {
             if !self.ground.admits(x, z, self.y) {
                 return Err("Replay start blocked".into());
             }
+            if !self.confirm_stops(0) {
+                return Err("Opening misses a required stop".into());
+            }
             self.leg = 1;
         }
         self.speed = Some(if fast {
@@ -148,6 +182,31 @@ impl Motor {
         });
         self.active = true;
         Ok(())
+    }
+    // At a turn the normal 46 mm look-ahead can just miss a tight
+    // destination. Stay on this leg until the actual foot enters every
+    // required disc here, including consecutive stops sharing one knot.
+    fn confirm_stops(&mut self, tick: u64) -> bool {
+        while let Some(stop) = self.survey.checkpoints.get(self.reached.len()) {
+            if stop.knot > self.leg {
+                break;
+            }
+            if stop.distance(self.x, self.z) > stop.tolerance + 0.0001 {
+                return false;
+            }
+            self.reached.push((tick, self.x, self.z));
+        }
+        true
+    }
+    // Build the receipt once, outside the measured frame loop.
+    pub fn arrivals(&self) -> Value {
+        let rows: Vec<_> = self.survey.checkpoints.iter().enumerate().map(|(i, stop)| {
+            let arrival = self.reached.get(i).map(|&(tick, x, z)| {
+                json!({"tick":tick,"at":[f64::from(x),f64::from(z)],"offset":stop.distance(x,z)})
+            });
+            json!({"knot":stop.knot,"target":stop.target,"tolerance":stop.tolerance,"arrival":arrival})
+        }).collect();
+        json!(rows)
     }
     pub fn pose(&self) -> Shot {
         let eye = [self.x, self.head + self.ground.player.eye_height, self.z];
@@ -251,7 +310,7 @@ impl Motor {
         };
         let step = (self.speed.unwrap() * dt).min(len) / len.max(1e-6);
         self.translate(dx * step, dz * step);
-        if self.leg < last && (x - self.x).hypot(z - self.z) < 0.046 {
+        if (x - self.x).hypot(z - self.z) < 0.046 && self.confirm_stops(self.ticks + 1) && self.leg < last {
             self.leg += 1
         }
     }
@@ -318,8 +377,17 @@ impl Motor {
         for _ in 0..60 * 120 {
             self.step(1. / 60.);
             let [x, z] = *self.ground.path.last().unwrap();
-            if (self.x - x).hypot(self.z - z) < 0.045 {
-                return Ok(self.state());
+            // A circuit can finish at its own start or cross the final
+            // point much earlier. Distance alone cannot prove arrival.
+            if self.leg + 1 == self.ground.path.len()
+                && (self.x - x).hypot(self.z - z) < 0.045
+                && self.reached.len() == self.survey.checkpoints.len()
+            {
+                let mut result = self.state();
+                if !self.reached.is_empty() {
+                    result["checkpoints"] = self.arrivals();
+                }
+                return Ok(result);
             }
             if self.blocked > 90 {
                 break;

@@ -24,6 +24,10 @@ function read(dir){
   const timing=JSON.parse(JSON.stringify(webTiming(raw)))
   assert.deepEqual(timing,r.timing,'Receipt and browser timings differ')
   if(timing.physics)assert(!timing.physics.unsupportedSteps&&!timing.physics.blocked,'Unsupported fixed-step route')
+  if(timing.physics?.stops){
+    const {reached,total}=timing.physics.stops
+    assert(reached===total,'Finish every visit stop before comparing')
+  }
   const samples=new Map()
   for(const [i,t] of rows.entries()){
     const last=rows[i-1]
@@ -40,10 +44,11 @@ function read(dir){
   const summary={name:basename(dir),hash,verifiedHash:!!r.hash,content:key(r),package:r.package,
     submittedHz:timing.submittedHz,intervals:timing.presentIntervals,quality:timing.quality,render:raw.render,
     wasmBytes:timing.peakWasmCapacity,textureBytes:r.budget.texturePayloadWithCover??r.budget.cooker,route}
-  return {device,samples,summary,physics:raw.physics}
+  return {device,samples,summary,physics:raw.physics,checkpoints:raw.checkpoints}
 }
 function verify(a,b){
   for(const k of Object.keys(a.device))assert.deepEqual(a.device[k],b.device[k],'Unmatched '+k)
+  if(a.checkpoints&&b.checkpoints)assert.deepEqual(a.checkpoints,b.checkpoints,'Unmatched visit checkpoints')
   const distance=a.device.metres,quarters=[0,0,0,0]
   for(const [tick,x] of a.samples){
     const y=b.samples.get(tick)

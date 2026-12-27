@@ -63,7 +63,7 @@ fn main() -> Result<()> {
             play,
         )?;
         if let Some(route) = route {
-            walk.visit(route, looks)?;
+            walk.visit(route, looks, std::mem::take(&mut spec.survey))?;
         }
         if mode == "reach" {
             let info = walk.reach(out)?;

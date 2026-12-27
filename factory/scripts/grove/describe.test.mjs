@@ -77,6 +77,8 @@ test('shipped schema examples pass strict Draft 7 and the actual recipe and layo
   for(const b of schemas.brief.examples)assembly(familySpec(b))
   for(const m of schemas.material.examples)validateLayer('gravel',m)
   for(const z of schemas.zone.examples)validateZone(z)
+  for(const rows of [[],[[]],[[0,'1']],[[1,2,null]],[[1,2,.359]],[[0,0,.4,3]],new Array(129).fill([0,5])])
+    assert(!validators.visit(rows),'Invalid stop list passed validation')
   assert.equal(new Set(schemas.feature.examples.map(f=>f.kind)).size,14)
 })
 
@@ -93,6 +95,10 @@ function validateGame(root){
     if(existsSync(layout))valid('layout',json(layout))
     const decisions=join(dirname(file),id+'.choices.json')
     if(existsSync(decisions))valid('choices',json(decisions))
+    for(const engine of ['godot','thrum']){
+      const settings=join(root,'world',id+'.'+engine+'.json')
+      if(existsSync(settings)&&json(settings).visit)valid('visit',json(settings).visit)
+    }
   }
 }
 

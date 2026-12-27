@@ -154,7 +154,8 @@ export async function webTest(game,site,out,mode,flags){
       video=movie.video
     }
     return {out,video,renderer:report.renderer,version:report.version,adapter:report.adapter,images:images.length,
-      profile,budget,issues,measured:timing?.presentIntervals,travel:last.player.travelM}
+      profile,budget,issues,measured:timing?.presentIntervals,stops:timing?.physics?.stops,
+      travel:timing?.final.player.travelM??last.player.travelM}
   }finally{
     save(join(out,'events.json'),{messages,errors,traffic:site.traffic})
     await browser.close()

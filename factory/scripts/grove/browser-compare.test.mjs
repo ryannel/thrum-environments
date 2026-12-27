@@ -81,6 +81,18 @@ test('disjoint submissions can verify the exact same fixed-step route without co
   assert.throws(()=>compare([legacy,b]),/shared ticks/)
   assert.equal(compare([a,legacy]).matches[0].physicsByQuarter,undefined)
 })
+test('being on the final leg does not prove a stop was reached or the same arrival was requested',t=>{
+  const make=series(t)
+  const visit=(phase,tolerance,done=true)=>r=>{
+    sparse(r,phase)
+    r.checkpoints=[{knot:9,target:[0,120],tolerance,arrival:done?{tick:120,at:[0,120],offset:0}:null}]
+  }
+  const a=make('a','old',20,visit(1,.5))
+  const b=make('b','new',16,visit(2,.5))
+  assert.equal(compare([a,b]).matches.length,1)
+  assert.throws(()=>compare([a,make('late','new',18,visit(2,.5,false))]),/Finish every visit stop/)
+  assert.throws(()=>compare([a,make('wide','new',18,visit(2,1.5))]),/Unmatched visit checkpoints/)
+})
 test('a contact, camera change or lost step between submissions must fail the pair',t=>{
   const make=series(t)
   const a=make('a','old',20,r=>sparse(r,1))

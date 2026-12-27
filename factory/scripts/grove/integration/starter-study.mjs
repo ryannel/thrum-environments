@@ -10,12 +10,12 @@ import {selectStarters} from '../starters.mjs'
 import {perspectiveStudy} from './perspective.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--all','--metal','--browser','--godot','--perspective'].includes(f)),
-  'node integration/starter-study.mjs <new directory> [--all] [--perspective] [--plan | --metal --browser | --godot]')
+assert(folder&&flags.every(f=>['--plan','--all','--metal','--browser','--godot','--perspective','--visits'].includes(f)),
+  'node integration/starter-study.mjs <new directory> [--all] [--perspective] [--visits] [--plan | --metal --browser | --godot]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove'),proof=join(root,'proof')
 const plan=flags.includes('--plan'),metal=flags.includes('--metal')
 const browser=flags.includes('--browser'),godot=flags.includes('--godot')
-assert(!plan||!(metal||browser||godot),'Omit --plan to test a delivery')
+assert(!plan||!(metal||browser||godot||flags.includes('--visits')),'Omit --plan to test a delivery')
 assert(!godot||!(metal||browser),'Use a separate game for Godot')
 assert(!existsSync(root),'Choose a fresh game directory')
 mkdirSync(game,{recursive:true})
@@ -52,6 +52,27 @@ function walkTrail(id,layout){
   return check
 }
 
+function confirm(s,stops){
+  assert(s.grounded&&s.leg===s.knots-1&&s.checkpoints.length===stops.length)
+  if(godot)assert(s.contactTicks>=s.ticks*.99&&s.peakPages<=25)
+  else assert.equal(s.blocked,0)
+  for(const [i,[x,z,r=1.5]] of stops.entries()){
+    const [u,v]=s.checkpoints[i].arrival.at
+    assert(Math.hypot(u-x,v-z)<=r+.0001,'Missed stop '+i)
+  }
+}
+
+function visit(id){
+  const file=join(game,'world',id+(godot?'.godot':'.thrum')+'.json')
+  const {visit:stops}=json(file)
+  const run=(...pace)=>{
+    const {summary}=cli('native',id,'physics','--settings',file,...pace)
+    confirm(summary,stops)
+    return summary
+  }
+  return {sprint:run(),walk:run('--walk')}
+}
+
 function walkCamp(id,layout){
   // Take the spur from the opening view. First stop at the pad, then
   // repeat the trip including a return to the fork and the main trail.
@@ -67,7 +88,8 @@ function walkCamp(id,layout){
     const file=join(proof,id+'-'+name+'.json')
     save(file,{...settings,visit:route.map(p=>[...p,.68]),looks:[]})
     const {summary:s}=cli('native',id,'physics','--walk','--settings',file)
-    assert(s.grounded&&s.blocked===0&&s.wadedM===0&&s.leg===s.knots-1)
+    confirm(s,json(file).visit)
+    assert.equal(s.wadedM,0)
     const [x,z]=route.at(-1)
     const remaining=Math.hypot(s.foot[0]-x,s.foot[2]-z)
     assert(remaining<.8,'Missed destination on '+name+' in '+id)
@@ -117,6 +139,7 @@ for(const id of flags.includes('--all')?selectStarters('all'):Object.keys(names)
     assert(Math.abs(study.pad.level-study.survey.level)<=.001)
     study.trail={id:scene.roam.path,metres:scene.roam.metres,clearance:scene.roam.clearance}
   }
+  if(flags.includes('--visits'))study.visits=visit(id)
   if(godot){
     const {summary}=cli('native',id,'physics')
     assert(summary.heightError<=.001&&summary.peakPages<=25&&summary.exited>0)

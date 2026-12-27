@@ -53,6 +53,31 @@ In either new world, `camp-spur` connects the main path to the centre of an empt
 
 The automatic walking check prefers a long authored path when the first 68 m clear the player, water and camera tests. It tries other paths and searches the banks and interior if needed. The settings file `world/<id>.thrum.json` or `world/<id>.godot.json` controls a directed camera visit independently. Revise its opening, visit and look targets when moving the route.
 
+### Check a directed walk
+
+The `visit` array in a camera settings file names places the player must reach in order. For example, use the alpine starter after `deliver alpine`.
+
+```sh
+node tools/grove.mjs describe schema visit
+node tools/grove.mjs native alpine physics --settings world/alpine.thrum.json --walk
+node tools/grove.mjs browser alpine measure --benchmark 1320
+```
+
+In a Godot game, run `node tools/grove.mjs native alpine physics --settings world/alpine.godot.json --walk`. Without `--settings`, Godot tests landmark contact and an automatic walk. Thrum defaults to the world's Thrum settings. Omit `--walk` to sprint. These headless checks allow up to 120 simulated seconds per route.
+
+```json
+{
+  "opening": {"name": "Opening", "yaw": -15, "pitch": 11, "fov": 61},
+  "visit": [[15,11,0.36], [13,3,0.85], [8,-4,0.85], [13,3,0.85], [15,11,0.36]]
+}
+```
+
+Use 1–128 stops in `[x,z]` or `[x,z,radius]` metres. The default radius is 1.5 m and the minimum is 0.36 m. Leave at least one stop outside the opening radius. The path solver tries a half-metre grid and retries difficult passages at 25 cm and 12.5 cm. It checks clearance, water, visible obstacles and footing on each leg. Smoothing keeps each required turn inside its circle. Two stops can share a point. Crossing the finish on an earlier leg of a loop does not complete the walk.
+
+Check `summary.checkpoints` after native physics. Each entry gives the requested `target` and `tolerance`, the point index `knot` and the measured `arrival`. Its `at` is the foot's horizontal position on the recorded `tick` and `offset` is the distance from the target in metres. A stop at the opening can have tick zero. In a browser measurement, `stops` gives the reached and total counts. Inspect `measure.json` for each measured position. Pending stops have `arrival: null`. Use a longer measurement to finish the route before comparing it.
+
+On failure, the zero-based path `visit/2/2` identifies the third stop's radius. `VISIT_UNREACHABLE` reports the closest searched position and distance. Inspect the slope and the gap between obstacles before changing the route. Search limits can miss a passage. Keep the game's chosen trees and authored terrain intact.
+
 ## What a fresh chat can do
 
 In a chat at the game root, ask for a location, show a reference or specify a change. The installed skills are `build-game-world`, `build-asset-family` and `review-game-asset`. For example, “I want to hear the water before I see it. Keep the old leaning fir and open a view to the opposite bank when I come around it.” Inspect the game’s camera height, handling, speed, art and texture scale. `doctor` suggests local evidence and reports tool availability. Check actual controller and art sources before adopting any sample values.

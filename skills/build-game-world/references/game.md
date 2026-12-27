@@ -2,6 +2,8 @@
 
 Use the [starter guide](../../../factory/scripts/grove/README.md#start-from-a-playable-landscape) for a game with no profile. `canyon` and `alpine` demonstrate editable terrain, game-local biomes and a companion `<id>.layout.json`. Look at `camp-spur` and `camp` together. Keep the path endpoint inside the footprint, dry and clear of obstacles. Check the `pads` measurements on the survey and again on the final ground. The walking controller can test a different route from the cinematic `visit`.
 
+For [ordered visits](../../../factory/scripts/grove/README.md#check-a-directed-walk), copy the game's camera settings. Set `visit` to a list of `[x,z,radius]` in metres. Pass the file to `native <world> physics --settings FILE`. Test both approaches through a gate or the full return to the start. In Chrome, compare the actual arrival coordinates in `measure.json` with the requested stops. A short benchmark can leave some stops pending.
+
 For dry washes or asymmetric riverbanks, see [terrain cross sections](../../../factory/scripts/grove/README.md#shape-a-valley-from-cross-sections) and the second example in `describe schema terrain`. Use `canopy: null` for treeless ground. Check both `gneiss` and `riverstone` against the trail when adjusting a material's RGB `tint`.
 
 When a command fails, inspect the JSON error on stderr and any `more` entries. Check the unit, location and actual value. Keep player limits and budgets intact. A blueprint can complete with route warnings. Recheck on final ground before delivery.

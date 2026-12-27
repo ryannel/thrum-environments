@@ -93,6 +93,7 @@ Use edit --dry-run --map for a survey. Replacing or removing an addition needs -
 For blueprint and edit, --bounds=x0,z0,x1,z1 sets map detail and --perspective accepts --settings FILE.
 --video FPS   --duration SECONDS   --benchmark N   --roam
 Thrum physics, measure, window and pace accept --walk for walking speed.
+Godot physics --settings FILE follows a directed visit. Add --walk to test at walking speed.
 Mac window uses a bounded background surface. Add --record for sampled pictures, or --diagnose for timing.
 Browser measure --record retains live canvas timing.
 THRUM_COOK points to a compatible cooker. --final requests a final cook.

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import {encode} from './film.mjs'
 import {json,save,verify,fileHash} from './files.mjs'
 import {doctor} from './project.mjs'
+import {checkArrivals} from './visit.mjs'
 
 const modes=['physics','stills','film','measure','play','revisit','race','drive','lap']
 export function timed(cmd,args){
@@ -69,19 +70,22 @@ export async function native(root,id,base,mode,extra={}){
   mkdirSync(folder,{recursive:true})
   const out=mkdtempSync(join(folder,mode+'-'))
   const headless=mode==='physics'||mode==='drive'
+  const directed=mode==='physics'&&extra.settings!=null
+  if(directed)assert(!extra.roam,'Use a settings file for a directed walk or omit it to test the default roam')
   const seconds=mode==='film'?(extra.duration??24):mode==='lap'?Math.max(8,Math.ceil(course.seconds)+2):0
   if(mode==='film')assert(seconds>=8&&seconds<=120,'Film a visit of 8 to 120 seconds')
   const flags=({drive:'--drive',lap:'--lap',revisit:'--revisit',physics:'--test',film:'--movie',stills:'--capture',measure:'--measure'})[mode]
-  const args=['--path',dir,'--audio-driver','Dummy','--quit-after',mode==='measure'?'17000':mode==='drive'?String(Math.ceil(1500+course.seconds*75)):seconds?String(1800+seconds*60):'2200']
+  const args=['--path',dir,'--audio-driver','Dummy','--quit-after',mode==='measure'?'17000':mode==='drive'?String(Math.ceil(1500+course.seconds*75)):seconds?String(1800+seconds*60):directed?'8400':'2200']
   if(headless)args.push('--headless')
   else args.push('--rendering-method','forward_plus','--disable-vsync','--resolution','1280x720')
   if(mode!=='measure')args.push('--fixed-fps','60')
   if(process.platform==='darwin'&&!headless)args.push('--rendering-driver','metal')
-  if(mode==='film'||mode==='measure'){
+  let tour
+  if(mode==='film'||mode==='measure'||directed){
     const settings=extra.settings?resolve(extra.settings):join(root,'world',id+'.godot.json')
     const {planVisit}=await import('./views.mjs')
-    const tour=!extra.roam&&(extra.settings||existsSync(settings))?await planVisit(base,id,settings):{}
-    save(join(out,'visit.json'),{...tour,seconds})
+    tour=!extra.roam&&(extra.settings||existsSync(settings))?await planVisit(base,id,settings,{physics:directed}):{}
+    save(join(out,'visit.json'),{...tour,seconds,...(directed?{walk:!!extra.walk}:{})})
   }
   if(mode==='revisit'){
     assert(extra.settings,'Specify --settings FILE with a relative motion path and frames to revisit')
@@ -105,6 +109,11 @@ export async function native(root,id,base,mode,extra={}){
   assert.equal(receipt.world,id)
   if(receipt.descriptor)assert.deepEqual(receipt.descriptor,report.descriptor)
   assert(!receipt.failures?.length,'See failures in '+file)
+  if(tour?.checkpoints){
+    const end=directed?receipt:mode==='measure'?{knots:receipt.routePoints,leg:receipt.finalLeg,ticks:receipt.ticks}:
+      {knots:receipt.pathSamples,leg:receipt.destinationIndex,ticks:receipt.frames*2}
+    checkArrivals(receipt.checkpoints,end,{planned:tour.checkpoints,partial:mode==='film'&&receipt.arrivalTick<0})
+  }
   let summary
   if(mode==='measure'){
     const {rows,columns,...counters}=receipt

@@ -75,7 +75,7 @@ pub async fn open_valley(
     let mut motor = walk::Motor::load(&trail, &floor, &names[0], !visit).map_err(js)?;
     if visit && let Some(route) = spec.route.take() {
         motor
-            .visit(route, std::mem::take(&mut spec.looks))
+            .visit(route, std::mem::take(&mut spec.looks), std::mem::take(&mut spec.survey))
             .map_err(js)?;
     }
     let motor = Arc::new(Mutex::new(motor));
@@ -170,6 +170,9 @@ impl Valley {
     }
     pub fn end_trace(&mut self) -> std::result::Result<String, JsValue> {
         self.motor.lock().map_err(js)?.end_trace().map_err(js)
+    }
+    pub fn arrivals(&self) -> std::result::Result<String, JsValue> {
+        Ok(self.motor.lock().map_err(js)?.arrivals().to_string())
     }
     /// Hand presentation to a game that owns the camera and motor.
     pub fn camera(

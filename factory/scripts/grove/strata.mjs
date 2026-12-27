@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import {noise,ramp,clamp} from './math.mjs'
 import {drainage} from './ecology.mjs'
+import {incise,incisionControls} from './incision.mjs'
 import {settle} from './talus.mjs'
 
 const degrees=Math.PI/180
@@ -14,6 +15,7 @@ export function strata(world,base,profile){
   const {h:src,nx,nz,rows}=base
   const {seed,grid:{origin:[x0,z0],step},edits=[],trail}=world
   const {strength=.85,above=24,strike=18,dip=19,spacing=8.4,cycles=3}=profile
+  const cutProfile=profile.incision===undefined?null:incisionControls(profile.incision)
   assert(step===1&&src.length===nx*nz&&rows.length===nz)
   assert([strength,above,strike,dip,spacing].every(Number.isFinite)&&strength>=0&&strength<=3&&above>=3&&Math.abs(dip)<=65&&spacing>=3&&spacing<=65)
   assert(Number.isInteger(cycles)&&cycles>=0&&cycles<=12)
@@ -57,6 +59,7 @@ export function strata(world,base,profile){
       h[k]=Math.max(h[k],stage+above)
     }
   }
+  const incision=cutProfile?.depth&&strength?incise(world,base,h,w,cutProfile,{above,c,s,dip}):null
   // Mobilise a small part of over-steep deposits. Double buffering keeps
   // redistribution independent of traversal direction. No sediment enters
   // an authored, dry guard cell or a protected lowland from a neighbour.
@@ -88,6 +91,7 @@ export function strata(world,base,profile){
   }
   const report={parent:sha(bytes(src)),result:sha(bytes(h)),changed,peak,deepest,
     rms:Math.sqrt(total2/Math.max(1,changed)),transported}
+  if(incision)report.incision=incision
   if(talus)report.talus=talus.report
   return {h,geology:report}
 }

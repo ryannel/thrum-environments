@@ -37,6 +37,8 @@ export const blueprintSchema={
   title:'Grove world blueprint',
   ...record({schema:{const:1},id:text,name:text,units:{const:'metres'},bounds:tuple(4),detail:tuple(4),
     elevation:point,contourInterval:positive,heights:{type:'string',pattern:'^[a-f0-9]{64}$'},
+    incision:record({depth:positive,span:positive,changed:{type:'integer',minimum:0},
+      peak:{type:'number',minimum:0},removedM3:{type:'number',minimum:0}}),
     earthwork:{anyOf:[{type:'null'},record({areaM2:number,cutM3:number,fillM3:number,maxCutM:number,maxFillM:number})]},
     water:record({enabled:{type:'boolean'},submergedSampleFraction:{type:'number',minimum:0,maximum:1},
       course:list(point),profiles:list(wetProfile)},['profiles']),
@@ -51,5 +53,5 @@ export const blueprintSchema={
       samples:{type:'integer',minimum:3},maxError:{type:'number',minimum:0,maximum:.001}}))})),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),
     choices:list({oneOf:[record({action:{const:'keep'},id:text,center:point}),record({action:{const:'omit'},id:text})]}),
-    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines','terraces','walkways','pads'])
+    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines','terraces','walkways','pads','incision'])
 }

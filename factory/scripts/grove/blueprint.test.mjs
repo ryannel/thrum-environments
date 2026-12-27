@@ -81,6 +81,24 @@ function fresh(t){
   return root
 }
 
+test('a generated world reports channel volume separately from path and pad grading',t=>{
+  const root=mkdtempSync(join(tmpdir(),'blueprint-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  init(root,'preview','canyon')
+  const plan=gamePlan(root,'canyon')[0],spec=json(plan.file)
+  spec.strata.incision={depth:7.3,span:21}
+  save(plan.file,spec)
+  const land=landscape(plan.file,plan)
+  const {summary:s}=blueprint(land,plan.profile.player)
+  assert(validate(s),JSON.stringify(validate.errors))
+  assert.deepEqual(s.incision,land.spec.geology.incision)
+  assert.equal(s.incision.depth,7.3)
+  assert(s.incision.peak>3&&s.incision.peak<=7.3&&s.incision.removedM3>5000)
+  assert(s.earthwork.areaM2>0&&s.earthwork.cutM3<s.incision.removedM3)
+  assert(s.paths.every(p=>!p.issues.length)&&s.pads[0].maxError<=.001)
+  assert(!validate({...s,incision:{...s.incision,removedM3:-1}}))
+})
+
 test('blueprint all works before a build, preserves choices and publishes schema-valid chart pairs',async t=>{
   const root=fresh(t),out=join(root,'build/grove')
   const choices=join(root,'world/grove/river-bend.choices.json'),prior=fileHash(choices)

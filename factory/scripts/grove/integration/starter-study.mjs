@@ -96,6 +96,12 @@ for(const id of flags.includes('--all')?selectStarters('all'):Object.keys(names)
   cli('deliver',id)
   const file=join(base,'checks',id+'.json'),result=json(file)
   assert(result.ok&&result.budget.ok)
+  assert.deepEqual(result.incision,preview.incision,'A channel cut changed after surveying '+id)
+  if(result.incision){
+    const {peak,depth,changed,removedM3}=result.incision
+    assert(peak>0&&peak<=depth&&removedM3>0&&removedM3<=peak*changed)
+    study.incision=result.incision
+  }
   study.check=retain(file,id+'-check.json')
   const {site}=json(join(base,'products',id+'.json'))
   const scene=json(join(base,'products',site,'scene.json'))

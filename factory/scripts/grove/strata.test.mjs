@@ -30,6 +30,64 @@ test('weathered beds are repeatable in metres and respect water, paths, local ed
   assert.notEqual(strata(world,base,{...profile,strike:0}).geology.result,geology.result)
   assert.deepEqual(strata(world,base,{strength:0}).h,copy)
 })
+test('channels cut the fractured bed by at most the specified depth and account for every triangle',()=>{
+  for(const datum of [0,-123.456]){
+    const base=slope(),{nx,nz,rows}=base
+    for(const row of rows)row.stage+=datum
+    for(let k=0;k<base.h.length;k++)base.h[k]+=datum
+    const source=base.h.slice(),profile={above:23,cycles:0,strike:16}
+    const run=incision=>strata(world,base,{...profile,incision})
+    const old=run(),depth=6.7,a=run({depth}),b=run({depth,span:18})
+    assert.deepEqual(run({depth:0}),old)
+    assert.deepEqual(a,b)
+    assert.deepEqual(source,base.h)
+    assert.notEqual(a.geology.result,run({depth,span:31}).geology.result)
+    const {peak,changed,removedM3}=a.geology.incision
+    let largest=0,count=0,volume=0
+    const cut=k=>old.h[k]-a.h[k]
+    for(let k=0;k<a.h.length;k++){
+      const i=k%nx,j=Math.floor(k/nx),x=i-43,z=j-28,row=rows[j],d=cut(k)
+      assert(d>=0&&d<=depth)
+      if(i===0||j===0||i===nx-1||j===nz-1||source[k]<=row.stage+23||
+        Math.abs(x-row.path)<=world.trail.width/2+2||Math.hypot(x-21,z-9)<=7)assert.equal(d,0)
+      if(d){
+        assert(a.h[k]>=Math.fround(row.stage+23))
+        largest=Math.max(largest,d);count++
+      }
+      if(i<nx-1&&j<nz-1){
+        volume+=(d+cut(k+1)+cut(k+nx+1))/6
+        volume+=(d+cut(k+nx)+cut(k+nx+1))/6
+      }
+    }
+    assert(count>1200&&largest>4)
+    assert.equal(peak,largest)
+    assert.equal(changed,count)
+    assert(Math.abs(volume-removedM3)<1e-8)
+  }
+})
+
+test('channel volume is measured before talus redistributes the loose stone',()=>{
+  const base=slope(),options={incision:{depth:4.7,span:27},above:15}
+  const run=p=>strata(world,base,{...options,...p})
+  const cut=run({cycles:0}),final=run({cycles:3,talus:{passes:12,runoff:1.55}})
+  assert.deepEqual(final.geology.incision,cut.geology.incision)
+  assert.notDeepEqual(final.h,cut.h)
+  assert(Math.abs(final.h.reduce((s,n,i)=>s+n-cut.h[i],0))<.002)
+  assert.deepEqual(run({strength:0}),run({strength:0,incision:undefined}))
+  const flat={...base,h:new Float32Array(base.h.length).fill(50)}
+  assert.deepEqual(strata(world,flat,options).h,flat.h)
+})
+
+test('channel controls reject invalid and misspelled fields at their recipe path',()=>{
+  const base=slope()
+  for(const [input,suffix] of [[null,''],[false,''],[[],''],[{},'/depth'],[{depth:17},'/depth'],
+    [{depth:'4'},'/depth'],[{depth:-.1},'/depth'],[{depth:1,span:5},'/span'],[{depth:0,span:NaN},'/span'],
+    [{depth:5,span:65},'/span'],[{depth:5,spacing:27},'/spacing']]){
+    assert.throws(()=>strata(world,base,{incision:input}),
+      e=>e.diagnostic?.code==='INCISION'&&e.diagnostic.path==='strata/incision'+suffix)
+  }
+})
+
 test('relaxation redistributes loose rock without a net source or sink',()=>{
   const raw=slope(),a=strata(world,raw,{cycles:0}),b=strata(world,raw,{cycles:8})
   const sum=d=>d.h.reduce((s,n)=>s+n,0)

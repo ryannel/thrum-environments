@@ -322,6 +322,7 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     packedBytes:siteReport.packedBytes,roamMetres:scene.roam?.metres,checkedCanopy:scene.roam?.checkedCanopy,
     description:'Compressed profile and cold upload frames are estimates. The payload excludes runtime overhead and local root attachments.'}
   if(grading)result.earthwork=grading.earthwork
+  if(settings.spec.geology?.incision)result.incision=settings.spec.geology.incision
   if(scene.world.features?.length){
     const pads=measurePads(layoutFor(scene.world).footprints,scene.world.grid,
       (x,z)=>sample(s.data,scene.world,x,z),s.ground,settings.spec.ground.resolution)

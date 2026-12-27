@@ -118,6 +118,7 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     ...(pads.length?{pads}:{}),
     ...(terraces.length?{terraces}:{}),
     ...(walkways.length?{walkways}:{}),
+    ...(spec.geology?.incision?{incision:spec.geology.incision}:{}),
     earthwork:spec.grading?.earthwork??null,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
     heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),
@@ -145,6 +146,7 @@ export async function publishChart(out,land,chart){
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
     elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
     ...(summary.pads?{pads:summary.pads}:{}),
+    ...(summary.incision?{incision:summary.incision}:{}),
     ...(summary.lines?{lines:summary.lines.map(f=>({id:f.id,posts:f.posts.length,spans:f.spans.length}))}:{}),
     ...(summary.walkways?{walkways:summary.walkways}:{}),
     waterProfiles:summary.water.profiles,conflicts:summary.conflicts,sightlines:summary.sightlines.length}

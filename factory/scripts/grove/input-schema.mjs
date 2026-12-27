@@ -138,10 +138,18 @@ const terrain=object({name:text,seed:integer,
   bars:list(object({z:number,side:choice(1,-1),length:positive,width:positive},['z','side','length','width'])),
   views:list(camera,1),paths:list(path),features:list(feature)},['seed','grid','views'],true)
 
+const strata=object({
+  strength:range(0,3),above:{...number,minimum:3},strike:number,dip:range(-65,65),spacing:range(3,65),
+  cycles:{...natural,maximum:12},fracture:range(0,2),
+  incision:object({depth:{...range(0,16),description:'Maximum channel cut in metres before settling.'},
+    span:{...range(6,64),default:18,description:'Typical joint spacing in metres.'}},['depth']),
+  talus:object({passes:{...natural,maximum:96},resistance:range(0,2),runoff:range(0,2)},[],true)
+},[],true)
+
 // Host adapters have extra fields. Keep the extensible top level open
 // and describe the closed records consumed by the procedural generator.
 const world={...object({id:longId,name:text,seed:integer,terrain:text,surface:object({file:text,sha256:hash,detail:bool},['file']),
-  biome:id,canopy:maybe(id),canopyBrief:text,variants,growth:controls,understory:map(maybe(variants)),
+  biome:id,canopy:maybe(id),canopyBrief:text,variants,growth:controls,understory:map(maybe(variants)),strata,
   forest:object({density:nonnegative,maturity:range(0,1),spacing:positive},['density','spacing'],true),
   floor:object({density:map(maybe(nonnegative)),sediment:text},[],true),patch:tuple(4),walk:maybe(tuple(2)),
   marks:list(camera),ground:object({resolution:choice(2,4,8),cell:count,drift:nonnegative,outcrops:nonnegative,

@@ -206,7 +206,7 @@ export function makeRails(root){
 // Two game-side modules share the shelter's stone. The generator only
 // sees their GLBs. Lay the blocks in staggered courses with individual
 // dressed edges, a recessed core and projecting coping stones.
-export async function makeWalls(root,kit){
+export async function makeWalls(root,kit,count=10){
   await sharp(join(kit,'gneiss.normal.jpg')).resize(256,256).png().toFile(join(root,'gneiss.normal.png'))
   for(const [name,seed] of [['panel',58],['returns',106],['bond',311],['pier',9],['gatepost',58]]){
     const pier=name==='pier'||name==='gatepost'
@@ -214,7 +214,7 @@ export async function makeWalls(root,kit){
     const {box,add,paint,r,save}=workshop(root,palette,seed)
     const tones=[[.19,.175,.162],[.45,.441,.397],[.38,.418,.412],[.56,.482,.398],[.56,.574,.547],[.32,.365,.36]]
     for(let i=0;i<tones.length;i++)paint(palette[i],'gneiss',tones[i])
-    const w=pier?.44:2.2,step=.27,count=10,h=step*count
+    const w=pier?.44:2.2,step=.27,h=step*count
     box('grout',0,h/2,0,w,h,pier?.44:.26,0)
     function stone(mat,x,y,w,height,d,b){
       const g=new RoundedBoxGeometry(w,height,d,1,b)

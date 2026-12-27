@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {survey,sample,section} from './survey.mjs'
 import {pathProfiles,waterProfiles,sightline} from './path-profile.mjs'
 import {layoutFor,featureDistance} from './layout.mjs'
-import {wallBodies} from './foundation.mjs'
+import {wallBodies,measureTerraces} from './foundation.mjs'
 import {lineConflict} from './line-clearance.mjs'
 import {clamp,rounded} from './math.mjs'
 import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
@@ -89,7 +89,11 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     }
     return {id,radius,length,spans,posts:posts.map(p=>({...p,level:sample(data,world,...p.center)}))}
   })
+  const ground=(x,z)=>sample(data,world,x,z)
+  const terraces=design.embeds.filter(f=>f.benches).map(f=>({id:f.id,
+    tiers:measureTerraces(f,ground,ground(...f.center),world.grid)}))
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
+    ...(terraces.length?{terraces}:{}),
     earthwork:spec.grading?.earthwork??null,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
     heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),

@@ -184,6 +184,28 @@ test('a wall steps in whole courses and buries every corner while admitting a ga
   assert(seen.size>2)
 })
 
+test('a coping limit propagates up and down a run but stops at a gate',()=>{
+  const shape={points:[[-10,0],[12,0]],path:undefined,offset:0,gaps:[[10,12]],spacing:2,
+    wall:{...wall,height:.25,step:.15}}
+  const bed=x=>x<0?Math.max(0,1.05-.38*Math.abs(x+5)):.11
+  const raw=panels(masonry(shape),bed).filter(p=>p.kind==='panel')
+  const required=raw.map(p=>p.support.top)
+  for(const maxCourseChange of [0,1,2]){
+    const f=masonry({...shape,wall:{...shape.wall,maxCourseChange}})
+    const rows=panels(f,bed),spans=rows.filter(p=>p.kind==='panel')
+    const result=verifyLine(f,rows,bed,grid,4)
+    assert(result.minSeat>.01&&result.maxError<.00001)
+    for(const [i,p] of spans.entries()){
+      const top=Math.max(...required.map((h,j)=>Math.sign(raw[j].at[0])===Math.sign(p.at[0])?
+        h-Math.abs(i-j)*maxCourseChange*shape.wall.step:-Infinity))
+      approx(p.support.top,top)
+    }
+    assert(spans[0].support.top>=required[0])
+    assert(spans.at(-1).support.top<spans[2].support.top)
+  }
+  for(const maxCourseChange of [-1,.5,'1',null])assert.throws(()=>masonry({wall:{...wall,maxCourseChange}}))
+})
+
 test('a hump between piers sets the coping and a hollow under a panel rejects the run',()=>{
   const f=masonry({points:[[-1,0],[1,0]],path:undefined,offset:0,gaps:[]})
   const high=(x,z)=>Math.max(0,1.02-5*Math.hypot(x,z))

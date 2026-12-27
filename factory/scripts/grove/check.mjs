@@ -220,8 +220,9 @@ export function census(source,{full=true}={}){
         walls.delete(wall.id)
       }
       const level=source.ground(...f.center)
-      const support=bearing(f,source.ground,level)
-      embeds.push({id,level,collar,skirt,checks:support.checks.length,maxError:support.maxError})
+      const support=bearing(f,source.ground,level,world.grid,1/scene.ground.step)
+      embeds.push({id,level,collar,skirt,checks:support.checks.length,maxError:support.maxError,
+        ...(support.terraces?{terraces:support.terraces}:{})})
     }
     assert.equal(walls.size,0,'Unexpected walls in the delivered collision pages')
   }
@@ -272,6 +273,7 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
       const entry=metrics.embeds[i]
       assert.equal(p.id,entry.id)
       assert.equal(p.level,entry.level)
+      assert.deepEqual(p.support.terraces,entry.terraces,'Changed terrace support on '+p.id)
       assert(p.support.maxError<=.001&&p.contact.feet>0&&assets[p.asset],'Invalid support on '+p.id)
       entry.maxError=Math.max(entry.maxError,p.support.maxError)
       Object.assign(entry,p.contact)

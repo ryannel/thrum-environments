@@ -114,6 +114,77 @@ test('all four entry orientations carry a level threshold and swept walls on a s
   }
 })
 
+test('terraces keep their true levels and the doorway on rotated, fractionally aligned survey grids',()=>{
+  const grid={...land.grid,origin:[-20.38,-19.67]}
+  for(const side of ['+x','-x','+z','-z'])for(const rise of [-.74,.47]){
+    const entry={...house.entry,side:side.endsWith('x')?'-z':'+x'}
+    const w={...land,grid,features:[{...house,entry,feather:7,terraces:{side,width:2.5,count:2,rise}}]}
+    const {embeds:[f],cover,reserved}=compileLayout(w)
+    const ground=sloped(w),level=ground(...f.center)
+    const report=bearing(f,ground,level,grid,4)
+    assert(report.maxError<.00001)
+    assert.equal(report.checks.length,8)
+    assert.equal(report.terraces.length,2)
+    for(const [i,t] of report.terraces.entries()){
+      assert.equal(t.level,level+rise*(i+1))
+      const areas={'+x':[3.5,3.5],'-x':[3.5,3],'+z':[7.5,7.5],'-z':[8,6.5]}
+      assert.equal(t.areaM2,areas[side][i])
+      assert(t.samples>10)
+      const {corners:[a,,b]}=f.benches.tiers[i]
+      const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2
+      assert.equal(cover(x,z).level,1)
+      assert.equal(cover(x,z).floor,1)
+      assert.equal(reserved(x,z),undefined)
+    }
+    const apron=worldXZ(f,...f.apron.center)
+    assert.equal(cover(...apron).floor,0)
+    assert(Math.abs(ground(...apron)-level)<.00001)
+  }
+})
+
+test('only full triangles count and a displaced vertex inside a terrace fails the delivered check',()=>{
+  const terraces={side:'+x',width:2,rise:-1.25}
+  const feature={...house,center:[0,0],yaw:0,elevation:8,terraces}
+  const w={...land,features:[feature]}
+  const data=survey(w,{h:new Float32Array(41**2).fill(3)})
+  const before=data.h.slice(),fields={...data,h:gradeLayout(w,data)}
+  const ground=(x,z)=>sample(fields,w,x,z)
+  const [f]=compileLayout(w).embeds
+  assert.deepEqual(data.h,before)
+  assert.equal(ground(4,0),8)
+  assert.equal(ground(5,0),6.75)
+  assert.equal(ground(6,0),6.75)
+  assert(ground(7,0)>3&&ground(7,0)<6.75)
+  assert.equal(ground(8,0),3)
+  const t=bearing(f,ground,8,w.grid,4).terraces[0]
+  assert.equal(t.areaM2,4)
+  assert.equal(t.samples,5*17)
+  assert.equal(t.maxError,0)
+  const damaged=(x,z)=>ground(x,z)+(x===5.25&&z===.5?.012:0)
+  assert.throws(()=>bearing(f,damaged,8,w.grid,4),/terrace 1 differs/)
+  const narrow={...feature,terraces:{...terraces,width:1.5}}
+  assert.throws(()=>gradeLayout({...w,features:[narrow]},data),/no complete level triangle/)
+})
+
+test('tier grading refuses a doorway, water, other pads, path crossings and a shelf outside the survey',()=>{
+  const terraces={side:'+x',width:2,rise:-1.25}
+  const f={...house,center:[0,0],yaw:0,elevation:1,terraces}
+  const w={...land,features:[f]}
+  const knob=opt=>compileLayout({...land,features:[{...f,terraces:{...terraces,...opt}}]})
+  for(const opt of [{side:'-z'},{side:'east'},{width:1.3},{width:3},{rise:0},{rise:Infinity},
+    {rise:-25},{count:1.5},{count:0},{count:2},{tread:2}])assert.throws(()=>knob(opt))
+  assert.throws(()=>compileLayout({...land,features:[{...f,center:[15,0]}]}),/outside the survey/)
+  for(const points of [[[2,0],[8,0]],[[5,1],[6,1]],[[2,2.4],[8,2.4]]])
+    assert.throws(()=>compileLayout({...w,paths:[{id:'step',width:1,points}]}),/terraces cross step/)
+  assert.throws(()=>compileLayout({...w,trail:{enabled:true,side:1,width:2.5,offset:5}}),/terraces cross the trail/)
+  const river={...land.river,enabled:true,datum:0,width:1,depth:1}
+  const wet={...w,river}
+  const data=survey(wet,{h:new Float32Array(41**2).fill(3)})
+  assert.throws(()=>gradeLayout(wet,data),/enters water/)
+  const pad={kind:'pad',id:'next',center:[6,0],size:[2,2]}
+  assert.throws(()=>gradeLayout({...w,features:[pad,f]},data),/Overlapping pad/)
+})
+
 test('collar pockets cross tile seams once, follow the local palette and leave the entry bare',()=>{
   const scatter=(bounds,rock)=>{
     const rows=[]

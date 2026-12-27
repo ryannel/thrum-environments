@@ -75,6 +75,19 @@ The offline study on Thrum 822bd8f captured 26 unclipped views per map. Both col
 
 For physics, set `GODOT_BIN` to a Godot 4 editor and run the study in a new directory with `--godot`. It includes the walls, rails and shelter. The [headless check](../factory/scripts/grove/integration/host/footing.gd) reads back the engine meshes and transforms. It compares the joints, checks ground along both edges and the centre of each panel, and casts rays from both sides. A collision with the adjacent panel fails the check even if it would block the player. The first paired run on Godot 4.5.1 found 66 correct panel hits, 81 rail hits, 24 wall hits beside the door and 30 clear rays through doors and gates.
 
+### Measure a stepped pad
+
+Use `--plan --terraces` for the outline and approach. Use `--terraces --cold --metal` for the shelf, shelter and retaining wall, with a second build in reverse page order. Use `--terraces --godot` in a separate run for physics. The fixture steps down outside the western wall of the shelter, turns the retaining wall back into the bank at both ends and limits adjacent panels to one course of height change.
+
+| World | Shelf width | Below floor | Full triangles | Checked positions | Wall panels | Minimum seat | Minimum exposure |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| River Bend | 2.05 m | 1.35 m | 3 m² | 65 | 9 | 745 mm | 673 mm |
+| Cinder Reach | 1.50 m | 1.73 m | 3 m² | 65 | 6 | 1,136 mm | 1,034 mm |
+
+The two layouts have different yaw and alignment with the survey grid. Area counts complete level triangles before placing the masonry and ground cover. Across both games Godot 4.5.1 checked 315 base positions, 30 wall joints and 90 panel rays. All rays hit their intended panel. All 12 gate rays and 18 doorway rays passed through.
+
+The offline installation reproduced both edited worlds byte for byte with page order reversed. It reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. None of the 58 Metal views clipped. Shared meshes used 52,802,664 and 21,124,004 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

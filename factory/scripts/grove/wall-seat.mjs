@@ -5,8 +5,21 @@ import assert from 'node:assert/strict'
 import {Matrix4,Vector3} from 'three'
 import {clearance,pose} from './support.mjs'
 
-function crest({step,height,datum=0},highest){
-  return datum+step*Math.ceil((highest+height-datum)/step-1e-8)
+// Find the lowest set of crests satisfying all local minima and the
+// optional course limit. Propagate a high point in both directions in
+// integer courses. A gate breaks the connection between neighbouring spans.
+function crests({spans,wall:{step,height,datum=0,maxCourseChange:limit}},piers,beds){
+  const rows=spans.map(([a,b],i)=>{
+    const highest=Math.max(beds[i].max,piers[a].max,piers[b].max)
+    return Math.ceil((highest+height-datum)/step-1e-8)
+  })
+  if(limit!==undefined){
+    for(let i=1;i<rows.length;i++)if(spans[i-1][1]===spans[i][0])
+      rows[i]=Math.max(rows[i],rows[i-1]-limit)
+    for(let i=rows.length-2;i>=0;i--)if(spans[i][1]===spans[i+1][0])
+      rows[i]=Math.max(rows[i],rows[i+1]-limit)
+  }
+  return rows.map(n=>datum+step*n)
 }
 function pier(post,half,width){
   const [x,z]=post.center,angle=post.yaw*Math.PI/180
@@ -31,15 +44,18 @@ export function seatWall(f,poles,face,ground,grid,resolution){
     const footprint=pier(p,half,width)
     return {footprint,bed:scan(footprint),top:-Infinity}
   })
-  const panels=spans.map(([a,b],i)=>{
+  const faces=spans.map(([a,b],i)=>{
     const id=f.id+'--panel-'+i
     const {key,model,shape:profile}=face(i)
     const [length,h,d]=profile.size,k=wall.scale??1,side=d*k/2
     assert(length>0&&h>0&&side>0&&[a,b].every(j=>side<=Math.min(poles[j].half,poles[j].width)+.0001),
       id+' needs a wall panel along X with depth within the width of each pier')
     const footprint=panel(posts[a],posts[b],side)
-    const bed=scan(footprint)
-    const top=crest(wall,Math.max(bed.max,piers[a].bed.max,piers[b].bed.max))
+    return {id,key,model,profile,footprint,bed:scan(footprint)}
+  })
+  const tops=crests(f,piers.map(p=>p.bed),faces.map(p=>p.bed))
+  const panels=faces.map(({id,key,model,profile,footprint,bed},i)=>{
+    const [a,b]=spans[i],top=tops[i],[length,h]=profile.size,k=wall.scale??1
     for(const j of [a,b])piers[j].top=Math.max(piers[j].top,top)
     const state=support(id,bed,footprint,h*k,top)
     const {x,z,u,v}=footprint,[cx,cy,cz]=profile.centre
@@ -92,12 +108,15 @@ export function verifyWall(f,placed,ground,grid,resolution){
     return clearance(grid,resolution,ground,pier(post,half,width))
   })
   const levels=f.posts.map(()=>-Infinity)
-  for(const [i,[a,b]] of f.spans.entries()){
+  const faces=f.spans.map(([a,b],i)=>{
     const p=read(f.id+'--panel-'+i,'panel')
     assert.equal(p.body,f.bodies[i].id)
     const foot=panel(f.posts[a],f.posts[b],p.support.footprint.width)
-    const bed=clearance(grid,resolution,ground,foot)
-    const top=crest(f.wall,Math.max(bed.max,beds[a].max,beds[b].max))
+    return {p,bed:clearance(grid,resolution,ground,foot)}
+  })
+  const tops=crests(f,beds,faces.map(q=>q.bed))
+  for(const [i,{p,bed}] of faces.entries()){
+    const [a,b]=f.spans[i],top=tops[i]
     const matrix=new Matrix4().fromArray(p.cooked.flat())
     let delta=0
     for(const [j,end] of [a,b].entries()){

@@ -122,12 +122,28 @@ test('blueprints protect choices at rails, clear gates and remove attached lines
   assert.equal(revised.heights,first.heights)
   assert.deepEqual(revised.conflicts,[])
   delete fence.rail
-  fence.wall={asset:['../props/panel.glb','../props/narrow.glb'],height:.3,step:.24}
+  fence.wall={asset:['../props/panel.glb','../props/narrow.glb'],height:.3,step:.24,maxCourseChange:1}
   const wall=chart()
   assert.deepEqual(wall.lines,revised.lines)
   assert.equal(wall.features[0].wall.step,.24)
   assert.deepEqual(chart(true).lines.map(q=>q.id),['signs'])
   assert.equal(json(file).features.length,2)
+})
+
+test('the blueprint draws a stepped foundation and reports its measured area before a GLB exists',async t=>{
+  const root=fresh(t),plan=gamePlan(root,'cinder')[0],file=join(dirname(plan.file),'cinder-terrain.json')
+  const w=json(file)
+  w.features=[{id:'refuge',kind:'embed',asset:'../props/shelter.glb',center:[27.28,-27.5],size:[5.4,4],
+    yaw:-5,feather:4,entry:{side:'-z',width:1.6,depth:2.85},terraces:{side:'-x',width:1.5,rise:-1.27}}]
+  save(file,w)
+  const report=await publishBlueprint(join(root,'build'),landscape(plan.file,plan),plan.profile.player,[15,-35,35,-15])
+  const s=json(report.summary)
+  assert(validate(s),JSON.stringify(validate.errors))
+  assert.equal(s.terraces[0].tiers[0].areaM2,3)
+  assert.equal(s.terraces[0].id,'refuge')
+  assert.equal((await sharp(report.map).metadata()).format,'png')
+  s.features[0].terraces.rise=0
+  assert(!validate(s))
 })
 
 test('a bank edit reports a submerged held tree and measured channel depths before planting',t=>{

@@ -76,7 +76,7 @@ export function seatEmbeds(plan,world,ground,resolution=1){
   const placements=plan.manifest.instances.map((row,i)=>{
     const f=sites[i],model=plan.models.get(row.asset)
     const [x,z]=f.center,level=ground(x,z)
-    const support=bearing(f,ground,level)
+    const support=bearing(f,ground,level,world.grid,resolution)
     // Test the actual bearing vertices too. A hollow in the interior
     // could leave a central post suspended with all corners still level.
     const [px,py,pz]=model.pivot,angle=(f.yaw??0)*Math.PI/180
@@ -138,5 +138,5 @@ export async function previewEmbeds(out,root,file,{spec,world,source},player){
   })
   return {id:spec.id,manifest:join(dir,'embeds.json'),assets:Object.keys(manifest.assets).length,
     placements:manifest.placements.map(({id,at,support,contact,line,kind})=>({id,at,line,kind,
-      maxError:support.maxError,burial:support.burial,gap:support.gap,...contact}))}
+      maxError:support.maxError,terraces:support.terraces,burial:support.burial,gap:support.gap,...contact}))}
 }

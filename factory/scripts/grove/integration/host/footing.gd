@@ -136,7 +136,9 @@ func _panels():
                 if habitat.height_at(q.x,q.z)-q.y<.009: failures.append(["base",span,u,v])
                 seats+=1
         var n=t.basis.z.normalized()
-        for u in [.31,.5,.69]:
+        # Leave room for the study's 405 mm radius pier on short returns.
+        var inset=clampf(.43/(t.basis.x.length()*area.size.x),.31,.48)
+        for u in [inset,.5,1.-inset]:
             var src=t*Vector3(lerpf(area.position.x,area.end.x,u),area.end.y-.15,area.get_center().z)
             for signum in [-1,1]:
                 var hit=_cast(src+n*.58*signum,src)

@@ -12,8 +12,8 @@ import {landscape} from '../build.mjs'
 import {sample,survey} from '../survey.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--godot'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--godot]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--godot'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--godot]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -38,7 +38,8 @@ function cli(...args){
 
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
-const walls=godot||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines
+const terraces=flags.includes('--terraces')
+const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines
 if(embed&&!planning){
   const {catalog}=await import('../catalog.mjs')
   const {makeShelter,makeRails,makeWalls}=await import('./refuge.mjs')
@@ -53,7 +54,7 @@ if(embed&&!planning){
     for(const name of ['post.glb','rail.glb','marker.glb'])retain(join(props,name),name)
   }
   if(walls){
-    await makeWalls(props,kit.dir)
+    await makeWalls(props,kit.dir,terraces?13:10)
     for(const name of ['pier.glb','gatepost.glb','panel.glb','bond.glb','returns.glb'])retain(join(props,name),name)
   }
 }
@@ -116,6 +117,7 @@ for(const id of ['river-bend','cinder']){
   if(embed)world.features[0]={id:'refuge',kind:'embed',asset:'../props/shelter.glb',
     center:c?[27.28,-27.5]:[39.48,-20.4],size:[5.4,4],yaw:c?-5:8,feather:4,
     entry:{side:'-z',width:1.6,depth:2.85}}
+  if(terraces)world.features[0].terraces={side:'-x',width:c?1.5:2.05,rise:c?-1.73:-1.35}
   if(lines){
     const outer=c?[[17.8,-25],[18.45,-27.1],[19.4,-36],[21.4,-44.5]]:[[31.28,-26.4],[33.5,-35.4],[37.6,-41.6]]
     const fence={kind:'line',asset:'../props/post.glb',rail:{asset:'../props/rail.glb',heights:[.53,1.005]},spacing:2.35,radius:.16}
@@ -126,10 +128,14 @@ for(const id of ['river-bend','cinder']){
   if(walls){
     const {foundation,worldXZ}=await import('../foundation.mjs')
     const f=foundation(world.features[0],()=>true)
-    const stations=c?[[1.27,-3.93],[2.12,-2.08],[2.56,2.4],[2.12,4.96]]:[[1.63,-5.7],[2.95,-2.65],[3.03,1.58],[2.26,4.91]]
+    const bank=c?[[1.27,-3.93],[2.12,-2.08],[2.56,2.4],[2.12,4.96]]:[[1.63,-5.7],[2.95,-2.65],[3.03,1.58],[2.26,4.91]]
+    const returns=c?[[1.46,-4.65],[1.98,-3.1],[2.57,-1.47],[3.05,1],[3.29,3.01],[2.62,4.96]]:
+      [[1.32,-5.7],[3.19,-3.3],[3.33,-1.7],[3.4,.9],[3.22,2],[3.33,3.57],[1.45,5.25]]
+    const stations=terraces?returns:bank
     world.features.push({kind:'line',id:'buttress',points:stations.map(([d,m])=>worldXZ(f,-2.7-d,m)),
       asset:['../props/pier.glb','../props/gatepost.glb'],radius:.405,spacing:2.5,
-      wall:{asset:['../props/panel.glb','../props/returns.glb','../props/bond.glb'],height:.31,step:.27,cap:.08}})
+      wall:{asset:['../props/panel.glb','../props/returns.glb','../props/bond.glb'],height:.31,step:.27,cap:.08,
+        ...(terraces?{height:c?.81:.58,maxCourseChange:1}:{})}})
   }
   if(flags.includes('--cold')){
     pond.center[1]-=1.5
@@ -196,6 +202,9 @@ for(const id of ['river-bend','cinder']){
             target('Mortar',...bank(4.27,-1.7),.86,...bank(2.5,0),9),
             target('Transition',...bank(5.75,-6.84),1.61,...bank(2.73,-2),7),
             target('Coping',...bank(.36,1.12),1.21,...bank(2.4,0),-29))
+          if(terraces)s.projection.views.push(target('Pier on a turn',...bank(5.21,3.83),1.34,...bank(2.7,-.82),8),
+            target('Embankment',...bank(6.2,.27),1.82,...bank(2.78,1.01),12),
+            target('Courses',...bank(4.72,1.47),.84,...bank(3.01,1.36),17))
         }
         const i=road.spans.findIndex(([a],i)=>i!==a)
         gate=road.posts[i].center.map((q,j)=>(q+road.posts[i+1].center[j])/2)
@@ -233,6 +242,12 @@ for(const id of ['river-bend','cinder']){
     assert(f.id==='refuge'&&f.feet>0&&f.opening&&f.maxError<=.001)
     assert(f.collar.tuft>0&&f.collar.rock>0)
     assert(f.skirt.blocks>0&&f.skirt.fragments>0)
+    if(terraces){
+      const [tier]=f.terraces,[plan]=chart.terraces[0].tiers
+      assert.equal(tier.areaM2,plan.areaM2)
+      assert(tier.areaM2>=3&&Math.abs(tier.level-plan.level)<=.001)
+      assert(tier.samples>plan.samples&&tier.maxError<=.001)
+    }
     study.embed=f
     retain(join(built.site,'embeds.json'),id+'-embeds.json')
   }

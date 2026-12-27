@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import {clamp,mix,ramp} from './math.mjs'
 import {sample} from '../world/terrain.mjs'
 import {liftLedges,cutWater} from './landforms.mjs'
-import {foundation,foundationDistance,bearingMargin} from './foundation.mjs'
+import {foundation,foundationDistance,bearingMargin,terraceAt,measureTerraces} from './foundation.mjs'
 import {dresser} from './dresser.mjs'
-import {obstacleIndex} from './line-clearance.mjs'
+import {obstacleIndex,touches,trailConflict} from './line-clearance.mjs'
 
 const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
 export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
@@ -92,7 +92,7 @@ export function compileLayout(world){
     }
     assert(positive(feather)&&feather<=64,'Invalid feather on '+f.id)
     if(kind==='embed'){
-      check(f,['asset','center','size','elevation','scale','feather','yaw','entry','talus'])
+      check(f,['asset','center','size','elevation','scale','feather','yaw','entry','talus','terraces'])
       assert(f.talus===undefined||Number.isFinite(f.talus)&&f.talus>=0&&f.talus<=2,
         f.id+' needs a talus density between 0 and 2')
       return foundation(f,inside)
@@ -201,6 +201,7 @@ export function compileLayout(world){
         canopy=Math.min(canopy,weight)
         floor=Math.min(floor,ramp(0,.68,d))
         level=Math.max(level,1-ramp(bearingMargin,bearingMargin+f.feather,d))
+        if(f.benches&&d<bearingMargin+f.feather)level=Math.max(level,terraceAt(f,x,z)?.weight??0)
         continue
       }
       if(f.kind==='meadow')meadow=Math.max(meadow,1-weight)
@@ -247,6 +248,19 @@ export function compileLayout(world){
   const water=sites.filter(f=>f.kind==='pond'||f.kind==='stream')
   const grades=routes.length>0||water.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
   const embeds=sites.filter(f=>f.kind==='embed')
+  // A terrace must not step across a tread. Compare complete edges,
+  // including corners that fall between adjacent survey rows.
+  for(const f of embeds)if(f.benches){
+    for(const p of routes)assert(!p.points.some(([x,z])=>terraceAt(f,x,z)?.core),
+      f.id+' terraces cross '+p.id)
+    for(const {corners} of f.benches.tiers)for(const [i,[x,z]] of corners.entries()){
+      const [endX,endZ]=corners[(i+1)%4]
+      const edge={x,z,endX,endZ,radius:0}
+      assert(!trailConflict(world,edge),f.id+' terraces cross the trail')
+      for(const {p,s} of all)assert(!touches(edge,
+        {x:s.x,z:s.z,endX:s.x+s.dx,endZ:s.z+s.dz,radius:p.width/2}),f.id+' terraces cross '+p.id)
+    }
+  }
   return {routes,sites,water,embeds,footprints,lines,lineHit,grades,nearest,windows,cover,reserved,blocker}
 }
 
@@ -297,17 +311,23 @@ export function gradeLayout(world,data){
     visit(x-r,z-r,x+r,z+r,(k,a,b,row)=>{
       const d=featureDistance(f,a,b)-(f.kind==='embed'?bearingMargin:0)
       if(d>=f.feather)return
+      const tier=f.benches&&d>0?terraceAt(f,a,b):null
+      const core=d<=0||tier?.core
+      let level=mix(f.y,graded[k],ramp(0,f.feather,d))
+      if(tier)level=mix(level,f.y+tier.offset,tier.weight)
       if(world.river.enabled!==false){
         const wet=graded[k]<=row.stage
-        assert(d>0||!wet&&f.y>row.stage,f.id+' pad enters water at '+a+','+b)
+        assert(!core||!wet&&level>row.stage,f.id+' pad enters water at '+a+','+b)
         if(wet)return
+        assert(!tier||level>row.stage,f.id+' terrace enters water at '+a+','+b)
       }
-      if(d<=0){
+      if(core){
         assert(!occupied.has(k),'Overlapping pad interiors at '+f.id+' and '+occupied.get(k))
         occupied.set(k,f.id)
       }
-      if(!occupied.has(k)||d<=0)graded[k]=mix(f.y,graded[k],ramp(0,f.feather,d))
+      if(!occupied.has(k)||core)graded[k]=level
     })
+    if(f.benches)measureTerraces(f,(u,v)=>sample(base,world,u,v),f.y,world.grid)
   }
   if(!routes.length)return graded
   const blend=new Map()

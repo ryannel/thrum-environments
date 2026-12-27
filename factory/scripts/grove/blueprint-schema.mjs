@@ -16,12 +16,14 @@ const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','mead
   path:text,spacing:positive,start:number,end:positive,offset:number,gaps:list(point),
   rail:record({asset:modules,heights:list(positive),scale:positive},['scale']),
   wall:record({asset:modules,height:positive,step:{type:'number',minimum:.01},datum:number,
-    cap:{type:'number',minimum:0},scale:positive},['datum','cap','scale']),
+    cap:{type:'number',minimum:0},scale:positive,maxCourseChange:{type:'integer',minimum:0}},['datum','cap','scale','maxCourseChange']),
   width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:modules,talus:{type:'number',minimum:0,maximum:2},
   count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive,depth:positive,
+  terraces:record({side:{enum:['+x','-x','+z','-z']},width:{type:'number',minimum:1.5},
+    rise:{type:'number',not:{exclusiveMinimum:-.01,exclusiveMaximum:.01}},count:{type:'integer',minimum:1}},['count']),
   entry:record({side:{enum:['+x','-x','+z','-z']},width:positive,depth:positive,offset:number},['offset'])},
   ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth','entry','talus',
-    'path','spacing','start','end','offset','gaps','rail','wall'])
+    'path','spacing','start','end','offset','gaps','rail','wall','terraces'])
 const line=record({id:text,radius:positive,length:positive,spans:list({...list({type:'integer',minimum:0}),minItems:2,maxItems:2}),
   posts:list(record({id:text,center:point,station:number,yaw:number,level:number}))})
 const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},
@@ -36,7 +38,9 @@ export const blueprintSchema={
       course:list(point),profiles:list(wetProfile)},['profiles']),
     player:record({radius:positive,maxGrade:positive,wadingDepth:{type:'number',minimum:0}}),
     paths:list(path),features:list(feature),lines:list(line),
+    terraces:list(record({id:text,tiers:list(record({level:number,areaM2:positive,
+      samples:{type:'integer',minimum:3},maxError:{type:'number',minimum:0,maximum:.001}}))})),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),
     choices:list({oneOf:[record({action:{const:'keep'},id:text,center:point}),record({action:{const:'omit'},id:text})]}),
-    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines'])
+    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines','terraces'])
 }

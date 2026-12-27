@@ -48,8 +48,10 @@ export function crossingSpan(bodies){
 // The original through-trail is a sampled curve, separate from the
 // game's named paths. Match the same one-metre row knots as its profile.
 export function lineConflict(world,design,p){
-  const hit=design.blocker(p)
-  if(hit||world.trail?.enabled===false||!world.trail)return hit
+  return design.blocker(p)??trailConflict(world,p)
+}
+export function trailConflict(world,p){
+  if(world.trail?.enabled===false||!world.trail)return
   const {z,endZ=z}=p
   const {origin:[,az],length}=world.grid
   const radius=world.trail.width/2,pad=radius+p.radius

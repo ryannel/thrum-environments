@@ -54,10 +54,12 @@ export function dresser(f,routes,inside){
   }
   if(wall!==undefined){
     assert(!rail&&wall&&modules(wall.asset)&&Object.keys(wall).every(k=>
-      ['asset','height','step','datum','cap','scale'].includes(k)),id+' needs either a rail or a wall panel GLB')
+      ['asset','height','step','datum','cap','scale','maxCourseChange'].includes(k)),id+' needs either a rail or a wall panel GLB')
     const {height,step,datum=0,cap=.08,scale=1}=wall
     assert([height,step,datum,cap,scale].every(finite)&&height>0&&step>=.01&&cap>=0&&scale>0,
       id+' needs positive wall height, step of at least 0.01 m, finite datum, non-negative cap and positive scale')
+    assert(wall.maxCourseChange===undefined||Number.isSafeInteger(wall.maxCourseChange)&&wall.maxCourseChange>=0,
+      id+' maxCourseChange must be a non-negative whole number of courses')
   }
   const member=wall?'panel':rail?'rail':null
   const {length,segments}=course(id,points,offset)

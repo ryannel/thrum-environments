@@ -17,6 +17,8 @@ Use a `line` feature for a run of signs, fence posts or rails. Place openings in
 
 On steep banks, use `line.wall` for level masonry between piers. Set the step to one course. Inspect the lowest exposed face, the deepest seat and soil contact below the wall. Repeat with `--walls` in the layout study.
 
+To step a pad, put `terraces` on a side away from the door. Check how much flat ground survives on each tier in `blueprint` and compare it with `embeds[].terraces` after delivery. Keep the tread and the apron clear.
+
 For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
 
 Judge generator improvements in more than one biome. Show what changed in play, including the awkward places and close-up joints. Name the renderer, measure the cost and say what still needs judgment.

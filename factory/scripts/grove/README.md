@@ -276,6 +276,23 @@ node tools/grove.mjs deliver river-bend
 - The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.
 - To review the source mesh in place, run `node tools/grove.mjs preview river-bend` and open the local address it prints. Right-click a visible surface to record a field note with the placement ID and material. Confirm the lighting, movement and silhouette again in the receiving engine.
 
+### Step the ground beside a building
+
+On a bank, add a `terraces` object to the [embed feature](#seat-a-game-glb). This example cuts two shelves into the slope on the building's local −X side. The first is 0.6 m below the floor and the second is 1.2 m below it.
+
+```json
+{
+  "feather": 7,
+  "terraces": { "side": "-x", "width": 2.5, "rise": -0.6, "count": 2 }
+}
+```
+
+Choose `+x`, `-x`, `+z` or `-z` in the same frame as the entry. Leave the entrance side free. Width is the outward run of one shelf, at least 1.5 m. Use a positive rise uphill or a negative one downhill, at least 1 cm per step and at most 24 m of total relief. The default count is one. Leave at least a metre of feather after the last shelf to return to the surrounding terrain.
+
+The floor and doorway keep their level bearing margin. Steps begin outside it, span the length of the wall and taper at both ends. The ground between levels follows the survey triangles. Use a separate [retaining wall](#fit-a-stepped-masonry-wall) for a vertical face. Low plants and loose stone can still settle on the shelves.
+
+Compare `terraces[].tiers` in the blueprint with `embeds[].terraces` in the delivered check. Each `areaM2` counts only complete flat survey triangles before dressing. Rotation and grid alignment affect that area. The check rejects an empty step, contact error over 1 mm, an occupied tread or submerged shelf. Inspect the result from below and across the slope. These shelves have no automatic stairs or railings.
+
 ### Dress a path with posts and rails
 
 Add these entries to `features` beside the [spur road](#block-out-paths-and-features). The rail follows the right shoulder and leaves an opening down to the river. The two markers stand on the opposite side. Supply the game's own [static GLBs](#seat-a-game-glb). For an example with generated test meshes, run the [layout study](../../../docs/verification.md#repeat-the-layout-study) with `--lines`.
@@ -324,6 +341,7 @@ This River Bend feature follows the downhill side of the shelter. Use `--walls` 
 Give each line either `rail` or `wall` for connected runs. A wall stays level between piers. Model the panel along X with a flat bottom and horizontal coping. Keep its full depth including overhang within both pier bases. The fitter stretches only X. The other dimensions use `wall.scale`, default 1. Each pier should enclose the end of the panel at every turn.
 
 - `wall.height` is the minimum visible height in metres above the highest ground under a panel and its two piers. The top rounds up to the next whole `step` from the optional absolute `datum` (default 0). Use the rise of one masonry course, at least 0.01 m. `cap` is the pier projection above the higher neighbouring panel (default 0.08 m).
+- Set `wall.maxCourseChange` to 1 to limit a change in coping height to one course per joint. A value of 0 keeps the top level across each uninterrupted run. A gate lets the next run start at a different height. Omit the limit to let each panel follow the ground independently. Raising the coping may require taller modules.
 - The full height of each module must span the exposed face plus at least 1 cm of buried stone on the lowest side. An insufficient section fails with the required height. Inspect `lines[].minSeat`, `minExposure`, `maxBurial` and `maxError`. These values cover the site triangles under the whole section. Check the road view and the return around each corner. The wall follows the existing bank. It does not change elevations.
 - Ground cover keeps clear of the whole wall. The game’s stone, litter and plant palette supplies small pockets along it. `wallCover` in the check report counts delivered pieces by kind. Zero local density suppresses a family. Rooted growth needs soil. Inspect the result after rotating the line or changing terrain resolution.
 

@@ -121,6 +121,10 @@ export async function drawBlueprint(chart,file){
       if(feat.kind==='embed'){
         const site=layoutFor(chart.world).embeds.find(f=>f.id===feat.id)
         const [body,apron]=site.rectangles
+        for(const {corners,offset} of site.benches?.tiers??[]){
+          const tone=offset>0?orange:teal
+          svg+=`<path d="${project(corners)}Z" fill="${tone}" stroke="${tone}" ${style}/>`
+        }
         svg+=`<path d="${project(body)}Z" fill="${paper}" fill-opacity=".9"/>`
         if(apron)svg+=`<path d="${project(apron)}Z" fill="${orange}" stroke="${ink}" ${style}/>`
         for(const wall of wallBodies(site))

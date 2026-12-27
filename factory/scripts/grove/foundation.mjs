@@ -1,6 +1,7 @@
 // A game owns the wall line and the approach to a door. Keep both in the
 // same local XZ frame from the first survey through player collision.
 import assert from 'node:assert/strict'
+import {ramp} from './math.mjs'
 
 const finite=Number.isFinite
 const sides={'+x':[1,0],'-x':[-1,0],'+z':[0,1],'-z':[0,-1]}
@@ -49,7 +50,83 @@ export function foundation(f,inside){
     .map(points=>points.map(([u,v])=>worldXZ(site,u,v)))
   assert(site.rectangles.flat().every(inside),id+' foundation or entry is outside the survey')
   site.reach=Math.max(...site.rectangles.flat().map(([x,z])=>Math.hypot(x-f.center[0],z-f.center[1])))+bearingMargin
+  if(f.terraces!==undefined)site.benches=benches(site,inside)
   return site
+}
+
+// Begin outside the bearing margin so even a rotated wall keeps all
+// three vertices of every triangle under its feet at the floor level.
+function benches(f,inside){
+  const {terraces:t,id,size:[w,d]}=f
+  assert(t&&Object.hasOwn(sides,t.side)&&Object.keys(t).every(k=>['side','width','rise','count'].includes(k)),
+    id+' terraces take side (+x, -x, +z or -z), width, rise and optional count')
+  assert(t.side!==f.entry?.side,id+' terraces cannot cross the entrance')
+  const {width,rise,count=1}=t
+  assert(Number.isInteger(count)&&count>=1&&finite(width)&&width>=1.5&&width*count+1<=f.feather,
+    id+' needs whole terraces at least 1.5 m wide, with 1 m or more of feather left beyond the last')
+  assert(finite(rise)&&Math.abs(rise)>=.01&&Math.abs(rise)*count<=24,
+    id+' needs a signed terrace rise of at least 0.01 m and at most 24 m of total relief')
+  const [dx,dz]=sides[t.side],base=(dx?w:d)/2+bearingMargin,half=(dx?d:w)/2
+  const edge=(t,q)=>worldXZ(f,dx?dx*(base+t):q,dz?dz*(base+t):q)
+  const tiers=Array.from({length:count},(_,i)=>{
+    const lo=i*width,hi=(i+1)*width
+    const corners=[edge(lo,-half),edge(hi,-half),edge(hi,half),edge(lo,half)]
+    assert(corners.every(inside),id+' terrace '+(i+1)+' is outside the survey')
+    return {corners,offset:(i+1)*rise}
+  })
+  return {dx,dz,base,half,width,end:count*width,tiers}
+}
+
+export function terraceAt(f,x,z){
+  const [u,v]=localXZ(f,x,z)
+  const {dx,dz,base,half,width,end,tiers}=f.benches
+  const t=u*dx+v*dz-base,cross=Math.abs(dx?v:u)
+  if(t<=1e-8||t>=f.feather)return
+  const lateral=1-ramp(half,half+Math.min(1.7,f.feather-end),cross)
+  if(!lateral)return
+  const index=Math.min(tiers.length-1,Math.floor((t-1e-8)/width))
+  const core=t<=end+1e-8&&cross<=half+1e-8
+  return {index,offset:tiers[index].offset,core,weight:core?1:lateral*(1-ramp(end,f.feather,t))}
+}
+
+// Count only complete 00–11 survey triangles on each tier. Sampling
+// their refined vertices catches material displacement inside a flat
+// triangle even if the metre grid is untouched.
+export function measureTerraces(f,ground,level,grid,resolution=1){
+  const {origin:[ax,az]}=grid
+  const at=(i,j)=>terraceAt(f,ax+i,az+j)
+  return f.benches.tiers.map(({offset,corners},index)=>{
+    const xs=corners.map(([x])=>x-ax),zs=corners.map(([,z])=>z-az)
+    const y=level+offset,seen=new Set()
+    let areaM2=0,maxError=0
+    const belongs=(i,j)=>{
+      const t=at(i,j)
+      return t?.core===true&&t.index===index
+    }
+    const inspect=(i,j)=>{
+      const key=j*resolution*(grid.width*resolution+1)+i*resolution
+      if(seen.has(key))return
+      seen.add(key)
+      maxError=Math.max(maxError,Math.abs(ground(ax+i,az+j)-y))
+    }
+    for(let j=Math.floor(Math.min(...zs));j<=Math.ceil(Math.max(...zs));j++)
+      for(let i=Math.floor(Math.min(...xs));i<=Math.ceil(Math.max(...xs));i++){
+        if(!belongs(i,j))continue
+        inspect(i,j)
+        if(!belongs(i+1,j+1))continue
+        const east=belongs(i+1,j),south=belongs(i,j+1)
+        if(!east&&!south)continue
+        areaM2+=.5*(Number(east)+Number(south))
+        for(let v=0;v<=resolution;v++)for(let u=0;u<=resolution;u++){
+          if(u%resolution===0&&v%resolution===0)continue
+          if(east&&u>=v||south&&u<=v)inspect(i+u/resolution,j+v/resolution)
+        }
+      }
+    const name=f.id+' terrace '+(index+1)
+    assert(areaM2>0,name+' has no complete level triangle. Widen it or move it relative to the survey grid.')
+    assert(maxError<=.001,name+' differs from the requested level by '+maxError+' m')
+    return {level:y,areaM2,samples:seen.size,maxError}
+  })
 }
 
 // Walls are the same swept cylinders as fallen timber. Split the entry
@@ -79,10 +156,12 @@ export function wallBodies(f){
 
 // A structure sits on the level survey. Independently sample the actual
 // triangles delivered to the game under each corner, jamb and threshold.
-export function bearing(f,ground,level){
+export function bearing(f,ground,level,grid,resolution){
   const points=f.rectangles.flat()
   const checks=points.map(([x,z])=>({x,z,delta:ground(x,z)-level}))
   const maxError=Math.max(...checks.map(p=>Math.abs(p.delta)))
   assert(maxError<=.001,f.id+' foundation differs from the delivered ground by '+maxError+' m')
-  return {checks,maxError}
+  if(!f.benches)return {checks,maxError}
+  const terraces=measureTerraces(f,ground,level,grid,resolution)
+  return {checks,terraces,maxError:Math.max(maxError,...terraces.map(t=>t.maxError))}
 }

@@ -24,7 +24,32 @@
   "work_packages": {
     "WP1": {
       "definitions": "584134fe98a9d5a52b6a84e73a87bbc01a162c03dca11d641014d4a67d2ed6a4",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "935bc73f06a64d76b122096ee763fb8a86284a8b",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass"
+          },
+          "summary": "WP1 passes: [verify-pnw-integration.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/verify-pnw-integration.mjs) builds, checks, delivers, and renders an isolated scratch Thrum project on native Mac Metal with all 21 Pacific Northwest botanical species and `projection.inSitu` enabled in River Bend alongside unmodified Cinder Reach, leaving `examples/`, `../thrum-engine`, MIT provenance, and `npm test` speed untouched. Independent cold Thrum Metal verification on commit `935bc73f06a6` confirms strict budget compliance (`63.01 / 64.00 MiB` shared kit mesh, `67.43 / 96.00 MiB` total mesh with `4.43 MiB` `inSitu`, and `63.86 / 64.00 MiB` study `ASTC4x4` payload on River Bend; `8.94 MiB` mesh and `56.87 / 64.00 MiB` `ASTC4x4` on Cinder Reach), positive world and resident study counts for all 21 botanical species, and passing **species gate** runs across all 7 tessellation-tuned **species modules**. Side-by-side visual inspection of all 7 freshly captured golden-hour River Bend stills and all 5 default-daylight Cinder Reach stills (plus 1:1 full-resolution crops) against [bank-metal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/images/bank-metal.png), [host-after-metal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/images/host-after-metal.png), [cinder-metal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/images/cinder-metal.png), and the **gold references** passes every checklist line with zero Must Fix findings and two verified Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 7777606,
+            "output": 72998,
+            "turns": 1
+          },
+          "at": "2026-12-27T04:21:39Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The design review of PNW-INTEGRATION at .orchestrate/evidence/PNW-INTEGRATION/design-review.md asked for changes, with i",
@@ -55,6 +80,13 @@
           "output": 158830,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "935bc73f06a64d76b122096ee763fb8a86284a8b",
+        "review": ".orchestrate/evidence/PNW-INTEGRATION/WP1-review.md",
+        "checked": "a3061caea2399d14390560ef183598a4c2bc185e",
+        "at": "2026-12-27T04:21:39Z"
       }
     }
   },

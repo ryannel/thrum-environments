@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Prove full 21-species River Bend and Cinder Reach on Thrum Metal",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "HUCKLEBERRY:WP1",
         "DOGWOOD:WP1",
@@ -30,8 +30,8 @@
           "target": "thrum-metal",
           "builder_result": "pass",
           "evidence": "Commit 0ec7cfd (thrum-engine 19c34a5, modified:false): agent_loop.py check passed (WP1.1 exit 0; npm test 478/478). River Bend 21-species + inSitu: sharedMesh 63.01/64 MiB, inSitu 4.43 MiB, totalMesh 67.43/96 MiB, ASTC4x4 63.86/64 MiB, all 21 species >0 placed & resident, 7/7 golden-hour 1280x720 stills (0 clipped, flow:true). Cinder Reach unmodified: sharedMesh 8.94 MiB, ASTC4x4 56.87/64 MiB, 5/5 default-daylight 1280x720 stills (0 clipped). Saved in .orchestrate/evidence/PNW-INTEGRATION/report.json and .orchestrate/evidence/PNW-INTEGRATION/WP1/verification.md.",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -40,8 +40,8 @@
           "target": "thrum-metal",
           "builder_result": "pass",
           "evidence": "Commit 0ec7cfd: visually inspected all 7 River Bend golden-hour Metal stills (.orchestrate/evidence/PNW-INTEGRATION/river-bend/00000.png..00006.png) and all 5 Cinder Reach Metal stills (.orchestrate/evidence/PNW-INTEGRATION/cinder/00000.png..00004.png) beside docs/images/bank-metal.png, docs/images/host-after-metal.png, docs/images/cinder-metal.png, and docs/references/; all 4 checklist criteria pass with grounded 3D organs, cohesive foliage/bark/lighting, clean riparian shorelines, and zero Cinder Reach regressions. Notes in .orchestrate/evidence/PNW-INTEGRATION/WP1/verification.md.",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -50,8 +50,8 @@
           "target": "thrum-metal",
           "builder_result": "pass",
           "evidence": "Commit 0ec7cfd: audited factory/scripts/grove/verify-pnw-integration.mjs, verify-pnw-integration.test.mjs, exhibit.mjs, and git diff; scratch init() preserves unmodified examples/grove.json caps and river-bend.choices.json, leaves examples/, ../thrum-engine, assets.lock.json, inputs.json, and package.json untouched, and npm test completes offline in ~25 s (478/478). Notes in .orchestrate/evidence/PNW-INTEGRATION/WP1/verification.md.",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

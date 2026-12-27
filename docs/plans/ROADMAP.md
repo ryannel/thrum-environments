@@ -1,0 +1,70 @@
+# Roadmap — Delivering the Vision for Thrum Environments
+
+Prioritized milestones following the active Pacific Northwest AAA botanical library milestone ([ARCHITECTURE.md](ARCHITECTURE.md) / [STATUS.md](STATUS.md)). Each phase updates the corresponding skills, [docs/extending.md](../extending.md), and [AGENTS.md](../../AGENTS.md) pointers alongside the code so agents discover new capabilities immediately.
+
+---
+
+## Active Milestone (In Flight): PNW AAA Botanical Library & Dynamic Species Pipeline
+- **Scope**: Complete the dynamic zero-hardcode per-species pipeline (`SPECIES-PIPELINE`), finish upgrading all 8 remaining PNW species to gold-reference macro parity, prove 21-species River Bend + Cinder Reach on Thrum Metal (`<= 64 MiB` ASTC4x4, `<= 96 MiB` mesh), and publish verified ready-to-use kits into `../thrum-assets`.
+- **Gate**: `verify-species.mjs` + macro-sheet review per species, `npm test`, and golden-hour Thrum Metal stills (`0` clipped, `flow: true`).
+
+---
+
+## Phase 1: Declarative Spatial Building Blocks (`blueprint`, `paths`, `features`)
+**Repo**: `thrum-environments`
+
+Give agents fast, composable spatial primitives to sketch and iterate on the bones of any map before populating millions of instances:
+- **Open path & road networks (`paths`)**: Arbitrary branching footpaths, switchbacks, dirt roads, and creek crossings with automatic terrain shoulder grading, worn tread + feathered verge surface blending, trunk clearing, and stone/litter/undergrowth edge dressing.
+- **Landform & clearing features (`features`)**: Declarative metres-based clearings, flat pads/terraces, meadows, ponds/streams, boulder clusters, cliff ledges, sightline corridors, and placeholder parcel/plaza footprints (cleanly extensible to future town/city layouts).
+- **Fast blockout preview (`grove blueprint <world>`)**: ~2-second top-down annotated map (contours, drainage, paths, features, grades, sightlines) + JSON spatial summary.
+- **Verification gates**: Deterministic unit tests for heightfield grading, shoulder blending, walkability grades, and trail clearance; golden blueprint PNG + JSON schema validation; zero regressions on River Bend and Cinder Reach (`npm test`).
+- **Docs & skills**: Update `skills/build-game-world/SKILL.md`, `references/game.md`, and `docs/extending.md`.
+
+---
+
+## Phase 2: Universal Structure & Prop Embedding + Spline Dressers
+**Repo**: `thrum-environments`
+
+Make any game-provided GLB (cabin, bridge, ruin, camp, dock, lamppost, future town building) look grounded and lived-in on real sloped terrain:
+- **Structure/prop embedder (`embed`)**: Grades level or stepped foundation pads with blended embankment/talus skirts, clears interior and entry-apron collisions, and grows edge-clinging collar flora (moss, ferns, tufts, pebbles, litter) right along foundations and abutments.
+- **Spline dressers**: Terrain-following fences, stone walls, boardwalks, stairs, signposts, and lantern lines laid along any path or contour with grounded posts.
+- **Verification gates**: Automated contact/grounding checks (`0` floating corners or ungrounded posts on steep slopes), collision clearance tests on doorways/crossings, and close-up Thrum Metal stills verifying foundation-to-soil transitions.
+- **Docs & skills**: Update `skills/build-game-world/SKILL.md` and `docs/extending.md`.
+
+---
+
+## Phase 3: Zero-Fork Game-Local Extensions & Generalized Asset Studio
+**Repo**: `thrum-environments` (with publishing hooks into `../thrum-assets`)
+
+Extend `SPECIES-PIPELINE`'s dynamic discovery from built-in `factory/scripts/grove/species/` out to any host game directory:
+- **Game-local plugins (`world/` extensions)**: Drop custom `world/species/*.mjs`, `world/biomes/*.json`, `world/materials/*.json`, or `world/props/*.glb` inside a game repo and have `grove` discover, budget (`planPalette`), verify, cache, and deliver them with zero edits to `thrum-environments`.
+- **Generalized asset studio (`grove craft` + `verify-asset.mjs`)**: Unify procedural species, Nano Banana organ/material studies (`extractBotanicalSheet`, `prepareBarkStudy`), and imported Blender/Tripo prop meshes behind one deterministic verification gate (topology, bearing, LODs, 6-panel macro sheets, MIT provenance) and `publish-asset.mjs` into `../thrum-assets`.
+- **Verification gates**: End-to-end test in a temporary game checkout adding a custom game-local species, biome, and prop GLB without touching `thrum-environments`, plus `verify-asset.mjs` + `npm test`.
+- **Docs & skills**: Update `skills/build-asset-family/SKILL.md`, `skills/review-game-asset/SKILL.md`, `docs/extending.md`, and `AGENTS.md`.
+
+---
+
+## Phase 4: AI-First Discoverability & High-Level Spatial Editing
+**Repo**: `thrum-environments`
+
+Remove tribal knowledge so a fresh agent can inspect capabilities and edit worlds accurately in one turn:
+- **Self-describing introspection (`grove describe [command|schema|biomes|species|assets]`)**: Machine-readable JSON Schemas, minimal valid examples, live `../thrum-assets` catalogue hits, and detected local tools (`thrum-cook`, `blender`, `godot`, `nano-banana`).
+- **Structured actionable errors**: Validation, grade, contact, and budget failures return `{code, path, actual, limit, suggestion}` JSON alongside exit codes.
+- **High-level spatial edit verbs**: Declarative CLI operations (e.g., carve clearing, link path, place embedded structure, thin canopy) that write clean, diffable recipe files and preserve `keep`/`move`/`omit` edits.
+- **Verification gates**: Schema round-trip tests validating every starter world and brief against `grove describe schema`, structured error contract tests, and `npm test`.
+- **Docs & skills**: Update `skills/build-game-world/SKILL.md` and `AGENTS.md`.
+
+---
+
+## Phase 5: `thrum-assets` Forest Stamp Library & Contrasting Multi-Biome Templates
+**Repos**: `thrum-environments` and `../thrum-assets`
+
+Scale reusable ready-to-use assets and prove generalizability beyond River Bend and Cinder Reach:
+- **Forest-stamping variant packs (`../thrum-assets`)**: Expand canopy trees (`fir`, `cedar`, `hemlock`, `alder`, `maple`) to 6–10 diverse stamp variations each (paired with `in-situ.mjs` for unique hero foreground trees), plus ready-to-use rock, log, and trail-prop kits — all quantized glTF 2.0 + shared lossless PBR textures + `manifest.json` + `preview.png`.
+- **2nd & 3rd contrasting biome starter templates (`thrum-environments`)**: Add contrasting biome templates (e.g., arid canyon and alpine meadow with embedded trails and camp pads) built purely from declarative biome specs, layout blueprints, and game-local extension hooks.
+- **Verification gates**: `publish-asset.mjs` + `loadPrebuiltSpecies` cache-hit and procedural-fallback tests across every published species, plus Thrum Metal stills and device budget checks (`<= 64 MiB` ASTC4x4, `<= 96 MiB` mesh) on every starter template.
+
+---
+
+## Parked Future Scope (Not in Active Execution)
+- **Cities, towns, and architectural asset pipelines**: Street-grid/parcel generators, procedural building facades, roofs, interiors, and urban prop asset packs in `../thrum-assets`. Kept explicitly parked while Phases 1–5 solidify the spatial layout, pad/street embedding, and zero-fork plugin foundations that towns and cities will build upon.

@@ -20,7 +20,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 - LADYFERN's design: Design Ready for Review · [design](LADYFERN/DESIGN.md) · [plan](LADYFERN/PLAN.md)
 - DEERFERN's design: Design Ready for Review · [design](DEERFERN/DESIGN.md) · [plan](DEERFERN/PLAN.md)
-- POLYPORE's design: Design Ready for Review · [design](POLYPORE/DESIGN.md) · [plan](POLYPORE/PLAN.md)
+- Upgrade Red-belted bracket fungus (Fomitopsis pinicola) to AAA mycological craft (POLYPORE WP1): Not Started · [plan](POLYPORE/PLAN.md)
 - CUSHIONMOSS's design: Design Ready for Review · [design](CUSHIONMOSS/DESIGN.md) · [plan](CUSHIONMOSS/PLAN.md)
 - PNW-INTEGRATION's design: Design Ready for Review · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
@@ -52,6 +52,6 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Done 26 Dec |
 | 10 | LADYFERN | Lady fern reads as arching bright yellow-green lacy doubly-pinnate fronds on slender 3D stipes from a dark scaly rhizome crown | SPECIES-PIPELINE | Design Ready for Review |
 | 11 | DEERFERN | Deer fern reads as a spreading evergreen rosette of glossy ladder-pinnate sterile fronds surrounding tall erect spore-bearing fertile fronds | SPECIES-PIPELINE | Design Ready for Review |
-| 12 | POLYPORE | Red-belted bracket fungus reads as sculpted 3D tiered hoof shelves with a dark crust, lacquer-red belt, white growing rim, and pored underside | SPECIES-PIPELINE | Design Ready for Review |
+| 12 | POLYPORE | Red-belted bracket fungus reads as sculpted 3D tiered hoof shelves with a dark crust, lacquer-red belt, white growing rim, and pored underside | SPECIES-PIPELINE | WP1 of 1 · Not Started |
 | 13 | CUSHIONMOSS | Forest cushion moss reads as velvety multi-layered bryophyte cushions with 3D feathery gametophyte tufts and upright sporophytes | SPECIES-PIPELINE | Design Ready for Review |
 | 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | Design Ready for Review |

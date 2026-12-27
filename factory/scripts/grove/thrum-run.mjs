@@ -41,6 +41,13 @@ export function compile(base,settings,flags,web=false){
   const revision=status(path,['rev-parse','HEAD'])
   if(settings.revision)assert.equal(revision,settings.revision,'Use the engine revision chosen by the game')
   let manifest=text(join(src,'Cargo.in')).replaceAll('@THRUM@',()=>JSON.stringify(path).slice(1,-1))
+  // Current Thrum patches the public wgpu facade and Metal window handle
+  // as well as core/hal. Mirror those paths only on checkouts that ship them.
+  for(const name of ['wgpu-30.0.1','raw-window-metal-1.1.0']){
+    const dir=join(path,'vendor',name)
+    if(existsSync(join(dir,'Cargo.toml')))
+      manifest+=name.slice(0,name.lastIndexOf('-'))+' = { path = '+JSON.stringify(dir)+' }\n'
+  }
   if(web)manifest=manifest.replace(', features = ["pinned-metal"]','')
     .replace('"wgsl", "metal"', '"wgsl", "webgpu"')+'\n'+text(join(src,'Web.in'))
   const version={...(web?{web:true}:{}),sources,diagnostics:!!flags.diagnose,engineLock:fileHash(lock)}

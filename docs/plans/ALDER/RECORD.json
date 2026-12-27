@@ -141,9 +141,9 @@
       },
       "ends_stretch": true,
       "ready_for_review": {
-        "commit": "65a54e7595d72530ec8363c13361cccde62fe26e",
-        "checked": "65a54e7595d72530ec8363c13361cccde62fe26e",
-        "at": "2026-12-27T00:26:11Z",
+        "commit": "e7cdaaa63ae53a5e750ac579ae33fcfada886a5b",
+        "checked": "e7cdaaa63ae53a5e750ac579ae33fcfada886a5b",
+        "at": "2026-12-27T00:56:44Z",
         "reused": [
           "WP1.1"
         ],
@@ -154,15 +154,15 @@
         "cli": null,
         "path": "headless",
         "usage": {
-          "cached": 38285664,
-          "output": 400974,
+          "cached": 4922591,
+          "output": 82052,
           "turns": 1
         },
         "session_usage": {
           "input": 0,
-          "cached": 87274027,
-          "output": 862000,
-          "turns": 3
+          "cached": 4922591,
+          "output": 82052,
+          "turns": 1
         }
       }
     }

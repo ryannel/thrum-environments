@@ -126,7 +126,8 @@ export async function material(dir,id,size=tileSizes[id],consume=null,override={
   for(let i=0;i<height.length;i++){
     const j=i*3
     height[i]=(.27*rgb[j]+.61*rgb[j+1]+.12*rgb[j+2])/255
-    for(let k=0;k<3;k++)rgb[j+k]=byte(light*rgb[j+k])
+    // Keep relief and occlusion tied to the source before colour grading.
+    for(let k=0;k<3;k++)rgb[j+k]=byte(light*rgb[j+k]*(override.tint?.[k]??1))
   }
   const normal=Buffer.alloc(rgb.length),orm=Buffer.alloc(rgb.length)
   const read=(x,y)=>height[((y+size)%size)*size+((x+size)%size)]
@@ -169,7 +170,8 @@ export async function material(dir,id,size=tileSizes[id],consume=null,override={
     }
     return +((size-1)*edge/Math.max(1,interior)).toFixed(3)
   }
-  return {size,source:override.source??id,...(override.crop?{crop:override.crop}:{}),seamToInterior:id==='heartwood'?null:[seam(false),seam(true)],estimatedRoughness:given?.orm?null:rough,
+  return {size,source:override.source??id,...(override.crop?{crop:override.crop}:{}),...(override.tint?{tint:override.tint}:{}),
+    seamToInterior:id==='heartwood'?null:[seam(false),seam(true)],estimatedRoughness:given?.orm?null:rough,
     ...(given?{pixels:given.shape,normal:given.normal?'authored':'estimated',orm:given.orm?'authored':'estimated',
       tile:override.source.tileable?'repeat':'cut',gain:light,depth:strength}:{})}
 }

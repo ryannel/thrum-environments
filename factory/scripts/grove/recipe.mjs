@@ -58,7 +58,7 @@ export function assembly(spec){
   const {canopy,understory={},scope='world',growth={}}=spec
   const world=scope==='world'
   assert(world||scope==='family','Unknown scope')
-  if(canopy||world)assert(families[canopy]?.canopy,'Unsupported canopy '+canopy)
+  if(canopy||world&&canopy!==null)assert(families[canopy]?.canopy,'Unsupported canopy '+canopy)
   const profile=canopy?trees(canopy):{forms:[]}
   if(growth.seed!==undefined){
     assert(canopy&&Number.isSafeInteger(growth.seed),'A canopy seed is an integer')

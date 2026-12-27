@@ -83,10 +83,10 @@ const source=object({...pin.properties,normal:pin,orm:pin,tileable:bool,flipY:bo
 source.dependencies={flipY:['normal']}
 const pixel={...natural,maximum:8192}
 const material=object({source:oneOf(id,source),crop:record(pixel,pixel,{...pixel,minimum:16}),gain:range(.1,3),depth:range(0,5),
-  roughness:range(.05,1)},['source'])
+  tint:tuple(3,range(.1,3)),roughness:range(.05,1)},['source'])
 material.not=object({source:fields('orm'),roughness:{}},['source','roughness'],true)
 const layers=map(maybe(oneOf(id,material)),choice(...groundRoles))
-const biome=object({id,label:text,canopy:id,climate,understory:map(variants),density:map(nonnegative),paletteBudget,layers})
+const biome=object({id,label:text,canopy:maybe(id),climate,understory:map(variants),density:map(nonnegative),paletteBudget,layers})
 const controls=object({seed:integer,forms:map(object({rings:{...count,maximum:80},lean:{...number,exclusiveMinimum:-1,exclusiveMaximum:1},
   crown:range(0,.98),gaps:range(0,1),sun:range(0,1)},[],{...number,exclusiveMinimum:.01,maximum:120}))})
 const thresholds=names=>Object.fromEntries(names.map(k=>[k,nonnegative]))
@@ -119,10 +119,17 @@ const game=object({schema:{const:1},game:text,intent:text,engine:choice('preview
 game.if=object({engine:{const:'thrum'}},['engine'],true)
 game.then=object({delivery:object({terrainSamplesPerMetre:choice(2,4)},[],true)},[],true)
 const dimension={...integer,minimum:8,maximum:2048}
+const transects=object({
+  profiles:list(object({z:number,knots:{...list(tuple(2),2),description:'Ordered [signed offset, height] pairs in metres. Start at the centre of a dry wash or each water edge.'}},['z','knots']),1),
+  warp:range(0,128),scale:range(4,512),grain:range(0,20),
+  spurs:list(object({points,radius:range(1,2048),crest:range(0,.95),rise:range(-1024,1024)},['points','radius','rise'])),
+  beds:object({interval:range(.5,64),strength:range(0,1),above:number,strike:number,dip:range(-60,60)},['interval','strength'])
+},['profiles'])
 const terrain=object({name:text,seed:integer,
   grid:object({origin:meters,width:dimension,length:dimension,step:{const:1}},['origin','width','length','step']),
   river:object({enabled:bool,datum:number,width:nonnegative,depth:nonnegative,fall:nonnegative,speed:nonnegative,
-    course:{...list(tuple(2),2),description:'Ordered [z, x] knots spanning the grid. River only.'}},[],true),
+    course:{...list(tuple(2),2),description:'Ordered [z, x] knots spanning the grid.'}},[],true),
+  transects,
   relief:object({height:positive,slope:positive,weathering:{...natural,maximum:100}},['height','slope','weathering'],true),
   trail:oneOf({const:false},object({side:choice(1,-1),width:positive,offset:positive,enabled:bool})),
   bars:list(object({z:number,side:choice(1,-1),length:positive,width:positive},['z','side','length','width'])),
@@ -131,7 +138,7 @@ const terrain=object({name:text,seed:integer,
 // Host adapters have extra fields. Keep the extensible top level open
 // and describe the closed records consumed by the procedural generator.
 const world={...object({id:longId,name:text,seed:integer,terrain:text,surface:object({file:text,sha256:hash,detail:bool},['file']),
-  biome:id,canopy:id,canopyBrief:text,variants,growth:controls,understory:map(maybe(variants)),
+  biome:id,canopy:maybe(id),canopyBrief:text,variants,growth:controls,understory:map(maybe(variants)),
   forest:object({density:nonnegative,maturity:range(0,1),spacing:positive},['density','spacing'],true),
   floor:object({density:map(maybe(nonnegative)),sediment:text},[],true),patch:tuple(4),walk:maybe(tuple(2)),
   marks:list(camera),ground:object({resolution:choice(2,4,8),cell:count,drift:nonnegative,outcrops:nonnegative,
@@ -155,7 +162,16 @@ export function inputSchemas(){
   return {
     game:sample('Game profile and budgets',game,json(join(templates,'grove.json'))),
     world:sample('World recipe',world,example('stand')),
-    terrain:sample('Terrain survey and layout',terrain,example('world')),
+    terrain:sample('Terrain survey and layout',terrain,example('world'),{
+      name:'Dry wash',seed:341,grid:{origin:[-64,-96],width:128,length:160,step:1},
+      river:{enabled:false,course:[[-96,-17],[-31,4],[12,-3],[64,17]]},
+      transects:{profiles:[
+        {z:-48,knots:[[-62,41],[-26,35],[-19,7],[-5,.6],[0,0],[12,.9],[24,4],[58,33]]},
+        {z:32,knots:[[-64,25],[-14,3],[0,1],[9,1.8],[29,7],[37,25],[62,29]]}
+      ],warp:3.1,scale:28,grain:.25,spurs:[{points:[[-36,-19],[-21,-33]],rise:18,radius:12,crest:.3}],
+        beds:{interval:3.7,strength:.8,above:3,strike:16,dip:2.5}},
+      views:[{name:'Opening',x:3,z:18,yaw:4,pitch:6,height:1.65}]
+    }),
     layout:sample('World additions and edit input',layout,{schema:1,id:'river-bend',
       paths:[{id:'spur',width:2,points:[[25,18],[32,14]]}],
       features:[{id:'camp',kind:'clearing',center:[35,15],radius:5}],

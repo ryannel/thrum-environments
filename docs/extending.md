@@ -52,6 +52,7 @@ Nine world biome profiles are already registered in [species-registry.mjs](../fa
 3. **Budget the biome palette** using `planPalette(speciesIds, budgets)` in `species-registry.mjs` so combined kit + terrain textures fit within target device limits (Mac Metal `64 MiB` ASTC4x4, `96 MiB` mesh; Chrome WebGPU RGBA8 budgets).
 4. **Author terrain, ground materials, and world recipes**:
    - Define ground material layers via `grove material <role> <base> [normal|-] [orm]` (see [factory/scripts/grove/README.md](../factory/scripts/grove/README.md)).
+   - Use [cross sections](../factory/scripts/grove/README.md#shape-a-valley-from-cross-sections) to shape either bank, dry channels, tilted beds and ridges. Set `canopy` to `null` for a world without canopy stamps. An RGB `tint` on a material grades the albedo independently of surface relief.
    - Configure relief, drainage/river, trail, sky, climate, `understory` species selection, and `zones` in the game's `world/*.json` files (use `examples/world/stand.json` and `examples/world/cinder.json` as contrasting templates).
 5. **Prove in-engine in a temporary run**:
    - Follow [skills/build-game-world/SKILL.md](../skills/build-game-world/SKILL.md) and [docs/verification.md](verification.md) using `npm run scratch`, checking `build`, `check`, `deliver`, and Thrum Metal / WebGPU stills, and verify no regression in an existing contrasting biome (e.g., River Bend or Cinder Reach).

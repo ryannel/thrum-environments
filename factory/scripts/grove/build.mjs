@@ -12,6 +12,7 @@ import {canopyLevels} from './grounding.mjs'
 import {clusterBase} from './emergence.mjs'
 import {library} from './read.mjs'
 import {strata} from './strata.mjs'
+import {transects} from './transects.mjs'
 import {shoals} from './shoal.mjs'
 import {shape} from './earthworks.mjs'
 import {familySpec} from './recipe.mjs'
@@ -54,6 +55,7 @@ export function geography(spec,world,study,kit,stepHeight=.23){
   if(spec.corridor||foundations||lines||decks)recipe.silhouettes=stamp(Object.entries(kit.registry).map(([id,e])=>[id,e.levels.map(l=>l.bounds)]))
   const tools=fingerprint(['plant.mjs','outcrop.mjs','cohorts.mjs','forest-floor.mjs','balance.mjs',...(forest?.disturbance?['disturbance.mjs']:[]),...(ground?.wrack?['strandline.mjs']:[]),...(ground?.jointing?['jointing.mjs']:[]),...(spec.shallows?['shoal.mjs']:[]),'zones.mjs','survey.mjs','layout.mjs','landforms.mjs','ecology.mjs','land.mjs',...(ground?.plates?['bedrock.mjs','plate-plan.mjs']:[]),'rooting.mjs','formation.mjs','mineral-footing.mjs','patch.mjs','neighbours.mjs','embed.mjs',...(spec.strata?.fracture?['fracture.mjs']:[]),'grounding.mjs','emergence.mjs','sediment.mjs','stone-hull.mjs','foot.mjs','windthrow.mjs','pack.mjs','regions.mjs','pages.mjs','../../viewers/grove/relief.js',
     'stream.mjs','probe.mjs','math.mjs','files.mjs','../world/habitat.mjs',...(spec.corridor?['route.mjs','earthworks.mjs']:[]),
+    ...(world.transects?['transects.mjs']:[]),
     ...(foundations?['foundation.mjs','bank-talus.mjs']:[]),...(foundations||lines?['collar.mjs']:[]),
     ...(lines?['dresser.mjs']:[]),...(decks?['walkway.mjs','../world/deck.mjs']:[]),
     ...(lines||decks||world.features?.some(f=>f.terraces)?['line-clearance.mjs']:[])])
@@ -82,7 +84,7 @@ export function landscape(config,{wild=false,trial=false,profile,root,layoutDraf
   combineLayout(spec,world,layoutDraft??readLayout(layoutFile(config,spec.id,root),spec.id))
   if(spec.canopyBrief){
     const settings=familySpec(json(join(base,spec.canopyBrief)))
-    assert(settings.canopy&&(!spec.canopy||settings.canopy===spec.canopy),'Canopy brief mismatch')
+    assert(settings.canopy&&(spec.canopy===undefined||settings.canopy===spec.canopy),'Canopy brief mismatch')
     spec.canopy=settings.canopy
     spec.growth=settings.growth
     spec.variants=settings.variants
@@ -121,9 +123,13 @@ export function landscape(config,{wild=false,trial=false,profile,root,layoutDraf
     spec.protected=[...new Set([...(spec.protected||[]),...trees.filter(e=>e.action==='keep').map(e=>e.id)])]
   }
   let source=attach(spec,world,base),works
+  if(world.transects!==undefined){
+    assert(!source,'Keep the imported survey intact. Use transects only on generated terrain.')
+    source=transects(world)
+  }
   if(spec.strata){
-    assert(!source,'Keep the imported survey intact. Apply strata to generated terrain.')
-    source=strata(world,survey(world),spec.strata)
+    assert(!spec.surface,'Keep the imported survey intact. Apply strata to generated terrain.')
+    source=strata(world,survey(world,source),spec.strata)
     spec.geology=source.geology
   }
   if(spec.shoals?.length){

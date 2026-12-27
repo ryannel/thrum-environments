@@ -4,6 +4,8 @@ The developer directs the experience. Let their game own the map, intentional ed
 
 ## Core pointers
 
+- **Landscapes**. [Cross sections](factory/scripts/grove/README.md#shape-a-valley-from-cross-sections) support dry channels and wet banks. [Local biome defaults](factory/scripts/grove/README.md#share-a-biome-and-its-materials) include optional treeless palettes and material tint.
+
 - **Spatial layout**: [Block out paths and features](factory/scripts/grove/README.md#block-out-paths-and-features) · Run `blueprint <world>` before growing assets and `check` on the finished terrain.
 - **Game meshes**: [Seat a game GLB](factory/scripts/grove/README.md#seat-a-game-glb) · Use `embed <world>` to test the base and doorway before building. Walk through the opening and inspect the downhill corners after delivery.
 - **Stepped pads** · [Grade shelves beside a building](factory/scripts/grove/README.md#step-the-ground-beside-a-building). Compare the measured flat area in the blueprint and the delivered ground.

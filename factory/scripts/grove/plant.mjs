@@ -700,7 +700,7 @@ export function grow(spec,world,data,kit,logs,works){
     if(maple){savedMaples.push(q);sites.pop()}
   }
   const recruitment=cohorts(treeSeed,forest.spacing,forest.cohorts)
-  candidates([[x0+2,z0+2,x0+width-2,z0+length-2]],forest.spacing,treeSeed,canopy,({id,x,z,r,rank})=>{
+  if(canopy)candidates([[x0+2,z0+2,x0+width-2,z0+length-2]],forest.spacing,treeSeed,canopy,({id,x,z,r,rank})=>{
     if(held.has(id))return
     const {dy,slope,clearance}=bank(x,z)
     if(dy<.49||slope>1.91||clearance<.96||hero(x,z,2))return

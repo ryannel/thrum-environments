@@ -146,6 +146,8 @@ The receipt and kit's `maps.json` compare the tile edge with adjacent texels and
 
 ### Share a biome and its materials
 
+A world or biome with `"canopy": null` can use a rock and ground plant palette on its own. Leave at least one family in `understory`. A missing canopy still needs a biome default or brief. For a regional colour grade, `{"source":"cleft","gain":1.1,"tint":[1.35,0.93,0.62]}` multiplies the three source colour channels before clamping. Each tint value runs from 0.1 to 3. Relief and occlusion come from the original pixels. Grade both `gneiss` for exposed ground and rounded stones and `riverstone` for the broken slabs in rock variants 6–9. The slab image is baked into the rock atlas.
+
 Use `node tools/grove.mjs list` or `doctor` to inventory the game's `world/biomes/*.json`, `world/materials/*.json`, `world/props/*.glb` and `world/species/*.mjs`. This reads directory entries without running a species module or opening a prop. A name is the filename without its extension. Use lower-case letters, digits and hyphens, starting with a letter.
 
 For example, save this layer in `world/materials/strand.json`. It uses a retained ingredient that ships with the installer.
@@ -391,6 +393,30 @@ node tools/grove.mjs edit river-bend remove camp --dry-run
 Read `changes` before saving. Existing additions omitted from a batch stay intact. To replace a row, supply that whole row with the same ID. Replacing or removing requires `--expect` and the exact `before` value from the reviewed dry run. The value is the SHA-256 of the current file, or `new` for a first edit. Repeating identical input returns `saved: false`. Hand edits are allowed. A save formats the layout with one point per line.
 
 `--dry-run` skips the source write. `--map` explicitly creates a review map under `build/grove` or `--out DIR`. Without a supplied `--bounds`, the detail panel follows the changes. Grove checks the proposed layout on survey triangles, fits referenced GLBs, checks paths and reports conflicts with held centres, anchors and logs. A failed operation leaves the original layout intact. The survey cannot see every final branch, packed rock or refined ground triangle. Run `check` and inspect movement in the game after the edit.
+
+## Shape a valley from cross sections
+
+The second example in `describe schema terrain` gives a complete dry wash. Replace the terrain file in the game to change the shape, then use `blueprint` before building a population. A terrain can use the original relief model, imported float32 metre heights or `transects`. Keep the import and transects separate.
+
+```json
+{
+  "profiles": [
+    {"z": -48, "knots": [[-62,41],[-26,35],[-19,7],[-5,0.6],[0,0],[12,0.9],[24,4],[58,33]]},
+    {"z": 32, "knots": [[-64,25],[-14,3],[0,1],[9,1.8],[29,7],[37,25],[62,29]]}
+  ],
+  "warp": 3.1, "scale": 28, "grain": 0.25,
+  "spurs": [{"points": [[-36,-19],[-21,-33]], "rise": 18, "radius": 12, "crest": 0.3}],
+  "beds": {"interval": 3.7, "strength": 0.8, "above": 3, "strike": 16, "dip": 2.5}
+}
+```
+
+Set `transects` to this object. Give one or more sections in increasing Z. Each `knots` list rises in offset, from west to east, with pairs of `[offset, height]` in metres. The surface joins knots linearly, eases between sections, and holds the last value beyond each end. Set warp, grain and bed strength to zero for exact control at each station.
+
+- A dry profile uses absolute heights and offsets from the middle of the grid. To bend the wash, add `"river":{"enabled":false,"course":[[-96,-17],[-31,4],[12,-3],[64,17]]}` to the terrain. The centre follows the given `[z,x]` knots. The water surface stays disabled.
+- For a river, set width, depth and optionally fall, datum and course. Offsets measure from each bank. Both sides must have positive heights above water and meet at `[0,0]`. For example, `[[-32,17],[-4,0.9],[0,0],[5,0.6],[38,6]]` gives a steep west bank and a gentle east bank. The course must cover the grid's full Z range.
+- `warp` shifts contours sideways over a wavelength of `scale` metres. `grain` adds vertical variation. A spur follows `[x,z]` points. Give a signed rise to lift or carve the ground and a crest fraction for a level top. Bed spacing uses metres. Strike runs from +X toward +Z in degrees. Positive dip lowers the bed to the right of that direction.
+
+The generator applies local edits, optional strata and shoals, then the open layout. Check route grade, water and moved soil in the survey and again on the final ground.
 
 ## Block out paths and features
 

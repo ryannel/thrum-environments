@@ -26,7 +26,7 @@ export function biomeData(root,id){
   for(const k of Object.keys(profile))assert(allowed.includes(k),'Unknown biome option '+id+'.'+k)
   if(profile.id!==undefined)assert.equal(profile.id,id,'Biome ID disagrees with '+id+'.json')
   if(profile.label!==undefined)assert(typeof profile.label==='string'&&profile.label.trim(),'Missing biome label')
-  if(profile.canopy!==undefined)assert(extensionName(profile.canopy),'Expected a canopy family in '+id)
+  if(profile.canopy!==undefined&&profile.canopy!==null)assert(extensionName(profile.canopy),'Expected a canopy family in '+id)
   for(const name of ['climate','understory','density','layers','paletteBudget'])
     if(profile[name]!==undefined)assert(object(profile[name]),'Expected an object in '+id+'.'+name)
   for(const [k,v] of Object.entries(profile.climate??{}))
@@ -49,7 +49,7 @@ export function worldData(root,source){
   const b=source.biome===undefined?{}:biomeData(root,source.biome)
   for(const name of ['understory','floor','climate','paletteBudget'])if(source[name]!==undefined)
     assert(object(source[name]),'Expected an object in '+name)
-  if(b.canopy&&!spec.canopy&&!spec.canopyBrief)spec.canopy=b.canopy
+  if(Object.hasOwn(b,'canopy')&&spec.canopy===undefined&&!spec.canopyBrief)spec.canopy=b.canopy
   if(b.climate)spec.climate={...b.climate,...source.climate}
   if(b.understory||b.id&&spec.understory)spec.understory=merge(b.understory,source.understory)
   if(b.density||b.understory&&source.floor?.density){

@@ -1,5 +1,7 @@
 # Working in this game
 
+For dry washes or asymmetric riverbanks, see [terrain cross sections](../../../factory/scripts/grove/README.md#shape-a-valley-from-cross-sections) and the second example in `describe schema terrain`. Use `canopy: null` for treeless ground. Check both `gneiss` and `riverstone` against the trail when adjusting a material's RGB `tint`.
+
 When a command fails, inspect the JSON error on stderr and any `more` entries. Check the unit, location and actual value. Keep player limits and budgets intact. A blueprint can complete with route warnings. Recheck on final ground before delivery.
 
 Run `node tools/grove.mjs describe` for commands, units, tools and schema names. `describe command <name>` returns argument arrays and flags. Replace example IDs, editions and file paths with the game's own values. `describe schema world` and `describe schema terrain` have complete examples. Each `feature` example is independent. Paths use `[x,z]` in metres. Only river knots use `[z,x]`. `move` takes degrees, while held trees record radians.

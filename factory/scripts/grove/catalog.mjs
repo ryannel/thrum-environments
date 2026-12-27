@@ -146,7 +146,7 @@ async function compile(out,spec,root,worldLayers){
       if(!includes.includes(id)||seams[id]||(world&&id==='riverstone'))continue
       if(id==='riverstone'){
         // A bake input only. Shipping the raw tile would waste three maps.
-        await material(dir,id,tileSizes[id],source=>{mineralSource=source})
+        await material(dir,id,tileSizes[id],source=>{mineralSource=source},layers[id],local[id])
       }else if(groundRoles.includes(id)){
         const layer=layers[id]??{source:id}
         const identity=typeof layer.source==='string'?sources[layer.source].sha256:layer.source

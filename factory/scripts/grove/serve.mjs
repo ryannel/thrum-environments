@@ -8,6 +8,7 @@ const viewer=join(repo,'factory/viewers/grove'),three=join(repo,'factory/node_mo
 const files={
   '/':join(viewer,'index.html'),'/three.js':join(three,'build/three.module.min.js'),
   '/loaders/GLTFLoader.js':join(three,'examples/jsm/loaders/GLTFLoader.js'),
+  '/meshopt.js':join(repo,'factory/node_modules/meshoptimizer/meshopt_decoder.module.js'),
   '/utils/BufferGeometryUtils.js':join(three,'examples/jsm/utils/BufferGeometryUtils.js'),
   '/terrain.mjs':join(tools,'../world/terrain.mjs'),'/habitat.mjs':join(tools,'../world/habitat.mjs'),
   '/scripts/world/habitat.mjs':join(tools,'../world/habitat.mjs'),'/scripts/world/terrain.mjs':join(tools,'../world/terrain.mjs'),

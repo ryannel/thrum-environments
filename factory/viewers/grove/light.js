@@ -175,20 +175,23 @@ vec3 landscapeLight(vec3 p,vec3 base,vec3 N,float rough,float occ,float leaf,flo
   return base*illumination+sunLight*highlight*wrapped*mix(.073,.004,gloss)*occ+wetSky*occ;
 }
 `
-export const foliageFS=surface+`
-uniform sampler2D albedo,slopeMap,orm;
-uniform float mask,hasTexture,detail,leaf,shore,emission,billboard,gill;
+export const normalMap=`
 varying vec2 tex;
-varying vec3 pos,n,tint;
-varying float relativeHeight;
+varying vec3 pos,n;
 vec3 normalMap(vec3 N,vec3 mapped){
   vec3 q0=dFdx(pos),q1=dFdy(pos);
   vec2 s0=dFdx(tex),s1=dFdy(tex);
   vec3 a=cross(q1,N),b=cross(N,q0);
   vec3 t=a*s0.x+b*s1.x,bt=a*s0.y+b*s1.y;
   float q=inversesqrt(max(1.e-14,max(dot(t,t),dot(bt,bt))));
-  return normalize(N*mapped.z+(t*mapped.x+bt*mapped.y)*q*.73);
+  return normalize(N*mapped.z+(t*mapped.x+bt*mapped.y)*q);
 }
+`
+export const foliageFS=surface+normalMap+`
+uniform sampler2D albedo,slopeMap,orm;
+uniform float mask,hasTexture,detail,leaf,shore,emission,billboard,gill;
+varying vec3 tint;
+varying float relativeHeight;
 void main(){
   if(reflection>.5&&pos.y+pos.z*fall<-.012)discard;
   vec4 base=hasTexture>.5?texture2D(albedo,tex):vec4(1.);
@@ -197,7 +200,7 @@ void main(){
   if(!gl_FrontFacing&&billboard<.5)normal*=-1.;
   if(billboard>.5)normal=vec3(0.,1.,0.);
   vec3 m=detail>.5?texture2D(orm,tex).rgb:vec3(1.,.88,0.);
-  if(detail>.5)normal=normalMap(normal,texture2D(slopeMap,tex).xyz*2.-1.);
+  if(detail>.5)normal=normalMap(normal,(texture2D(slopeMap,tex).xyz*2.-1.)*vec3(.73,.73,1.));
   float local=smoothstep(-.008,.194,relativeHeight);
   float ao=m.r*mix(.58,1.,local);
   float range=length(pos-cameraPosition);

@@ -157,6 +157,9 @@ struct Manifest {
     temporal: Option<String>,
     weather: Option<weather::Weather>,
     water: Option<river::Source>,
+    #[cfg(target_arch = "wasm32")]
+    #[serde(default, rename = "omitWater")]
+    omit_water: bool,
     shots: Vec<Shot>,
     #[cfg(not(feature = "game-bridge"))]
     route: Option<Vec<[f32; 2]>>,
@@ -230,6 +233,11 @@ fn mount(spec: Manifest, motor: Option<&walk::Shared>, data: Contents) -> Result
 }
 
 fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scene> {
+    // The browser isolation study retains the chart and its shore fog.
+    #[cfg(target_arch = "wasm32")]
+    let draw_water = !spec.omit_water;
+    #[cfg(not(target_arch = "wasm32"))]
+    let draw_water = true;
     let Manifest {
         scatter,
         copy_limit,
@@ -343,7 +351,7 @@ fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scen
     )?;
     let (mut game, cover) = scatter::attach(game, scatter, data.cover_root, breeze)?;
     let mut report = None;
-    if let Some(bed) = &water {
+    if let Some(bed) = water.as_ref().filter(|_| draw_water) {
         let (g, w) = river::install(game, bed, data.channel)?;
         game = g;
         report = Some(w);

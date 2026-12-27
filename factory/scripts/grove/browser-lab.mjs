@@ -12,7 +12,9 @@ const trees=/^mesh-(fir|maple|willow)-/u
 const leave=(scene,p)=>{scene.draws=scene.draws.filter(d=>!p(d))}
 const cases={
   baseline(){},
-  water(s){s.water=null},
+  // The atmosphere and controller still need the exact same shoreline.
+  // Suppress the renderer contribution without removing the bed.
+  water(s){if(s.water)s.omitWater=true},
   weather(s){s.weather=null},
   detail(s){s.grove.detail=false},
   shadow(s){for(const d of [...s.draws,...s.impostors??[]])d.shadow=false},

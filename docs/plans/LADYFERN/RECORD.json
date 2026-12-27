@@ -1,6 +1,25 @@
 {
   "module": "LADYFERN",
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/LADYFERN/design-review.md",
+    "commit": "c13765352c60e48cb9701facf7bb72e605a15999",
+    "hash": "8b6f38d70404e6d870a49f6920e739d39725e3b1a3ae2a1221e01dff71f5d74d",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 4503541,
+      "output": 88592,
+      "turns": 1
+    },
+    "at": "2026-12-27T08:48:59Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "881b1e4e34619ea60acc0c604635d70e61cbddcacf8f6f23906f20c2e61f6ead",

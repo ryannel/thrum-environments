@@ -24,7 +24,45 @@
   "work_packages": {
     "WP1": {
       "definitions": "7600f0ea5a538afa59259110cc9132669839e9dd27fa37c4816f6c6a99960b23",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "fail",
+          "commit": "e9a3ccb6264845b926f04c7f74129604a1d22d5d",
+          "review": ".orchestrate/evidence/HEMLOCK/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "fail",
+            "WP1.3": "fail",
+            "WP1.4": "pass"
+          },
+          "findings": [
+            {
+              "name": "Camera-stripped hero-cone bough exposes a 1.0-1.3 m bare lower limb and an unclothed 11-15 cm primary-bough tip spike on v1 and v2",
+              "item": "WP1.2",
+              "repeat": false
+            },
+            {
+              "name": "Only the single camera-targeted bough hangs cones from 3D outer twiglets while non-hero cones glue to thick interior boughs and v2's pendant-cone panel exposes a bare bough spike",
+              "item": "WP1.3",
+              "repeat": false
+            }
+          ],
+          "summary": "WP1 fails (`WP1.1` and `WP1.4` pass; `WP1.2` and `WP1.3` fail on two related Must Fix defects in how cone-bearing boughs are built on `v1` and `v2`). [hemlock.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/hemlock.mjs) delivers a clean `512\u00d7512` MIT-sourced 2\u00d72 photographic foliage cutout **atlas group** (`0.333 MiB` ASTC4x4), grounded fluted dark-bark root flare, smooth 4-ring **collared forks**, a nodding J-curved apex leader, and full **species gate** / `planPalette()` / `in-situ` compliance across all four variants and three LODs. However, to clear the `pendant-cone` camera view on `v1` (`pole`) and `v2` (`mature`), `isHeroCone` strips the outer `44%` (`u = 0.56..1.00`) of a prominent lower eye-level primary bough down to a `1.0\u20131.3 m` exposed wooden pole ending in an unclothed `11\u201315 cm` pointed primary-bough wooden spike (`WP1.2`, also jutting directly into `v2`'s `pendant-cone` panel), while building 3D outer cone twiglets only on that single camera-targeted bough and gluing all `10` remaining cones across the other `5` cone-bearing boughs directly onto thick interior bough tubes without 3D outer twiglets (`WP1.3`).",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 6053030,
+            "output": 112909,
+            "turns": 1
+          },
+          "at": "2026-12-27T01:23:13Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The design review of HEMLOCK at .orchestrate/evidence/HEMLOCK/design-review.md asked for changes, with its 3 Must Fix fi",

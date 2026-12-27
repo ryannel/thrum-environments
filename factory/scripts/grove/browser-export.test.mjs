@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readFileSync,copyFileSync,symlinkSync,renameSync} from 'node:fs'
-import {program,maps,openPackage} from './browser-server.mjs'
+import {program,programFiles,maps,openPackage} from './browser-server.mjs'
 import {exportBrowser,productType} from './browser-export.mjs'
 import {sha,json,save,fileHash} from './files.mjs'
 import {brotliDecompressSync} from 'node:zlib'
@@ -54,6 +54,28 @@ test('the offline browser export is repeatable and contains only the portable ge
   assert.throws(()=>productType(ktx(144)),/Unknown/)
   assert.throws(()=>productType(Buffer.alloc(56)),/Unexpected/)
   await assert.rejects(exportBrowser({...game,report:{...game.report,config:{portable:false}}},game.dir),/fallback/)
+})
+test('inline wasm-bindgen modules travel with the game and remain required after relocation',async t=>{
+  const game=fixture(t),folder='snippets/thrum-app-6900351f07c2a841'
+  const module=folder+'/inline0.js',content='export const ready=true'
+  mkdirSync(join(game.dir,folder),{recursive:true})
+  writeFileSync(join(game.dir,module),content)
+  game.report.files[module]=sha(content)
+  const names=programFiles({...game.report.files,'snippets/../private.js':'','snippets/help.txt':'',
+    [folder+'/unrelated.js']:'',[folder+'/../inline0.js']:''})
+  assert.deepEqual(names,[...program,module])
+  const {dir}=await exportBrowser(game,game.dir,false)
+  const pkg=openPackage(dir),indexFile=join(dir,'index.json'),index=json(indexFile)
+  assert.deepEqual(pkg.report.snippets,[module])
+  const hash=index['/'+module].hash
+  assert.equal(brotliDecompressSync(readFileSync(join(dir,'payload',hash+'.br'))).toString(),content)
+  delete index['/'+module]
+  save(indexFile,index)
+  pkg.report.files['index.json']=fileHash(indexFile)
+  save(join(dir,'product.json'),pkg.report)
+  assert.throws(()=>openPackage(dir),/Missing file/)
+  writeFileSync(join(game.dir,module),'changed')
+  await assert.rejects(exportBrowser(game,join(game.dir,'changed'),false),/Changed browser program/)
 })
 test('relocation rejects damaged payloads and index paths outside the game',async t=>{
   const game=fixture(t)

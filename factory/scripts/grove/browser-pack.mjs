@@ -1,7 +1,8 @@
 // An independent game can use Thrum's web host today. Admission here is
 // for a fixed study, with a single active publication. A live replacement
 // must budget the two generations together (see appearance-audit.mjs).
-import {join,resolve,basename} from 'node:path'
+import {join,resolve,basename,dirname,sep} from 'node:path'
+import {isSnippet} from './browser-server.mjs'
 import {homedir} from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync,existsSync,constants} from 'node:fs'
@@ -93,13 +94,14 @@ async function runtime(base,settings,flags){
     assert.equal(p.status,0,'Use the same wasm-bindgen version as the engine. '+p.stderr.slice(-675))
     return p.stdout.trim()
   }
-  const version=run(['--version']),key=stamp([info.binary,version])
+  const version=run(['--version']),key=stamp([info.binary,version,'inline-modules'])
   const dir=join(base,'browser','runtime',key)
   const report=await publish(dir,async path=>{
     run(['--target','web','--no-typescript','--out-name','valley','--out-dir',path,bin])
-    return {version,key,files:hashes(path,['valley.js','valley_bg.wasm'])}
+    const snippets=readdirSync(path,{recursive:true}).map(k=>k.split(sep).join('/')).filter(isSnippet).sort()
+    return {version,key,files:hashes(path,['valley.js','valley_bg.wasm',...snippets])}
   })
-  return {dir,info,version:report.version}
+  return {dir,info,version:report.version,files:report.files}
 }
 
 export async function packageBrowser(root,id,base,mode,flags){
@@ -152,7 +154,7 @@ export async function packageBrowser(root,id,base,mode,flags){
     assert(config.upload>reserve,'Ground detail needs room within the per-frame upload budget')
     config.scatter={version:cover.product.version,bytes:cover.product.bytes,pages:data.scatter.pages.length,rows:cover.product.total,reserve}
   }
-  const packageId=stamp([basename(exhibit.dir),fallback.key,config,rt.info,data,
+  const packageId=stamp([basename(exhibit.dir),fallback.key,config,rt.info,rt.files,data,
     ...['browser-client','browser-world','browser-server','browser-pack','browser-detail'].map(k=>fileHash(join(tools,k+'.mjs')))])
   const dir=join(base,'browser','packages',id+'-'+packageId)
   const client=join(tools,'browser-client.mjs')
@@ -161,10 +163,14 @@ export async function packageBrowser(root,id,base,mode,flags){
     save(join(path,'settings.json'),config);save(join(path,'scene.json'),data)
     copyFileSync(client,join(path,'client.js'))
     copyFileSync(join(tools,'browser-world.mjs'),join(path,'world.js'))
-    for(const name of ['valley.js','valley_bg.wasm'])copyFileSync(join(rt.dir,name),join(path,name))
+    for(const name of Object.keys(rt.files)){
+      assert(['valley.js','valley_bg.wasm'].includes(name)||isSnippet(name),'Unexpected WebAssembly module')
+      mkdirSync(dirname(join(path,name)),{recursive:true})
+      copyFileSync(join(rt.dir,name),join(path,name))
+    }
     return {id,packageId,webAssembly:rt.info,bindgen:rt.version,config,formation:data.review?.cutaway?undefined:exhibit.stats.formation,exhibit:basename(exhibit.dir),
       head:exhibit.publication.head,portableHead:fallback.head,portableKey:fallback.key,unscaled:fallback.full,
-      files:hashes(path,['plants.bin','scene.json','settings.json','client.js','world.js','valley.js','valley_bg.wasm'])}
+      files:hashes(path,['plants.bin','scene.json','settings.json','client.js','world.js',...Object.keys(rt.files)])}
   })
   return {dir,report,store,cover,fallback:fallback.store,source:exhibit.dir,channel:existsSync(channel)}
 }

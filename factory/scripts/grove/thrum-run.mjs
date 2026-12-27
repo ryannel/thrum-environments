@@ -48,8 +48,15 @@ export function compile(base,settings,flags,web=false){
     if(existsSync(join(dir,'Cargo.toml')))
       manifest+=name.slice(0,name.lastIndexOf('-'))+' = { path = '+JSON.stringify(dir)+' }\n'
   }
-  if(web)manifest=manifest.replace(', features = ["pinned-metal"]','')
-    .replace('"wgsl", "metal"', '"wgsl", "webgpu"')+'\n'+text(join(src,'Web.in'))
+  if(web){
+    // On engines with a separate scene-page feature, that module also
+    // implements InlineWorld for SkyGame's StillWorld. The WebShell needs
+    // that implementation even when Grove supplies the HTML and controls.
+    const app=text(join(path,'crates/thrum-app/Cargo.toml'))
+    const page=/^scene-page\s*=/m.test(app)?', features = ["scene-page"]':''
+    manifest=manifest.replace(', features = ["pinned-metal"]',page)
+      .replace('"wgsl", "metal"', '"wgsl", "webgpu"')+'\n'+text(join(src,'Web.in'))
+  }
   const version={...(web?{web:true}:{}),sources,diagnostics:!!flags.diagnose,engineLock:fileHash(lock)}
   const dir=join(base,web?'browser':'native','consumer',stamp(version))
   const target=resolve(process.env.GROVE_CARGO_TARGET||join(base,'native','cargo'))

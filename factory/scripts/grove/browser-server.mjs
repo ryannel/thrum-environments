@@ -8,6 +8,12 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const entry=fileURLToPath(import.meta.url)
 export const program=['plants.bin','client.js','world.js','valley.js','valley_bg.wasm','scene.json','settings.json']
+// wasm-bindgen writes inline JavaScript to a crate-specific subdirectory.
+// Only serve modules named by the verified build, including on nested mounts.
+export const isSnippet=name=>/^snippets\/[A-Za-z0-9_-]+-[a-f0-9]{16}\/inline[0-9]+\.js$/.test(name)
+export function programFiles(files){
+  return [...program,...Object.keys(files).filter(isSnippet).sort()]
+}
 export const maps=['floor.f32','walk.json','water.bin']
 const html='<!doctype html><meta charset="utf-8"><title>Loading Thrum…</title><style>body{margin:0;display:grid;place-items:center;height:100dvh;background:#101414;color:#e3eadc;font:16px system-ui}canvas{display:block;max-width:100%;max-height:100dvh;object-fit:contain;outline:none}</style><canvas tabindex="0"></canvas><script src="/client.js" type="module"></script>'
 const byHash=/^\/cas\/([0-9a-f]{64})$/
@@ -103,9 +109,12 @@ export function openPackage(dir){
   for(const name of ['serve.mjs','README.md','index.json'])
     assert.equal(checksum(local(name)),receipt.files[name],'Changed file '+name)
   const data=JSON.parse(readFileSync(local('index.json'),'utf8'))
+  const snippets=receipt.snippets??[]
+  assert(Array.isArray(snippets)&&snippets.every(name=>typeof name==='string'&&isSnippet(name)),'Unexpected WebAssembly module')
+  const allowed=new Set(['head',...program,...maps,...snippets].map(k=>'/'+k))
   const files=new Map()
   for(const [path,{hash,size}] of Object.entries(data)){
-    assert(byHash.test(path)||byPatch.test(path)||['head',...program,...maps].some(k=>'/'+k===path),'Unexpected path '+path)
+    assert(byHash.test(path)||byPatch.test(path)||allowed.has(path),'Unexpected path '+path)
     assert(/^[a-f0-9]{64}$/.test(hash)&&Number.isSafeInteger(size)&&size>0,'Invalid game index')
     const name='payload/'+hash+'.br',file=local(name)
     assert.equal(receipt.files[name],hash,'Unlisted file '+path)
@@ -113,7 +122,7 @@ export function openPackage(dir){
     files.set(path,{file,br:true,size})
   }
   const required=receipt.module?program:program.filter(k=>k!=='world.js')
-  for(const name of ['head',...required,...maps.slice(0,2)])assert(files.has('/'+name),'Missing file '+name)
+  for(const name of ['head',...required,...maps.slice(0,2),...snippets])assert(files.has('/'+name),'Missing file '+name)
   assert(files.has('/cas/'+receipt.portableHead),'Missing game manifest')
   return {dir:root,report:receipt,start:port=>loopback(path=>files.get(path),port),
     mount:prefix=>{assert(files.has('/world.js'),'Re-export this world for use in another game');return mount(prefix,files)}}

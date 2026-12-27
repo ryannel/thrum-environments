@@ -6,7 +6,7 @@ import {mkdirSync,writeFileSync,readFileSync,readdirSync,lstatSync} from 'node:f
 import {brotliCompressSync,brotliDecompressSync,constants} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {tools,publish,sha,fileHash,stamp,save} from './files.mjs'
-import {program,maps,openPackage} from './browser-server.mjs'
+import {programFiles,isSnippet,maps,openPackage} from './browser-server.mjs'
 const server=join(tools,'browser-server.mjs')
 const archive=join(tools,'distribution/archive.py')
 const hashRE=/^[a-f0-9]{64}$/
@@ -74,6 +74,7 @@ export async function exportBrowser(game,base,tar=true){
       index[name]={hash,size:raw.length}
       encoded+=bytes.length;decoded+=raw.length
     }
+    const program=programFiles(game.report.files)
     for(const name of program){
       const raw=regular(join(game.dir,name))
       assert.equal(sha(raw),game.report.files[name],'Changed browser program '+name)
@@ -108,7 +109,7 @@ export async function exportBrowser(game,base,tar=true){
     save(join(path,'index.json'),index)
     files['index.json']=fileHash(join(path,'index.json'))
     return {format:'grove-web-v1',module:'world.js',id,key,packageId,webAssembly:{revision:webAssembly.revision,binary:webAssembly.binary},
-      config,portableHead,counts,requests:Object.keys(index).length,decoded,encoded,files}
+      config,portableHead,counts,snippets:program.filter(isSnippet),requests:Object.keys(index).length,decoded,encoded,files}
   })
   openPackage(dir)
   const result={id,dir,key,packageId,counts:report.counts,requests:report.requests,decoded:report.decoded,encoded:report.encoded}

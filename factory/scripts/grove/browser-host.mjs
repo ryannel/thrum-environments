@@ -1,7 +1,7 @@
 // Only the generated game and verified store are visible on loopback.
 import {join,resolve} from 'node:path'
 import {mkdirSync,mkdtempSync,writeFileSync} from 'node:fs'
-import {loopback,program,maps,openPackage} from './browser-server.mjs'
+import {loopback,programFiles,maps,openPackage} from './browser-server.mjs'
 import {exportBrowser} from './browser-export.mjs'
 import {once} from 'node:events'
 import {createRequire} from 'node:module'
@@ -15,7 +15,7 @@ import {webTiming} from './browser-timing.mjs'
 import {packageBrowser} from './browser-pack.mjs'
 export async function serveGame(game,port=0){
   const files=new Map()
-  for(const name of program)files.set('/'+name,join(game.dir,name))
+  for(const name of programFiles(game.report.files))files.set('/'+name,join(game.dir,name))
   if(game.cover)for(const name of Object.keys(game.cover.product.files))
     files.set('/scatter/'+name,join(game.cover.root,name))
   if(game.probe)files.set('/scene.json',game.probe)

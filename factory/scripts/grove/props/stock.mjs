@@ -27,7 +27,7 @@ export function propSource(id){
   const stock={drift:drift.sha256}
   const shape=id==='waylamp'?['props/waylamp']:['props/timbers','props/timber-grain','../world/terrain']
   const files=['props/stock','props/workshop','props/metalwork',...shape,'materials','math','gltf',
-    'prop','prop-light','basis','geometry-finish','read','release-prop','prop-level','prop-review',
+    'prop','prop-light','basis','geometry-finish','read','packed-document','release-prop','prop-level','prop-review',
     'topology','crossings','macro-inspect','macro-sheet','prop-studio','prop-coverage','outline']
   const generator=sha(JSON.stringify({id,stock,dependencyHash,recipe:trailProps[id],plan:propPlan(id),
     files:files.map(name=>[name,fileHash(join(tools,name+'.mjs'))])})).slice(0,24)

@@ -10,7 +10,9 @@ export function stoneTiers(specimen,budgets){
   // The larger slabs can shed most of their broad faces. Cobbles are
   // already lean. Save enough vertices to round their distant outline.
   const {variant,round}=specimen.tags
-  budgets??=variant>=6?[608,138]:round?[120,42]:[208,44]
+  // Keep the 23 m contour within 5% of the previous level, including
+  // the slivers of the faceted stones in an oblique view.
+  budgets??=variant>=6?[608,142]:round?[120,74]:[208,78]
   const [src]=specimen.parts(),output=[specimen]
   for(const {points,corners,repaired,target:budget} of reducedShell(src.p,src.uv,src.i,budgets,{maxStretch:5,radial:true,conserveVolume:true})){
     assert.equal(repaired,0)

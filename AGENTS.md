@@ -4,6 +4,8 @@ The developer directs the experience. Let their game own the map, intentional ed
 
 ## Core pointers
 
+- **Stone and fallen timber** · Use [`stamp`](factory/scripts/grove/README.md#take-a-rock-or-fallen-log) to extract a stock kit or one variant. Compare [fresh and cached results](docs/verification.md#compare-stone-and-fallen-timber) including the end views of logs.
+
 - **Landscapes**. [Cross sections](factory/scripts/grove/README.md#shape-a-valley-from-cross-sections) support dry channels and wet banks. [Local biome defaults](factory/scripts/grove/README.md#share-a-biome-and-its-materials) include optional treeless palettes and material tint.
 
 - **Spatial layout**: [Block out paths and features](factory/scripts/grove/README.md#block-out-paths-and-features) · Run `blueprint <world>` before growing assets and `check` on the finished terrain.

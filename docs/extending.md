@@ -117,6 +117,12 @@ The [release step](../factory/scripts/grove/release-asset.mjs) packages the veri
 
 The [library writer](../factory/scripts/grove/kit-library.mjs) verifies the staged files, checks the previous kit against its manifest and rebuilds the index under a short writer lock. It refuses to overwrite an edited kit or unrelated index. If indexing fails it restores the prior kit. If a process stops during replacement, inspect `.grove-publish` for the previous kit before recovering the library.
 
+### Build a rock or timber kit
+
+Run `node factory/scripts/grove/publish-asset.mjs family windthrow --out "$THRUM_RUN/kits"` and repeat with `rock`. These are the two stock families available to [`stamp`](../factory/scripts/grove/README.md#take-a-rock-or-fallen-log). Each scene has an exact GLB digest, a range in metres and the same contact data as its procedural counterpart. The [packer](../factory/scripts/grove/stamp-release.mjs) retains position, UV and colour values and packs direction vectors as signed, normalised 16-bit components. The [map writer](../factory/scripts/grove/stamp-maps.mjs) compares the decoded PNGs with the original pixels.
+
+Set `THRUM_ASSETS` to the directory containing `index.json`. The [reader](../factory/scripts/grove/stamp-cache.mjs) verifies the generator, inputs, files, level order and [coverage](../factory/scripts/grove/stamp-source.mjs) before reuse. `cache.families.stamps` in a world build lists newly imported families. An existing local product can be reused without consulting the library. Timber variants can be selected in any order. Stone subsets need their own texture layout. Either family rebuilds when the game overrides one of its terrain layers. Compare the [game files and independent exports](verification.md#compare-stone-and-fallen-timber) after changing the reader or generator.
+
 ### Build a trail prop kit
 
 Start with the [game command](../factory/scripts/grove/README.md#take-a-trail-prop) to take an independent copy. For a library release of the original stock model, run `node factory/scripts/grove/publish-asset.mjs prop waylamp --out "$THRUM_RUN/kits"`. Omit `--game` only for the built-in generator. An identically named game GLB always needs its own rights review.

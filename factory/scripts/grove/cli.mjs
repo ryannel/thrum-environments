@@ -20,6 +20,7 @@ const help=`Grove • asset families and game worlds
   adopt <brief.json>              Add a family recipe to this game's library
   list [search terms]             Find a family or prop
   asset <family|brief.json>       Publish standalone GLBs and material data
+  stamp <rock|windthrow> [variant]  Take a shared kit or one stock variant as three GLBs
   prop <id> [--as name]           Build a trail prop. Add --as to install its GLBs in world/props
   craft <species|family|prop> id  Check the mesh, bearing and levels. --size N sets panel width
   craft <leaves|bark> id image    Prepare and inspect a game-owned study
@@ -121,6 +122,9 @@ export function optionsFor(args){
   const signed=/^-(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
   const {values:f,positionals:[cmd,...pos]}=parseArgs({args:args.map(v=>signed.test(v)?' '+v:v),options,allowPositionals:true})
   for(const [i,s] of pos.entries())if(s[0]===' '&&signed.test(s.slice(1)))pos[i]=s.slice(1)
+  if(cmd==='stamp')for(const key of Object.keys(f))requireValue(['game','out','help'].includes(key),
+    'Unexpected option for a stock stamp.','INVALID_ARGUMENT','--'+key,f[key],['game','out'],
+    'Use stamp rock 7 --out DIR for one variant or stamp rock --out DIR for the shared kit.')
   for(const [key,min,max] of [['candidate',0,65535],['port',0,65535],['video',0,120],['duration',1,3600],['benchmark',0,6000]]){
     if(f[key]==null)continue
     requireValue(/^\d+$/.test(f[key])&&+f[key]>=min&&+f[key]<=max,'Invalid --'+key,
@@ -214,6 +218,10 @@ async function dispatch(root,cmd,pos,f){
     const {edit}=await import('./edit.mjs')
     return log(await edit(root,pos,f))
   }
+  if(cmd==='stamp'){
+    const {makeStamp}=await import('./stamps.mjs')
+    return log(await makeStamp(root,pos,f))
+  }
   if(cmd==='prop'){
     const {makeProp}=await import('./prop-kit.mjs')
     return log(await makeProp(root,pos,f))
@@ -297,7 +305,7 @@ async function dispatch(root,cmd,pos,f){
     }
     const {dir,report,kit}=product
     log({world:kit.descriptor?.id,scope:f.world?'assembled':'standalone',cost:product.family,
-      family:dir,shared:kit.dir,kitCached:kit.cache.hit,prototypes:report.prototypes,levels:report.meshes,
+      family:dir,shared:kit.dir,kitCached:kit.cache.hit,stamps:kit.cache.stamps,prototypes:report.prototypes,levels:report.meshes,
       production:join(kit.dir,'production.md'),review:report.production.review})
     if(cmd!=='asset'){
       const ids=selection?selection.split(','):Object.keys(kit.registry)

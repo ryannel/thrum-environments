@@ -92,7 +92,7 @@ Each call prints one JSON value. It works before `init`, runs no game modules or
 
 `describe schema` returns a dictionary of Draft 7 JSON Schemas. A single named schema is directly consumable by an editor or validator. The `species` and `atlasGroups` contracts cover data exports. The `blueprint` contract describes the output. The other contracts describe inputs. Each feature example stands alone. Check names, relative files, terrain, collisions and budgets through the actual commands. Coordinates are `[x,z]` metres, north toward negative Z, except for `[z,x]` river knots. Enter yaw in degrees. Saved tree choices use radians.
 
-`describe assets` separates procedural families, [trail props](#take-a-trail-prop), game paths and the local MIT library. Set `THRUM_ASSETS` to the library directory when it isn't beside the generator checkout. `hit` checks the current generator fingerprint and loads every variant or prop level. `fallback` means the cached asset cannot be used. `standalone` is a checked independent kit. `unresolved` needs a species definition from outside the stock registry. No library is needed to generate stock content. Tool paths indicate installed files. Test the actual adapter before promising a working target.
+`describe assets` separates procedural families, [rock and log stamps](#take-a-rock-or-fallen-log), [trail props](#take-a-trail-prop), game paths and the local MIT library. Set `THRUM_ASSETS` to the library directory when it isn't beside the generator checkout. `hit` checks the current generator fingerprint and loads every variant or prop level. `fallback` means the cached asset cannot be used. `standalone` is a checked independent kit. `unresolved` needs a species definition from outside the stock registry. No library is needed to generate stock content. Tool paths indicate installed files. Test the actual adapter before promising a working target.
 
 ### Handle a failed command
 
@@ -529,6 +529,28 @@ node tools/grove.mjs deliver river-bend
 - `blueprint` previews the footprint, aperture and approach without loading meshes. `embed` tests the real triangles against the opening and publishes the original GLB bytes beside `embeds.json`. Its `matrix` places the original GLB using four column vectors. The `cooked` transform places geometry already centred on the base. The 1 cm seat keeps the lower edge buried. Repeated copies share mesh and image storage.
 - The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.
 - To review the source mesh in place, run `node tools/grove.mjs preview river-bend` and open the local address it prints. Right-click a visible surface to record a field note with the placement ID and material. Confirm the lighting, movement and silhouette again in the receiving engine.
+
+### Take a rock or fallen log
+
+```sh
+node tools/grove.mjs describe assets rock
+node tools/grove.mjs stamp rock
+node tools/grove.mjs stamp windthrow 5
+node tools/grove.mjs craft family windthrow
+```
+
+`stamp rock` returns the complete family under `build/grove/stamps` or `--out DIR`. Open the returned `gltf` and select one scene. Keep the `.bin`, `textures`, `manifest.json` and `LICENSE` beside it. All variants share the same maps. The manifest maps `registry["rock-7"].levels[1].scene` to the middle model of rock 7. Positions use metres, Y points up and the normal and tangent directions use `KHR_mesh_quantization`.
+
+Give a variant number to get three self-contained GLBs, `family.json` and the licence. Use one level at a time. Each GLB contains the maps it uses, so choose the shared kit for a collection. The `bytes` per level count geometry alone. The hash covers the complete GLB.
+
+| Family | Variants | Change detail at | End of last range |
+|---|---|---|---|
+| `rock` | 0–5 rounded stones, 6–9 jointed rock | 8 and 23 m | 68 m |
+| `windthrow` | 0–3 forest floor, 4–5 washed timber | 6.5 and 18 m | 46 m |
+
+Use the numbers in `understory` to grow these forms on terrain. A log follows local X. Its centreline lies above its supporting contacts, so check the pitch and contact at both ends after placement. For a named game brief use `asset <name>`. The `stamp` command reads only the stock definitions and leaves game inputs untouched.
+
+`craft family rock` and `craft family windthrow` inspect the packed geometry and lossless maps. Check each macro sheet and [compare levels](#compare-prop-levels), especially logs viewed along their axis. A stock kit must retain at least 95% silhouette overlap at all 11 angles on both changes. Also look at the lighting on the grain, the bark edge and the ridges of the rock as you move.
 
 ### Take a trail prop
 

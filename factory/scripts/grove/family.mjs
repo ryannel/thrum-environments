@@ -20,12 +20,12 @@ export function specimen(lib,name,out){
   return {stats,topology:topology(model),stretch:model.parts.map(p=>textureStretch(p)).filter(Boolean)}
 }
 
-export async function makeFamily(out,brief,limits){
+export async function makeFamily(out,brief,limits,options){
   const request=typeof brief==='string'?{kind:brief}:brief
   const {kind,id=kind}=request
   assert(/^[a-z][a-z0-9-]+$/.test(id),'Give a short family ID')
   const spec=familySpec(request)
-  const kit=await catalog(out,spec)
+  const kit=await catalog(out,spec,undefined,options)
   admit(kit,limits)
   if(request.limits!==undefined)admit(kit,{[kind]:request.limits})
   const input={request,kit:kit.key,writer:fileHash(join(tools,'family.mjs')),test:fileHash(join(tools,'topology.mjs'))}

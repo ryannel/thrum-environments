@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {copyFileSync,cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {json,save,sources} from './files.mjs'
@@ -12,7 +12,11 @@ import {checkPropCoverage,makeStockProp} from './props/stock.mjs'
 
 // Copy the actual interchange which passed verification, with one selectable
 // scene per level so a glTF viewer never piles all variants on top of a tree.
-async function meshKit(pack,id,{dir,base,species,registry}){
+async function meshKit(pack,id,{dir,base,species,registry,mesh}){
+  if(mesh){
+    cpSync(dir,pack,{recursive:true})
+    return mesh
+  }
   const doc=json(join(dir,base+'.gltf'))
   assert.equal(doc.buffers.length,1)
   assert.equal(doc.buffers[0].uri,base+'.bin')
@@ -84,6 +88,10 @@ export async function publishAsset(kind,id,assetsRoot,{game,source,panelSize=512
       }
     }
     if(mesh){
+      if(mesh.family){
+        const {checkStampCoverage}=await import('./stamp-source.mjs')
+        checkStampCoverage(mesh)
+      }
       const check=await inspect(join(pack,id+'.gltf'))
       assert.equal(check.warnings,0,'Invalid published glTF '+JSON.stringify(check))
     }else mesh=textureKit(pack,directory,report)

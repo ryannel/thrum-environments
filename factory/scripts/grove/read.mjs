@@ -16,11 +16,25 @@ import {instanceKey} from './probe.mjs'
 const types={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}
 const count={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}
 export function library(dir,base){
-  const g=json(join(dir,base+'.gltf')),bytes=readFileSync(join(dir,base+'.bin'))
+  return readLibrary(json(join(dir,base+'.gltf')),readFileSync(join(dir,base+'.bin')))
+}
+export function readLibrary(g,bytes){
   function slice(index){
     const a=g.accessors[index],v=g.bufferViews[a.bufferView],T=types[a.componentType]
-    assert(T&&!v.byteStride&&!a.sparse)
-    return new T(bytes.buffer,bytes.byteOffset+(v.byteOffset||0)+(a.byteOffset||0),a.count*count[a.type])
+    const start=v.byteOffset??0,offset=a.byteOffset??0,width=count[a.type]
+    assert(v.buffer===0&&Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(v.byteLength)&&
+      start+v.byteLength<=bytes.byteLength&&Number.isSafeInteger(offset)&&offset>=0&&
+      Number.isSafeInteger(a.count)&&a.count>0&&Number.isInteger(width)&&!a.sparse,'Invalid library view')
+    if(a.componentType===5122){
+      assert(a.normalized&&(width===3||width===4)&&v.byteStride===8&&
+        offset===0&&v.byteLength===8*a.count,'Invalid packed direction')
+      const q=new Int16Array(bytes.buffer,bytes.byteOffset+start,a.count*4)
+      const f=new Float32Array(a.count*width)
+      for(let i=0;i<a.count;i++)for(let j=0;j<width;j++)f[i*width+j]=Math.max(-1,q[i*4+j]/32767)
+      return f
+    }
+    assert(T&&!v.byteStride&&offset+a.count*width*T.BYTES_PER_ELEMENT<=v.byteLength,'Invalid library accessor')
+    return new T(bytes.buffer,bytes.byteOffset+start+offset,a.count*width)
   }
   return Object.fromEntries(g.meshes.map(m=>{
     const parts=m.primitives.map(p=>{

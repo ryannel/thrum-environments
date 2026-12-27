@@ -16,7 +16,7 @@ const common=['catalog','components','recipe','layers','texture-period','files',
 const recipes={
   fir:['fir','shoot','shoot-fit','crown-prune','card-width'],parasol:['cinder','shell','graft','fibres'],glass:['rosette','shell','normal-fit','reduce'],
   column:['jointing','column','normal-fit','reduce'],rock:['normal-fit','stone-hull','stone','stone-tier','alluvium','reduce'],
-  tuft:['verge','shoot-junction','leaf-space','sward','curve','specimen-sheet'],windthrow:['windthrow','fuse','normal-fit','reduce','wood','cone','buttress'],
+  tuft:['verge','shoot-junction','leaf-space','sward','curve','specimen-sheet'],windthrow:['windthrow','fallen-bole','fuse','normal-fit','reduce','wood','cone','buttress'],
   stump:['windbreak','normal-fit','reduce','box-bake','fuse','tier-choice'],fern:['fern','shield','rachis'],
   maple:['maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer'],willow:['willow','shoot-junction','posture','blade-reduce','blade-transfer'],
   salal:['card-width','verge','shoot-junction','posture','leaf-space','willow','blade-reduce','blade-transfer'],sorrel:['sorrel','tier-choice'],
@@ -27,6 +27,9 @@ const speciesBase=['species-registry','registry-scope','species/index','botanica
 export function catalogFiles(kinds){
   const files=new Set(common)
   for(const kind of kinds){
+    if(kind==='rock'||kind==='windthrow'){
+      for(const file of ['stamp-source','stamp-cache','packed-document','kit-library','prop-level'])files.add(file)
+    }
     if(Object.hasOwn(recipes,kind)){
       for(const file of recipes[kind])files.add(file)
     }else if(Object.hasOwn(SPECIES,kind)){

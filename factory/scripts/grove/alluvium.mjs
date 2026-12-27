@@ -151,7 +151,9 @@ function paint(atlas,id,tile,texture,mesh){
   return covered
 }
 
-export async function stoneAtlas(dir,ids,mineralSource){
+// Build the chart in memory so a library can write its lossless maps
+// directly. The runtime cooker can still choose its own encoding.
+export async function stoneCharts(dir,ids,{gneiss,riverstone}={}){
   const {tiles,side:size}=stoneLayout(ids)
   const create=()=>Buffer.alloc(size*size*3)
   const atlas={albedo:create(),normal:create(),orm:create(),size}
@@ -160,15 +162,25 @@ export async function stoneAtlas(dir,ids,mineralSource){
   for(const id of ids){
     const tile=tiles[id],res=Math.round(tile[2]*size*.62)
     const source=id<6?'gneiss':'riverstone',key=source+res
-    if(!cache[key])cache[key]=await sources(dir,source,res,id>=6?mineralSource:undefined)
+    if(!cache[key])cache[key]=await sources(dir,source,res,id<6?gneiss:riverstone)
     const specimen=stone(id,0,'riverstone',tile)
     shapes.set(id,stoneTiers(specimen))
     painted+=paint(atlas,id,tile,cache[key],specimen)
   }
+  return {atlas,size,tiles,painted,make:(id,level)=>shapes.get(id)[level]}
+}
+
+export async function writeStoneMaps(dir,atlas){
+  const {size}=atlas
   for(const [suffix,buf,dimension,quality] of [['',atlas.albedo,size,94],['.normal',atlas.normal,size,94],['.orm',atlas.orm,Math.min(512,size/2),90]]){
     await sharp(buf,{raw:{width:size,height:size,channels:3}})
       .resize(dimension,dimension).jpeg({quality,chromaSubsampling:'4:4:4'}).toFile(join(dir,'alluvium'+suffix+'.jpg'))
   }
-  return {size,tiles,painted,make:(id,level)=>shapes.get(id)[level]}
+}
+
+export async function stoneAtlas(dir,ids,mineralSource,gneiss){
+  const {atlas,...shapes}=await stoneCharts(dir,ids,{riverstone:mineralSource,gneiss})
+  await writeStoneMaps(dir,atlas)
+  return shapes
 }
 

@@ -198,6 +198,19 @@ Godot 4.5.1 cast 105 rays at the physical treads per world and drove a capsule f
 
 Reversing the page build order in a fresh offline install reproduced all checked files byte for byte. The pond edit reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. All 74 Metal views were clear of clipping. Shared meshes used 56,392,200 and 24,713,540 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes. Both standalone WebGPU exports passed 35 captures each after unpacking, including two manual movement checks apiece. The browser chose RGBA8 on Apple silicon. These texture sizes apply to ASTC only.
 
+### Compare stone and fallen timber
+
+```sh
+node --test factory/scripts/grove/stamps.test.mjs
+node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/stamp-study.mjs "$THRUM_RUN/study"'
+```
+
+Add `--against DIR` after the study directory for a read-only comparison with an existing library. The [study](../factory/scripts/grove/integration/stamp-study.mjs) also accepts `rock` or `windthrow` to check just one family. Save selected evidence from `proof` before the temporary run ends.
+
+The installed study compared all 48 packed GLBs with fresh exports, including their tangent frames and embedded textures. All 96 views hit the intended surfaces. Every level had one connected assembly. The [silhouette test](../factory/scripts/grove/README.md#compare-prop-levels) measured 32 changes at 11 angles each. The minimum overlap was 95.387% for rocks and 95.381% for logs. Review the end views at 18 m. A small change in branch width can account for much of the remaining difference.
+
+The combined geometry occupies 808,580 bytes for stone and 3,225,544 bytes for timber. Compare `proof/stamps.json` and the individual product receipts. Check the complete families, reversed stone order, two log selections, a single stone and a world with its own gneiss gain. All seven cases must produce identical files and reports with and without the library. The last two must use the game's own bake.
+
 ### Compare a trail kit with an offline build
 
 Run `node --test factory/scripts/grove/prop-kit.test.mjs`. The test publishes a temporary three-level lamp, compares every game GLB with the offline result and checks edited files, stale generators, a damaged texture and conflicting names. Run `craft prop` on the game copy to check the actual extracted mesh, including the coordinates on pieces with no current texture.

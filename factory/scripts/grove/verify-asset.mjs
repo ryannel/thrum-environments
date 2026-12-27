@@ -19,6 +19,7 @@ import {library} from './read.mjs'
 import {modelFromRead} from './thrum-assets.mjs'
 import {inspectModelSheet} from './macro-inspect.mjs'
 import {verifySpecies} from './verify-species.mjs'
+import {stampKinds} from './stamp-source.mjs'
 
 async function family(root,id,inputs,dir,cache,panelSize,exportMesh){
   const file='world/families/'+id+'.json'
@@ -30,10 +31,18 @@ async function family(root,id,inputs,dir,cache,panelSize,exportMesh){
     assert(!exportMesh||!SPECIES[kind],'Publish a botanical family through the species gate')
     if(SPECIES[kind])inputs.species(kind)
     const {makeFamily}=await import('./family.mjs')
-    const {dir:folder,kit}=await makeFamily(cache,brief)
+    const {dir:folder,kit}=await makeFamily(cache,brief,undefined,{assetsRoot:null})
     inputs.include(Object.keys(json(join(kit.dir,'inputs.json')).sources))
     const models=library(kit.dir,'library')
     const {name,registry}=json(join(folder,'family.json'))
+    if(stampKinds.includes(kind)){
+      const {packStamps}=await import('./stamp-release.mjs')
+      const {inspectStamps}=await import('./stamp-review.mjs')
+      const packed=await packStamps(join(cache,'stamps'),id,kind,kit,models)
+      const review=await inspectStamps(packed,name,dir,panelSize)
+      if(exportMesh)await exportMesh({dir:packed.dir,mesh:packed.mesh})
+      return {label:name,kit:kit.key,registry,...review}
+    }
     const sheets=[]
     for(const [key,asset] of Object.entries(kit.registry)){
       const row=registry[key],model=modelFromRead(models[asset.levels[0].name])
@@ -75,6 +84,12 @@ export async function verifyAsset(root,kind,id,{outDir,source,panelSize=448,expo
     }else{
       const {inspectStudy}=await import('./study-review.mjs')
       data=await inspectStudy(kind,id,source,inputs,dir,panelSize)
+    }
+    if(data.packed){
+      const limit=maxDetached??.05
+      assert(Number.isFinite(limit)&&limit>=0&&limit<=1,'max-detached must be a fraction from 0 to 1')
+      for(const row of data.sheets)assert(row.worstDetached<=limit,
+        row.asset+' disconnected silhouette at thumbnail or first detail change ('+row.worstDetached+' > '+limit+')')
     }
     const provenance=inputs.review(kind,id)
     const files=hashes(dir)

@@ -35,8 +35,8 @@ export function studioPart(part,model,textures){
   const base=textures[paint.color],normal=textures[paint.normal],surface=textures[paint.orm]
   const emission=textures[paint.emissive],glow=paint.emission??[0,0,0]
   const count=attributes.POSITION.length/3
-  const fitted=normal?basis({indices,attributes:{...attributes,TANGENT:new Float32Array(count*4)}}):part
-  const {POSITION:p,NORMAL:n,TANGENT:t,TEXCOORD_0:uv}=fitted.attributes
+  const fitted=normal&&!attributes.TANGENT?basis({indices,attributes:{...attributes,TANGENT:new Float32Array(count*4)}}):part
+  const {POSITION:p,NORMAL:n,TANGENT:t,TEXCOORD_0:uv,COLOR_0:colors}=fitted.attributes
   const albedo=[1,1,1],orm=[1,1,1],grain=[0,0,1],light=[1,1,1]
   function shade(buf,offset,eye,i,j,k,a,b,c,back){
     const u=a*uv[2*i]+b*uv[2*j]+c*uv[2*k],v=a*uv[2*i+1]+b*uv[2*j+1]+c*uv[2*k+1]
@@ -77,10 +77,12 @@ export function studioPart(part,model,textures){
       4.2*panel(.8*rx+.36*ry+.48*rz,.029,blur)
     const grazing=(1-facing)**5*(1-.72*rough)
     for(let d=0;d<3;d++){
-      const pigment=albedo[d]*paint.tint[d]
+      const tint=colors?(a*colors[i*4+d]+b*colors[j*4+d]+c*colors[k*4+d])/255:1
+      const pigment=albedo[d]*paint.tint[d]*tint
       const f0=.04*(1-metal)+pigment*metal
       const reflected=f0+(1-f0)*grazing
-      const lit=(diffuse*pigment*(1-reflected)+specular*reflected)*orm[0]
+      const occlusion=paint.occlusion===undefined?orm[0]:1+paint.occlusion*(orm[0]-1)
+      const lit=(diffuse*pigment*(1-reflected)+specular*reflected)*occlusion
       buf[offset+d]=film(lit+glow[d]*(paint.energy??1)*light[d])
     }
   }

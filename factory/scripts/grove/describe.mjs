@@ -1,5 +1,7 @@
 // Discovery never imports a game's JavaScript, runs an executable, writes
 // a build, or needs a working game profile. All results are JSON values.
+import {loadPrebuiltStamps} from './stamp-cache.mjs'
+import {stampKinds,stampRanges} from './stamp-source.mjs'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -20,7 +22,7 @@ const examples={
   init:[['preview','both'],['thrum','canyon'],['godot','alpine'],['thrum','all']],list:[['rock']],reference:[['art/reference.png']],
   craft:[['family','rock'],['species','cedar'],['prop','shelter'],['material','rust','gravel'],['leaves','summer','art/study.png']],
   material:[['gravel','art/bed.png','--as','rust']],asset:[['fir']],adopt:[['brief.json']],
-  prop:[['waylamp'],['waylamp','--as','beacon']],
+  prop:[['waylamp'],['waylamp','--as','beacon']],stamp:[['rock'],['windthrow','2']],
   review:[['rock','rock-6']],outlines:[['fir']],blueprint:[['all'],['river-bend','--bounds=-40,-60,40,40'],['river-bend','--perspective']],
   embed:[['all']],terrain:[['all']],build:[['river-bend']],check:[['river-bend']],deliver:[['all']],
   edit:[['river-bend','show'],['river-bend','carve','camp','35','15','5','--dry-run','--map'],
@@ -117,6 +119,7 @@ function library(term){
       let cache='standalone'
       if(kind==='species')cache=!known?'unresolved':loadPrebuiltSpecies(id,SPECIES[id].variants,null,{assetsRoot:root})?'hit':'fallback'
       if(kind==='prop'&&biome==='props'&&Object.hasOwn(trailProps,id))cache=loadPrebuiltProp(id,root)?'hit':'fallback'
+      if(kind==='family'&&biome==='families'&&stampKinds.includes(id))cache=loadPrebuiltStamps(id,root)?'hit':'fallback'
       assets.push({...asset,label:m.label,license:m.license,fingerprint:m.fingerprint,
         preview:prefix+'/preview.png',gltf:m.files[id+'.gltf']?prefix+'/'+id+'.gltf':undefined,
         verified:true,cache})
@@ -173,6 +176,8 @@ export function describeGrove(root,args,help,options){
     try{return {...row,defaults:biomeData(root,row.id)}}catch(error){return {...row,issue:error.message}}
   })}
   if(topic==='assets')return {families:search().filter(q=>!name||q.kind===name),
+    stamps:search().filter(q=>stampKinds.includes(q.kind)&&(!name||q.kind===name))
+      .map(({kind:id,label,forms:variants})=>({id,label,variants,ranges:stampRanges[id]})),
     props:propList().filter(selected),game:[...files,...familyPaths(root).filter(selected)],library:library(name)}
   assert.fail('Unknown describe topic. Choose command, schema, tools, biomes, species or assets.')
 }

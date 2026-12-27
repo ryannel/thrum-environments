@@ -19,6 +19,8 @@ For a ground view, use `blueprint <world> --perspective` or add `--perspective` 
 
 For gullies on a generated slope, try `strata.incision` with `{"depth":6,"span":18}` in the world recipe. Compare `incision.peak` and `removedM3` before settling with the separate `earthwork` for layout grading. Keep imported surveys intact.
 
+Select [rocks and fallen logs](../../factory/scripts/grove/README.md#take-a-rock-or-fallen-log) through `understory`. Use `stamp` for a standalone copy. The game controls the terrain materials and the selected variants. Review the uphill and downhill contacts in the delivered scene.
+
 For [stock trail fixtures](../../factory/scripts/grove/README.md#take-a-trail-prop), use `describe assets`, then `prop waylamp --as waylamp` to take an independent copy. Use the returned `asset` in a `line` and test the spacing and path clearance. For a crossing, alternate the three tread finishes and check the rail joins after fitting.
 
 Use `edit <world> show` to find existing additions. Preview a clearing, path, structure or thinning zone with `--dry-run --map`. Combine related changes in one `edit <world> apply FILE`. Read the proposed diff before using `--expect` to replace any existing addition. Preserve designer choices when resolving a conflict.

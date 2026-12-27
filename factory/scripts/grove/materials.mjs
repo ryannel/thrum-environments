@@ -158,9 +158,7 @@ export async function material(dir,id,size=tileSizes[id],consume=null,override={
   }
   if(given?.orm)given.orm.copy(orm)
   if(consume)consume({rgb,normal,orm,size})
-  else for(const [name,pix,n,quality] of [[id,rgb,size,92],[id+'.normal',normal,size,94],[id+'.orm',orm,size/2,88]]){
-    await rawImage(pix,size).resize(n,n).jpeg({quality,chromaSubsampling:'4:4:4'}).toFile(join(dir,name+'.jpg'))
-  }
+  else await writeTile(dir,id,{rgb,normal,orm,size})
   const seam=(vertical)=>{
     let edge=0,interior=0
     for(let i=0;i<size;i++){
@@ -174,6 +172,13 @@ export async function material(dir,id,size=tileSizes[id],consume=null,override={
     seamToInterior:id==='heartwood'?null:[seam(false),seam(true)],estimatedRoughness:given?.orm?null:rough,
     ...(given?{pixels:given.shape,normal:given.normal?'authored':'estimated',orm:given.orm?'authored':'estimated',
       tile:override.source.tileable?'repeat':'cut',gain:light,depth:strength}:{})}
+}
+
+// Library hits and offline materials use the same delivery encoding.
+export async function writeTile(dir,id,{rgb,normal,orm,size}){
+  for(const [name,pix,n,quality] of [[id,rgb,size,92],[id+'.normal',normal,size,94],[id+'.orm',orm,size/2,88]]){
+    await rawImage(pix,size).resize(n,n).jpeg({quality,chromaSubsampling:'4:4:4'}).toFile(join(dir,name+'.jpg'))
+  }
 }
 
 // Dilate valid RGB into empty pixels before generating mips. Never expand alpha.

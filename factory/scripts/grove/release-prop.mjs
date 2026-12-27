@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {local} from './project.mjs'
-import {Document} from './gltf.mjs'
+import {PackedDocument} from './packed-document.mjs'
 import {asModel} from './read.mjs'
 import {decodeProp,propMaterial} from './prop.mjs'
 import {attachPoints} from './prop-light.mjs'
@@ -14,29 +14,9 @@ import {finish} from './geometry-finish.mjs'
 import {json} from './files.mjs'
 import {propLevel} from './prop-level.mjs'
 
-// Retain the exact positions of steps, joints and feet. Signed normalised
-// directions halve the normal and tangent cost and keep 4-byte alignment.
-class PropDocument extends Document{
-  attribute(name,a){
-    if(!['NORMAL','TANGENT'].includes(name))return super.attribute(name,a)
-    const width=name==='NORMAL'?3:4,count=a.length/width
-    const q=new Int16Array(count*4)
-    for(let i=0;i<count;i++)for(let k=0;k<width;k++){
-      const v=a[i*width+k]
-      assert(Number.isFinite(v)&&Math.abs(v)<1.001,'Invalid '+name)
-      q[i*4+k]=Math.round(v*32767)
-    }
-    const view=this.bytes(q,34962)
-    this.g.bufferViews[view].byteStride=8
-    return this.g.accessors.push({bufferView:view,componentType:5122,normalized:true,type:'VEC'+width,count})-1
-  }
-}
-
 export async function releaseProp(game,pack,{id,levels}){
-  const doc=new PropDocument({wind:false,processPart:p=>finish(basis(p))})
+  const doc=new PackedDocument({wind:false,processPart:p=>finish(basis(p))})
   const materials=new Map(),written=new Set(),lods=[]
-  doc.g.extensionsRequired=['KHR_mesh_quantization']
-  doc.g.extensionsUsed=['KHR_mesh_quantization']
   for(const [i,level] of levels.entries()){
     const model=await decodeProp(readFileSync(local(game,'world/props/'+level.id+'.glb')))
     assert.equal(model.hash,level.sha256,level.id+' changed after inspection')

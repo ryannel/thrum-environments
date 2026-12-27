@@ -23,7 +23,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "881b1e4e34619ea60acc0c604635d70e61cbddcacf8f6f23906f20c2e61f6ead",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "3c42b923062de28af68928aa0f0ce9b8a3ab7fbe",
+          "review": ".orchestrate/evidence/LADYFERN/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes (`WP1.1`, `WP1.2`, `WP1.3`, and `WP1.4` all `pass` with zero Must Fix findings). [ladyfern.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/ladyfern.mjs) upgrades Lady fern (*Athyrium filix-femina*) into a self-contained **species module** backed by a dedicated `512\u00d7512` POT MIT photographic cutout **atlas group** (`ladyfern-leaves`, `ladyfern.cutout.png`, `blockMips: 349525`, moving completely off `pnw-leaves`), a grounded dark scaly rhizome crown with papery basal chaff scales and 3D coiled fiddlehead crosiers, continuous 3D grooved stipes/rachises, and arching diamond-lanceolate doubly-pinnate fronds with 3D V-trough pinna dihedral totaling `347,864` B (`339.71 KiB <= 360 KiB`) across all 9 variant-LOD models. Independent **species gate** execution (`--max-detached 0`), Variant 2, multi-azimuth/underside/play-scale/bare-crown/LOD renders, `catalog()` / `inspectProduction()` and `thrum-assets` round-trip audits, and full-resolution side-by-side inspection beside [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) and [gold-salmonberry.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salmonberry.png) confirm every whole-plant, close-up anatomical, provenance, isolation, and budget requirement is met, with three verified Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 6438008,
+            "output": 99203,
+            "turns": 1
+          },
+          "at": "2026-12-27T10:00:37Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The owner added to docs/plans/VISION.md on 2026-12-27: \"Let's get the remaining pnw species in\". Plan the final 4 Pacifi",
@@ -54,6 +80,13 @@
           "output": 161547,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "3c42b923062de28af68928aa0f0ce9b8a3ab7fbe",
+        "review": ".orchestrate/evidence/LADYFERN/WP1-review.md",
+        "checked": "3ce9c89c324b468e90dacd603dc73c6056535a9c",
+        "at": "2026-12-27T10:00:37Z"
       }
     }
   },

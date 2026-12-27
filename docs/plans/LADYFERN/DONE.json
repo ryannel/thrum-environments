@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Lady fern (Athyrium filix-femina) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -30,7 +30,9 @@
           ],
           "target": "species-macro",
           "builder_result": "pass",
-          "evidence": ".orchestrate/evidence/ladyfern/ladyfern-report.json and .orchestrate/evidence/LADYFERN/WP1/ladyfern-report.json (0 glTF errors/warnings, 0 topology/bearing/wind errors, worstDetached === 0 across v0/v1, dedicated 512x512 POT ladyfern-leaves MIT cutout atlas at spec.atlas[0] off pnw-leaves, 347,864 B / 339.7 KiB <= 360 KiB across all 9 variant-LOD models, 3 inspect panels pinna-pinnules/frond-arch-taper/rhizome-crown, planPalette full & tight verified, wind.mjs suppressed === 0, npm test 478/478 pass); see .orchestrate/evidence/LADYFERN/WP1/notes.md"
+          "evidence": ".orchestrate/evidence/ladyfern/ladyfern-report.json and .orchestrate/evidence/LADYFERN/WP1/ladyfern-report.json (0 glTF errors/warnings, 0 topology/bearing/wind errors, worstDetached === 0 across v0/v1, dedicated 512x512 POT ladyfern-leaves MIT cutout atlas at spec.atlas[0] off pnw-leaves, 347,864 B / 339.7 KiB <= 360 KiB across all 9 variant-LOD models, 3 inspect panels pinna-pinnules/frond-arch-taper/rhizome-crown, planPalette full & tight verified, wind.mjs suppressed === 0, npm test 478/478 pass); see .orchestrate/evidence/LADYFERN/WP1/notes.md",
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/LADYFERN/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -39,8 +41,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/ladyfern/ladyfern-v0.png and .orchestrate/evidence/ladyfern/ladyfern-v1.png (mirrored under .orchestrate/evidence/LADYFERN/WP1/) inspected at full resolution beside docs/references/gold-salal.png and docs/references/gold-salmonberry.png; full checklist in .orchestrate/evidence/LADYFERN/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/LADYFERN/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -49,8 +51,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/ladyfern/ladyfern-v0.png, .orchestrate/evidence/ladyfern/ladyfern-v1.png, and .orchestrate/evidence/ladyfern/ladyfern-atlas.png (mirrored under .orchestrate/evidence/LADYFERN/WP1/) inspected at full resolution beside docs/references/gold-salal.png and docs/references/gold-salmonberry.png across pinna-pinnules, frond-arch-taper, and rhizome-crown close-ups; full checklist in .orchestrate/evidence/LADYFERN/WP1/notes.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/LADYFERN/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -59,8 +61,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/LADYFERN/WP1/notes.md (diff strictly isolated to factory/scripts/grove/species/ladyfern.mjs; 8 bare MIT source keys swordpair/salal/flush/patina/willow/moss/bark/drift verified against inputs.json; moved off pnw-leaves onto 512x512 POT ladyfern-leaves with rgba8Mips: 1398101, blockMips: 349525; 339.7 KiB <= 360 KiB total across 9 models, estMeshKiB: 340)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/LADYFERN/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

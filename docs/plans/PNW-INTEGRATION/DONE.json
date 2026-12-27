@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Prove full 21-species River Bend and Cinder Reach on Thrum Metal",
-      "status": "not_started",
+      "status": "in_progress",
       "depends_on": [
         "HUCKLEBERRY:WP1",
         "DOGWOOD:WP1",
@@ -28,8 +28,8 @@
             "factory/"
           ],
           "target": "thrum-metal",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": "Commit 0ec7cfd (thrum-engine 19c34a5, modified:false): agent_loop.py check passed (WP1.1 exit 0; npm test 478/478). River Bend 21-species + inSitu: sharedMesh 63.01/64 MiB, inSitu 4.43 MiB, totalMesh 67.43/96 MiB, ASTC4x4 63.86/64 MiB, all 21 species >0 placed & resident, 7/7 golden-hour 1280x720 stills (0 clipped, flow:true). Cinder Reach unmodified: sharedMesh 8.94 MiB, ASTC4x4 56.87/64 MiB, 5/5 default-daylight 1280x720 stills (0 clipped). Saved in .orchestrate/evidence/PNW-INTEGRATION/report.json and .orchestrate/evidence/PNW-INTEGRATION/WP1/verification.md.",
           "verdict": "",
           "review": ""
         },
@@ -38,8 +38,8 @@
           "statement": "All 7 golden-hour 21-species River Bend Thrum Metal stills (shoreline/riparian and woodland/bank views) read as a cohesive, grounded AAA Pacific Northwest valley beside docs/images/bank-metal.png, docs/images/host-after-metal.png, and docs/references/, and all 5 Cinder Reach Thrum Metal stills match docs/images/cinder-metal.png with zero visual regressions.",
           "inspect": "Run `npm run scratch -- node factory/scripts/grove/verify-pnw-integration.mjs --out .orchestrate/evidence/PNW-INTEGRATION` (or inspect the captures freshly emitted by WP1.1 on this commit) and open all 7 River Bend golden-hour stills (.orchestrate/evidence/PNW-INTEGRATION/river-bend/00000.png..00006.png: shoreline/riparian views 00000.png East3, 00001.png Opening, 00003.png Shingle, 00006.png Bend and trail/woodland/bank views 00002.png Trail, 00004.png Woodland, 00005.png Bank) beside docs/images/bank-metal.png, docs/images/host-after-metal.png, and the gold references in docs/references/ (gold-salal.png, gold-maple.png, gold-flower.png, gold-salmonberry.png), plus all 5 Cinder Reach stills (.orchestrate/evidence/PNW-INTEGRATION/cinder/00000.png..00004.png: Opening, Trail, Garden, Collectors, Island) beside docs/images/cinder-metal.png. First say in one sentence whether the 21-species River Bend stills read as a cohesive, grounded AAA Pacific Northwest valley matching the Metal baselines and gold references while Cinder Reach reads intact beside cinder-metal.png, and if not, what stands out as artificial or regressed. Then answer yes or no: 1. across both shoreline/riparian and trail/woodland/bank River Bend views, all integrated trees, shrubs, ferns, forbs, fungi, and moss blend naturally in foliage/bark color, PBR roughness, backlit transmission, and plant scale/proportion alongside fir, maple, willow, salal, and fern; 2. foreground and mid-ground banks, woodland floor, nurse wood, and river margins show clean ground contact, photographic foliage, and real 3D organs with zero missing textures, clipped voids, floating stems, synthetic vector-cutout shapes, or X-crossed billboards; 3. shoreline and gravel-bar views (00000.png, 00001.png, 00003.png, 00006.png) integrate riparian vegetation (alder, dogwood, willow, salmonberry) and flowing river water cleanly along the banks without clipping the water surface; 4. all 5 Cinder Reach stills (cinder/00000.png..00004.png) match docs/images/cinder-metal.png in warm low-angle basin lighting, gilled parasol collectors, glass rosettes, column basalt scarps, and water surface with zero missing textures, clipped voids, or leaked temperate species.",
           "target": "thrum-metal",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": "Commit 0ec7cfd: visually inspected all 7 River Bend golden-hour Metal stills (.orchestrate/evidence/PNW-INTEGRATION/river-bend/00000.png..00006.png) and all 5 Cinder Reach Metal stills (.orchestrate/evidence/PNW-INTEGRATION/cinder/00000.png..00004.png) beside docs/images/bank-metal.png, docs/images/host-after-metal.png, docs/images/cinder-metal.png, and docs/references/; all 4 checklist criteria pass with grounded 3D organs, cohesive foliage/bark/lighting, clean riparian shorelines, and zero Cinder Reach regressions. Notes in .orchestrate/evidence/PNW-INTEGRATION/WP1/verification.md.",
           "verdict": "",
           "review": ""
         },
@@ -48,8 +48,8 @@
           "statement": "verify-pnw-integration.mjs derives every budget, population, and still metric from genuine scratch builds, Thrum cooker projections, and Metal renders against unmodified examples/grove.json device/cell limits, without mutating examples/, ../thrum-engine, MIT provenance, or npm test speed.",
           "ask": "Reading the diff for PNW-INTEGRATION: 1. does factory/scripts/grove/verify-pnw-integration.mjs initialize a fresh scratch Thrum game via init() without mutating examples/ or weakening examples/grove.json delivery caps (mac 96 MiB mesh / 64 MiB texture, chrome 64 MiB mesh / 112 MiB texture, maxInstances 8192, maxPlacementKiB 512, maxShapes 256) or study projection bounds, and read every report.json metric directly from real checks/<world>.json, exhibit/<projection>/projection.json (publication.profiles.ASTC4x4.payload and stats.inSitu.meshBytes + stats.types), and thrumRun stills receipt.json outputs? 2. does the scratch 21-species River Bend recipe preserve all 8 starter botanical species, the 4 non-botanical starter families, and river-bend.choices.json, add all 13 SPECIES modules with positive floor.density and projection.inSitu enabled, and leave Cinder Reach's starter recipe unmodified under authored default daylight? 3. were ../thrum-engine and MIT provenance (assets.lock.json / factory/environments/grove/sources/inputs.json) left untouched, and does package.json's npm test remain free of slow GPU/thrum-cook runs?",
           "target": "thrum-metal",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": "Commit 0ec7cfd: audited factory/scripts/grove/verify-pnw-integration.mjs, verify-pnw-integration.test.mjs, exhibit.mjs, and git diff; scratch init() preserves unmodified examples/grove.json caps and river-bend.choices.json, leaves examples/, ../thrum-engine, assets.lock.json, inputs.json, and package.json untouched, and npm test completes offline in ~25 s (478/478). Notes in .orchestrate/evidence/PNW-INTEGRATION/WP1/verification.md.",
           "verdict": "",
           "review": ""
         }

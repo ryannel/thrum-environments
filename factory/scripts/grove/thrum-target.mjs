@@ -60,6 +60,7 @@ path = "versions/${version}/host.rs"
 [features]
 default = ["game-bridge"]
 game-bridge = []
+tier-counters = []
 ${npc?'npc = ["game-bridge", "dep:thrum-npc", "dep:thrum-sim3d"]':''}
 diagnostics = ["thrum-asset-gpu/draw-probe"]
 

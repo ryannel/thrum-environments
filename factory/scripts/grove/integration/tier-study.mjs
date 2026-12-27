@@ -19,10 +19,11 @@ try{
   const result=execFileSync(join(dir,'probe'),[],{encoding:'utf8',maxBuffer:12<<20})
   const bytes=Buffer.alloc(13*28)
   for(let i=0;i<13;i++)bytes.writeBigUInt64LE(BigInt.asUintN(64,BigInt(i)*12345678901234567891n),28*i)
-  const cases=[[72,40,12],[50,47,26],[86,42,20]].map((limits,i)=>{
+  const cases=[[72,40,12],[50,47,26],[86,42,20],[86,42,20]].map((limits,i)=>{
     const distance=px=>referenceFocal(58)*3/px
-    const draws=limits.map((px,j)=>({bank:[0,[7,9,13][j]],band:[3,.5,j?distance(limits[j-1]):0,distance(px)]}))
-    const impostors=i===2?[{bank:[0,13],threshold:20}]:[]
+    const counts=i===3?[7,9,11]:[7,9,13]
+    const draws=limits.map((px,j)=>({bank:[0,counts[j]],band:[3,.5,j?distance(limits[j-1]):0,distance(px)]}))
+    const impostors=i<2?[]:[i===2?{bank:[0,13],threshold:20}:{bank:[0,13],threshold:21.5,transition:[18.5,21.5]}]
     const {index,cutoffs}=tierIndex({draws,impostors,foliageReplay:radial},bytes)
     return {levels:[...draws,...impostors].map(d=>index.get(d)),cutoffs}
   })
@@ -37,7 +38,7 @@ try{
     admitted++
     maxError=Math.max(maxError,Math.abs(q(lo)-q(sample.lo)),Math.abs(q(hi)-q(sample.hi)),Math.abs(q(sink)-q(sample.sink)))
   }
-  assert.equal(checked,800*(29*3+13))
+  assert.equal(checked,800*(29*3+13+27+13))
   assert(maxError<=1,'Coverage error '+maxError+' quantisation units')
   console.log(JSON.stringify({reference:fileHash(file),checked,admitted,maxError}))
 }finally{

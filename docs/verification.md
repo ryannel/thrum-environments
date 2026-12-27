@@ -57,7 +57,7 @@ The [tier study](../factory/scripts/grove/integration/tier-study.mjs) compiles t
 npm run scratch -- node factory/scripts/grove/integration/tier-study.mjs
 ```
 
-Against [Thrum 822bd8f](https://github.com/thrum-engine/thrum/commit/822bd8fe4f97d0acee6c1136e00b633a391b15ee), all 80,000 admission decisions agreed. The maximum difference in the three normalised 16-bit values for coverage and root fade was one unit. This exercises shared geometry tiers, shorter banks of close plants, overlapping blends and the transition to a crown atlas. It isolates the selector from camera matrices, GPU clipping and wind.
+Against [Thrum 822bd8f](https://github.com/thrum-engine/thrum/commit/822bd8fe4f97d0acee6c1136e00b633a391b15ee), all 112,000 admission decisions agreed. The maximum difference in the three normalised 16-bit values for coverage and root fade was one unit. This exercises shared geometry tiers, shorter banks of close plants, overlapping blends, instant and gradual transitions to a crown atlas and distant trees with only an atlas. It isolates the selector from camera matrices, GPU clipping and wind.
 
 For a real camera path, run `node tools/grove.mjs workload "$TAKE" 42` with the directory from a native film. The tool matches the motion to its original counters by file hash, submission number, eye and target. On the 48-second Kestrel Tarn walk and the 54-second Sundial Canyon walk, the sum of absolute errors divided by the recorded foliage triangle total at the same 42 frames per game was as follows.
 

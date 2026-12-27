@@ -186,11 +186,12 @@ export async function crownAtlas(source,path,types,{side=128,superSample=3,pivot
   await rawImage(shape,width,4).png().toFile(join(path,family+'-shape.linear.png'))
   return tables
 }
-export function attachCrowns(scene,tables,{gain=[.359,.418,.46],shadow=false}={}){
+export function attachCrowns(scene,tables,{gain=[.359,.418,.46],shadow=false,blend=0}={}){
   const keep=[],impostors=[]
   const rgb=Array.isArray(gain)?gain:[gain,gain,gain]
   assert(rgb.length===3&&rgb.every(x=>Number.isFinite(x)&&x>=0&&x<=1))
   assert(typeof shadow==='boolean')
+  assert(Number.isFinite(blend)&&blend>=0&&blend<=.5,'Choose a crownBlend fraction from 0 to 0.5')
   for(const d of scene.draws){
     const type=canopyId(d.mesh)
     const table=type&&tables[type]
@@ -204,7 +205,11 @@ export function attachCrowns(scene,tables,{gain=[.359,.418,.46],shadow=false}={}
     if(d.color!=='vista'){keep.push(d);continue}
     const pixels=360*h/(Math.tan(29*Math.PI/180)*d.band[2])
     const family=table.family??'fir'
-    impostors.push({species:type,colour:family+'-colour',data:family+'-shape',table,bank:d.bank,threshold:pixels,
+    // Measure both sides after device thinning and the common pivot fit.
+    // An atlas-only tree uses the upper edge as its admission limit.
+    const half=.5*pixels*blend
+    impostors.push({species:type,colour:family+'-colour',data:family+'-shape',table,bank:d.bank,threshold:pixels+half,
+      ...(blend>0&&{transition:[pixels-half,pixels+half]}),
       tint:[...rgb,1],rough:.85,shadow})
   }
   scene.draws=keep

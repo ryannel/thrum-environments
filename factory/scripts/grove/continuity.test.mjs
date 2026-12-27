@@ -4,6 +4,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {cameraPath,inspectBands} from './continuity.mjs'
+import {radial,referenceFocal} from './foliage-detail.mjs'
 import {reviewThrum} from './views.mjs'
 
 const extent=[1280,720]
@@ -19,6 +20,18 @@ const pose=(z=0,x=0)=>({eye:[x,1.65,z],at:[x,1.65,z-1],fov:58})
 function web(scales){
   return {rows:scales.map(([scale,presented],i)=>({...pose(),clock:100+i*20,delta:20,quality:{scale},presented}))}
 }
+
+test('an atlas-only tree keeps its own admission limit and has no imaginary mesh blend',()=>{
+  const table={pivot_m:[0,.1,0],views:[{extent_m:[1,2]}]}
+  const threshold=referenceFocal(58)*2/8
+  const crown={species:'fir-1',table,threshold,transition:[.8*threshold,threshold],bank:[0,1]}
+  const scene={extent,draws:[],impostors:[crown],foliageReplay:radial}
+  const path=cameraPath({fps:30,pose:[pose(.2),pose(-.1),pose(.1)]},scene)
+  const result=inspectBands([],record,path,extent,{scene})
+  assert.equal(result.byFamily.fir.records,1)
+  assert.equal(result.byFamily.fir.switches,0)
+  assert.deepEqual(result.events.toSorted((a,b)=>a.frame-b.frame).map(q=>q.kind),['leave','enter'])
+})
 
 test('count a multicomponent plant once and distinguish a band swap from a whole-plant change',()=>{
   const path=cameraPath({fps:30,pose:[pose(),pose(-7),pose(),pose(3),pose()]},{extent})
@@ -93,7 +106,7 @@ test('a held plant has one complete level with every neighbour still following i
 test('holding a crown splits both banks and leaves no overlap with the mesh',async()=>{
   const {isolate}=await import('./views.mjs')
   const draws=[{mesh:'bark',bank:[0,4],band:[1,0,2,4]},{mesh:'leaves',bank:[0,4],band:[1,0,2,4]}]
-  const impostors=[{species:'fir-1',bank:[0,6],threshold:80}]
+  const impostors=[{species:'fir-1',bank:[0,6],threshold:80,transition:[70,80]}]
   const bank=Buffer.alloc(28*6)
   bank.writeBigUInt64LE(1234n,56)
   const pin=meshes=>isolate({draws,impostors},bank,{site:'1234',meshes})
@@ -101,9 +114,10 @@ test('holding a crown splits both banks and leaves no overlap with the mesh',asy
   assert.deepEqual(near.impostors.map(i=>i.bank),[[0,2],[3,3]])
   assert.equal(near.draws.filter(d=>!d.band).length,2)
   assert.deepEqual(far.impostors.map(d=>[d.bank,d.threshold]),[[[0,2],80],[[2,1],1e6],[[3,3],80]])
+  assert.deepEqual(far.impostors.map(d=>d.transition),[[70,80],undefined,[70,80]])
   assert.deepEqual(far.draws.map(d=>d.bank),[[0,2],[3,1],[0,2],[3,1]])
   assert.throws(()=>pin(['crown-fir-1','bark']))
   assert.throws(()=>pin(['crown-fir-2']))
   assert.equal(pin([]).impostors.length,2)
-  assert.deepEqual(impostors,[{species:'fir-1',bank:[0,6],threshold:80}])
+  assert.deepEqual(impostors,[{species:'fir-1',bank:[0,6],threshold:80,transition:[70,80]}])
 })

@@ -20,6 +20,11 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
   const a=structuredClone(probe)
   const replay=referenceFor(process.env.THRUM_ROOT)
   if(replay)a.foliageReplay=replay
+  if(a.crowns){
+    const blend=options.crownBlend??(replay ? .15:0)
+    assert(!blend||replay,'Crown blending requires a Thrum checkout with radial foliage')
+    a.crowns.blend=blend
+  }
   if(options.lightSetting)a.lightSetting=options.lightSetting
   if(options.opening){
     const {shore,yaw,pitch,fov}=options.opening
@@ -140,6 +145,7 @@ export function lightSetting(settings,key){
 export function deviceSettings(settings,device){
   assert(['browser','metal'].includes(device))
   const profile=settings[device]??{}
+  if(profile.crownBlend!==undefined)settings={...settings,crownBlend:profile.crownBlend}
   // Quality favours a clean water contact. Keep authored river choices
   // and explicit low-cost profiles in control on either device.
   if(profile.detail==='quality'&&!profile.economy&&settings.river?.lean==null)

@@ -11,6 +11,7 @@ resolver = "3"
 
 [features]
 game-bridge = []
+tier-counters = []
 diagnostics = ["thrum-asset-gpu/draw-probe"]
 
 [dependencies]

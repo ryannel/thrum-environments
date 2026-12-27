@@ -7,6 +7,15 @@ import {weatherGround} from './exhibit.mjs'
 const world={river:{fall:.02},grid:{origin:[-43,-256],width:113,length:398}}
 const shot={eye:[7,3,8],at:[0,1.3,-1],name:'Main'}
 const probe={water:{},shots:[shot],extent:[1280,720],sun:[241,24]}
+test('a device can turn off crown blending without changing the common projection',()=>{
+  const preset={crownBlend:.18,metal:{crownBlend:0},browser:{economy:true}}
+  const recipe={...probe,crowns:{tables:{}}}
+  const native=shooting(recipe,{world},'stills',deviceSettings(preset,'metal'))
+  assert.equal(native.crowns.blend,0)
+  assert.equal(deviceSettings(preset,'browser').crownBlend,.18)
+  assert.equal(preset.crownBlend,.18)
+  assert.deepEqual(recipe.crowns,{tables:{}})
+})
 test('a dry atmosphere follows the terrain at both targets without any water source',()=>{
   const grid={origin:[-7,2],width:9,length:13}
   const ground=weatherGround(grid,(x,z)=>3*x+z*.5)

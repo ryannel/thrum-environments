@@ -70,8 +70,16 @@ test('camera bands remain adjacent across all materials after browser rebasing a
     assert(Math.abs(imp.threshold-360*16/(Math.tan(29*Math.PI/180)*d.band[3]))<1.e-8)
   }
   assert(!('crowns'in ready))
+  const blended=prepareCrowns({draws:structuredClone(draws),crowns:{tables,blend:.15}})
+  const [crown]=blended.impostors
+  const pixels=360*12/(Math.tan(29*Math.PI/180)*45)
+  assert(Math.abs(crown.transition[0]-.925*pixels)<1e-8)
+  assert(Math.abs(crown.threshold-1.075*pixels)<1e-8)
+  assert.equal(crown.transition[1],crown.threshold)
+  assert(!('transition'in imp))
   assert.deepEqual(start,[12,2,0,45])
   assert.throws(()=>attachCrowns({draws},tables,{gain:[1,2,-1]}))
+  for(const blend of [1,-.01,NaN,'0'])assert.throws(()=>attachCrowns({draws},tables,{blend}),/crownBlend/)
 })
 
 test('baked colour and shape have matching, deterministic, disjoint view tiles',async()=>{

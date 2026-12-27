@@ -81,8 +81,8 @@ export function tierIndex(scene,bytes){
     for(const end of [...new Set(list.map(t=>t.n))].sort((a,b)=>a-b)){
       const levels=list.filter(t=>t.n>=end),ramps=[]
       for(let i=1;i<levels.length;i++){
-        const {crown,hi}=levels[i],at=levels[i-1].lo
-        ramps.push(crown?[hi,hi]:[at*.925,at*1.075])
+        const {crown,hi,items}=levels[i],at=levels[i-1].lo
+        ramps.push(crown?(items[0].transition??[hi,hi]):[at*.925,at*1.075])
       }
       for(const [k,{lo,hi,crown,items}] of levels.entries()){
         const fade=k===ramps.length&&!crown&&lo>0

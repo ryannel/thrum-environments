@@ -53,8 +53,11 @@ export function inspectBands(draws,buffer,path,extent,options={}){
   }
   if(tiers)for(const d of scene.impostors??[]){
     const [start,n]=d.bank
-    const group=groups.get(start)
-    if(group)group.levels.push({low:Infinity,high:Infinity,n,rules:tiers.index.get(d)})
+    const group=groups.get(start)??{start,family:d.species.split('-')[0],count:0,levels:[],
+      size:Math.max(...d.table.views.map(v=>v.extent_m[1])),pivot:d.table.pivot_m[1]}
+    group.levels.push({low:Infinity,high:Infinity,n,rules:tiers.index.get(d)})
+    group.count=Math.max(group.count,n)
+    groups.set(start,group)
   }
   const byFamily={},events=[],timeline=path.map(s=>({frame:s.frame,second:round(s.second),height:s.height,visible:0,enter:0,leave:0,switches:0,largeSwaps:0,scaleOnly:0,area:0}))
   const candidate=(a,b)=>a.pixels-b.pixels
@@ -159,7 +162,7 @@ export function continuity(base,dir,against){
   const {events,timeline,...summary}=data
   const out=join(base,'checks',world,'continuity-'+stamp([projection,recording,delivery,summary]))
   mkdirSync(out,{recursive:true})
-  const method='Estimated whole-instance entries and exits in resident foliage at rest. Both projected pivots must lie inside the image margin. Size is reference height at output resolution. Excludes ground streaming, occlusion, impostor overlap, shadows, wind, dither and the number of pixels actually shaded.'+
+  const method='Estimated whole-instance entries and exits in resident foliage at rest. Both projected pivots must lie inside the image margin. Size is reference height at output resolution. Excludes ground streaming, occlusion, shadows, wind, dither and the number of pixels actually shaded.'+
     (scene.foliageReplay?' A switch counts a change in the dominant radial tier during its blend. Final exits account for the per-plant fade.':' Uses legacy planar selection.')
   const retain=events.slice(0,40)
   for(const row of summary.worst){

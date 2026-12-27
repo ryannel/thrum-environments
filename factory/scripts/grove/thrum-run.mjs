@@ -58,7 +58,9 @@ export function compile(base,settings,flags,web=false){
     manifest=manifest.replace(', features = ["pinned-metal"]',page)
       .replace('"wgsl", "metal"', '"wgsl", "webgpu"')+'\n'+text(join(src,'Web.in'))
   }
-  const version={...(web?{web:true}:{}),sources,diagnostics:!!flags.diagnose,engineLock:fileHash(lock)}
+  const foliage=join(path,'crates/thrum-asset-gpu/src/foliage.rs')
+  const tierCounters=existsSync(foliage)&&text(foliage).includes('pub transition_overlap: u64')
+  const version={...(web?{web:true}:{}),sources,diagnostics:!!flags.diagnose,tierCounters,engineLock:fileHash(lock)}
   const dir=join(base,web?'browser':'native','consumer',stamp(version))
   const target=resolve(process.env.GROVE_CARGO_TARGET||join(base,'native','cargo'))
   mkdirSync(join(dir,'src'),{recursive:true})
@@ -84,6 +86,7 @@ export function compile(base,settings,flags,web=false){
   const args=['build','--manifest-path',cargo,'--target-dir',target,'-j',web?'2':'4','--release','--offline']
   if(web)args.push('--lib','--target','wasm32-unknown-unknown')
   if(flags.diagnose)args.push('--features','diagnostics')
+  if(tierCounters)args.push('--features','tier-counters')
   const result=spawnSync(cmd,args,{env,encoding:'utf8',maxBuffer:12<<20})
   writeFileSync(join(dir,'build.log'),(result.stdout||'')+(result.stderr||''))
   if(result.error)throw result.error

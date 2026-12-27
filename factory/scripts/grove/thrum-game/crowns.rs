@@ -31,6 +31,7 @@ pub struct Crown {
     #[serde(default)]
     instances: Vec<Plant>,
     threshold: f32,
+    transition: Option<(f32, f32)>,
     tint: [f32; 4],
     rough: f32,
     shadow: bool,
@@ -81,7 +82,7 @@ impl Crown {
             instances,
             max_proj_px: self.threshold,
             hysteresis_px: 0.,
-            transition_band_px: (self.threshold, self.threshold),
+            transition_band_px: self.transition.unwrap_or((self.threshold, self.threshold)),
             colour_factor: self.tint,
             roughness: self.rough,
             wind: [1.6, 0.65],

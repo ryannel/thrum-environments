@@ -185,6 +185,10 @@ fn metrics(assets: &Assets) -> serde_json::Value {
     };
     let d = state.lock().unwrap();
     let f = d.foliage_draws.as_ref();
+    #[cfg(feature = "tier-counters")]
+    let overlap = f.map(|v| v.transition_overlap);
+    #[cfg(not(feature = "tier-counters"))]
+    let overlap: Option<u64> = None;
     #[cfg(feature = "diagnostics")]
     let extra = Some(json!({"textures":d.draw_residency.sampled_textures,
       "instances":d.draw_residency.instances,"materials":d.draw_residency.materials,
@@ -200,7 +204,7 @@ fn metrics(assets: &Assets) -> serde_json::Value {
           "historyBytes":d.mesh_lod_history_upload_bytes},
        "meshPath":format!("{:?}",d.draw_path),"geometryFoliage":f.map(|v|v.instances),
        "trianglesFoliage":f.map(|v|v.triangles),"drawsFoliage":f.map(|v|v.forward),
-       "impostorDraws":f.map(|v|v.impostor_draws),"impostorPlants":f.map(|v|v.impostor_instances),
+       "impostorDraws":f.map(|v|v.impostor_draws),"impostorPlants":f.map(|v|v.impostor_instances),"impostorOverlap":overlap,
        "impostorBytes":f.map(|v|v.resident_atlas_bytes),"impostorShadows":f.map(|v|v.impostor_sun),
        "visibleCells":f.map(|v|v.cells_visible),"casters":f.map(|v|v.sun),
        "stagingBytes":d.staging_peak_bytes,"maxCopy":d.max_frame_copy_bytes,"lastCopy":d.last_frame_copy_bytes,"generation":d.drawn})

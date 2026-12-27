@@ -38,13 +38,19 @@ fn main() {
             scale: 1.,
         })
         .collect();
-    for (case, limits) in [[72., 40., 12.], [50., 47., 26.], [86., 42., 20.]]
+    for (case, limits) in [
+        [72., 40., 12.],
+        [50., 47., 26.],
+        [86., 42., 20.],
+        [86., 42., 20.],
+    ]
         .iter()
         .enumerate()
     {
         let mut batches = Vec::new();
         let mut upper = f32::INFINITY;
-        for (&min, n) in limits.iter().zip([7, 9, 13]) {
+        let counts = if case == 3 { [7, 9, 11] } else { [7, 9, 13] };
+        for (&min, n) in limits.iter().zip(counts) {
             batches.push((
                 &plants[..n],
                 TierSource::Geometry {
@@ -61,13 +67,14 @@ fn main() {
             ));
             upper = min;
         }
-        if case == 2 {
+        if case >= 2 {
+            let half = if case == 3 { 0.075 * upper } else { 0. };
             batches.push((
                 &plants[..],
                 TierSource::Impostor {
-                    max_proj_px: upper,
+                    max_proj_px: upper + half,
                     hysteresis_px: 0.,
-                    transition_band_px: (upper, upper),
+                    transition_band_px: (upper - half, upper + half),
                     crown_height_m: 3.,
                     crown_pivot_y_m: 0.5,
                 },

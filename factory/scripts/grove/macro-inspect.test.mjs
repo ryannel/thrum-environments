@@ -40,6 +40,36 @@ test('six measured views fit a long beam, repair an empty detail and reproduce t
   assert.deepEqual(readFileSync(file),bytes)
 })
 
+test('a close inspection across a long face clips in eye space and preserves the original surface coordinates',()=>{
+  const W=101,H=73,eye=[0,0,0],target=[0,0,-1]
+  // depth = 0.4 + y. The lower edge is behind the camera. One face
+  // has two hidden corners and the other has one. Both cover the frame.
+  const p=[-1,-1,.6,1,-1,.6,1,1,-1.4,-1,1,-1.4]
+  const i=[0,1,2,2,3,0],part={p,i,count:4,paint:{},frontOnly:true}
+  const model={parts:()=>[part]}
+  part.shade=(buf,offset,eye,a,b,c,u,v,w,back)=>{
+    assert(!back&&Math.abs(u+v+w-1)<1e-6&&Math.min(u,v,w)>=-1e-6)
+    for(let k=0;k<2;k++)buf[offset+k]=Math.round(128+100*(p[3*a+k]*u+p[3*b+k]*v+p[3*c+k]*w))
+    buf[offset+2]=255
+  }
+  const stats={},buf=renderView(model,{},eye,target,60,W,H,{stats})
+  const f=H*.5/Math.tan(Math.PI/6)
+  assert.equal(stats.pixels,W*H)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const v=(H*.5-y-.5)/f,z=.4/(1-v),k=(y*W+x)*3
+    assert.equal(buf[k+2],255)
+    assert(Math.abs(buf[k]-(128+100*(x+.5-W*.5)*z/f))<.501)
+    assert(Math.abs(buf[k+1]-(128+100*v*z))<.501)
+  }
+  part.i=[...i].reverse()
+  renderView(model,{},eye,target,60,W,H,{stats})
+  assert.equal(stats.pixels,0)
+  part.i=i
+  for(let j=2;j<p.length;j+=3)p[j]=-.004
+  renderView(model,{},eye,target,60,W,H,{stats})
+  assert.equal(stats.pixels,0)
+})
+
 test('reproject the actual hit in a rectangular frame and respect transparent texels',()=>{
   const model=box(1,1,1),eye=[0,.5,2],p=[0,.5,0],stats={}
   const buf=renderView(model,{},eye,p,60,101,63,{stats})

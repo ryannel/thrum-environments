@@ -39,6 +39,27 @@ export function modelBounds(model){
 // Perspective software rasterizer with z-buffer and cutout alpha. Colours
 // in the GLB modulate linear light. Texture bytes are already sRGB.
 const gain=Float32Array.from({length:2049},(_,i)=>(i/1024)**(1/2.2))
+const near=.008
+
+// A close camera can straddle a long face of a post or wall. Intersect
+// the face with the near plane before projection. Carry coordinates in
+// the original triangle so shading still samples the same surface.
+function clipFace(a,b,c){
+  const polygon=[]
+  let prev=c
+  for(const p of [a,b,c]){
+    if((p.z>=near)!==(prev.z>=near)){
+      const [l,h]=p.z<near?[p,prev]:[prev,p]
+      const t=(near-l.z)/(h.z-l.z)
+      const lerp=k=>l[k]+(h[k]-l[k])*t
+      polygon.push({x:lerp('x'),y:lerp('y'),z:near,a:lerp('a'),b:lerp('b'),c:lerp('c')})
+    }
+    if(p.z>=near)polygon.push(p)
+    prev=p
+  }
+  return polygon
+}
+
 export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[231,235,231],onlyMaterials=null,excludeCutouts=false,stats}={}){
   const buf=Buffer.alloc(W*H*3)
   for(let y=0;y<H;y++){
@@ -64,20 +85,37 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
       const dx=s.p[3*i]-eye.x,dy=s.p[3*i+1]-eye.y,dz=s.p[3*i+2]-eye.z
       const cz=dx*fwd.x+dy*fwd.y+dz*fwd.z
       pz[i]=cz
-      if(cz>.005){
+      if(pz[i]>=near){
         px[i]=W*.5+((dx*right.x+dy*right.y+dz*right.z)/cz)*f
         py[i]=H*.5-((dx*up.x+dy*up.y+dz*up.z)/cz)*f
       }
     }
+    function corner(i,a,b,c){
+      const dx=s.p[3*i]-eye.x,dy=s.p[3*i+1]-eye.y,dz=s.p[3*i+2]-eye.z
+      return {x:dx*right.x+dy*right.y+dz*right.z,y:dx*up.x+dy*up.y+dz*up.z,z:pz[i],i,a,b,c}
+    }
     for(let t=0;t<s.i.length;t+=3){
       const ia=s.i[t],ib=s.i[t+1],ic=s.i[t+2]
       const za=pz[ia],zb=pz[ib],zc=pz[ic]
-      if(za<=.008||zb<=.008||zc<=.008)continue
-      const ax=px[ia],ay=py[ia],bx=px[ib],by=py[ib],cx=px[ic],cy=py[ic]
+      if(za>=near&&zb>=near&&zc>=near){
+        draw(ia,ib,ic,px[ia],py[ia],za,px[ib],py[ib],zb,px[ic],py[ic],zc)
+      }else if(za>=near||zb>=near||zc>=near){
+        const face=clipFace(corner(ia,1,0,0),corner(ib,0,1,0),corner(ic,0,0,1))
+        for(const v of face){
+          v.x=v.i===undefined?Math.fround(W*.5+(v.x/v.z)*f):px[v.i]
+          v.y=v.i===undefined?Math.fround(H*.5-(v.y/v.z)*f):py[v.i]
+        }
+        for(let j=2;j<face.length;j++){
+          const a=face[0],b=face[j-1],c=face[j]
+          draw(ia,ib,ic,a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,a,b,c)
+        }
+      }
+    }
+    function draw(ia,ib,ic,ax,ay,za,bx,by,zb,cx,cy,zc,A,B,C){
       const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(W-1,Math.ceil(Math.max(ax,bx,cx)))
       const y0=Math.max(0,Math.floor(Math.min(ay,by,cy))),y1=Math.min(H-1,Math.ceil(Math.max(ay,by,cy)))
       const den=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay)
-      if(Math.abs(den)<1e-4||s.frontOnly&&den>0)continue
+      if(Math.abs(den)<1e-4||s.frontOnly&&den>0)return
       const iz0=1/za,iz1=1/zb,iz2=1/zc
       for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
         const w1=((x+.5-ax)*(cy-ay)-(y+.5-ay)*(cx-ax))/den
@@ -87,7 +125,13 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
         const depth=1/(w0*iz0+w1*iz1+w2*iz2)
         const idx=y*W+x
         if(depth>=zbuf[idx])continue
-        const b0=w0*iz0*depth,b1=w1*iz1*depth,b2=w2*iz2*depth
+        let b0=w0*iz0*depth,b1=w1*iz1*depth,b2=w2*iz2*depth
+        if(A){
+          const u=b0,v=b1,w=b2
+          b0=u*A.a+v*B.a+w*C.a
+          b1=u*A.b+v*B.b+w*C.b
+          b2=u*A.c+v*B.c+w*C.c
+        }
         if(s.shade){
           s.shade(buf,idx*3,eye,ia,ib,ic,b0,b1,b2,den>0)
           zbuf[idx]=depth

@@ -243,6 +243,7 @@ const perLevel={
   minMeanOverlap:l=>l.change?.mean,minViewOverlap:l=>l.change?.minimum,
   minArea:l=>l.change?.leastArea,maxArea:l=>l.change?.mostArea
 }
+export const familyLimitNames={family:Object.keys(limits),level:Object.keys(perLevel)}
 // A family-wide peak says little about an expensive last tier repeated
 // thousands of times. Apply the game's limits to each emitted variant.
 // 'last' follows the actual fallback if a cheaper candidate was declined.

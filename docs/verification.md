@@ -117,6 +117,8 @@ Use `--craft --crossing --cold --metal` in the [layout study](../factory/scripts
 
 The structure fixtures must have one supported assembly each. The check rejects even a single collapsed UV triangle, open edge or non-manifold join. Look at the shelter from above for trim protruding through the roof and from below for space between the brace and beam. Repeat the walk after a change to the mesh.
 
+The installed exercise completed 21 asset reviews, including 15 game GLBs, with 31 six-view sheets. Both cold builds matched byte for byte. All 74 Metal views passed the clipping check. Each crossing covered 13.498 m in 455 ticks, with no blocks or wading. The River Bend fixture retained the game's held fir. These fixtures measure the geometry and the route. They still need a lighting review from inside the shelter.
+
 For silhouettes, measure the area of connected regions with at least four of 16 samples covered per pixel. The first pass reports what the player can lose when a thin stem fades. The second follows any visible subpixel samples between those same regions. A faint edge contributes no extra area and an empty pixel breaks the connection. The 5% detached-area limit applies to the traced result in all four views at both scales. Keep first-pass exceedances as review warnings. Both measurements use static projections. Neither proves physical attachment or wind behaviour.
 
 The publisher tests also import an approved local species, check the licence and all mesh levels, verify that an unrelated file prevents replacement and force an index failure after a kit swap to check rollback.

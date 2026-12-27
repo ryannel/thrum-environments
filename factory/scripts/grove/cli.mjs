@@ -11,6 +11,7 @@ import {gamePlan} from './game.mjs'
 
 const help=`Grove • asset families and game worlds
   doctor                          Identify the game, content, settings and tools
+  describe [command|schema|biomes|species|assets|tools] [name]  Inspect commands, contracts and available content
   init [engine] [river-bend|cinder|both]   Add sample inputs to an existing game
   reference <image> [intent]      Record a private image brief and palette
   material <role> <base> [normal|-] [orm] [--crop=left,top,size] [--as name]  Pin a ground layer
@@ -20,7 +21,7 @@ const help=`Grove • asset families and game worlds
   craft <species|family|prop> id  Check the mesh, bearing and levels. --size N sets panel width
   craft <leaves|bark> id image    Prepare and inspect a game-owned study
   craft material id role          Inspect a named terrain layer in its intended slot
-  revisions <old kit> <new kit> [ids] Compare geometry and silhouettes at matched distances
+  revisions <old kit> <new kit> [ids]  Compare geometry and silhouettes at matched distances
   outlines <family|brief.json> [ids]  Check shape changes, loose fragments and leaf intersections
   review <family|brief.json> [ids]  Inspect exported models, e.g. fir-2,fir-4
   --world ID   Use with review or outlines to check every tier in the built world
@@ -28,53 +29,53 @@ const help=`Grove • asset families and game worlds
   example <new folder> [godot|preview|thrum]   Create a game on an imported ridge
 
 With grove.json in the game root
-  route      [world]       Check handling and export a road, districts and survey
-  blueprint  [world|all]   Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
-  embed      [world|all]   Fit game GLBs and test foundations, doorways, walls, rails and walkways
-  terrain    [world|all]   Generate or verify elevation without placing assets
-  build      [world|all]   Rebuild changed inputs and publish an offline scene
-  why        world x z [file [layer]]  Inspect ground, potential growth and optional prefab fit
-  seek       world x z metres <tree [scale]|file.json [layer]>  Suggest nearby sites without editing
-  place      world <layer.json>   Select sites for prefabs and encounters. --bounds=x0,z0,x1,z1 --map
-  footing    world [id]    Frame the most difficult stem contact or a chosen tree from below and above
-  field      world [family] Survey habitat, coverage and walkability. --history --bounds=x0,z0,x1,z1
-  check      [world|all]   Check the entire landscape against the game's budgets
-  keep       <world> <tree ids>  Preserve generated trees across regrowth
-  move       <world> <tree id> <X> <Z> [yaw in degrees]  Transplant a tree and hold it
-  omit       <world> <tree ids>  Exclude those generated trees from the game
-  release    <world> <tree ids>  Remove a game decision and resume generation
-  preview    [world|all]   Walk the local Three.js review build
-  evidence   [world|all]   Capture a Three.js review and optional motion test
-  surfaces   [world|all]   Author registered layers and wetness
-  appearance [world|all]   Prepare Thrum's proposed four-layer source. --against EXHIBIT tests replacement budgets
-  portable   [world|all]   Export the study patch as a static glTF file
-  stage      [world|all]   Build checked editions without switching the game
-  editions   world         List staged editions and the active binding
-  contacts   world edition   Check Thrum ground contact and terrain seams in a staged edition
-  changes    world edition [from]   Compare shipped assets and population with another edition
-  activate   world edition   Switch to a retained edition. --dry-run verifies without switching
-  attach     [world|all]   Publish a stable game binding for Thrum or Godot
-  zone       world file    Add local density and maturity controls
-  pick       world x z [n] Nearest editable tree IDs, in metres
-  diff       world area    Compare a build to an earlier area key
-  deliver    [world|all]   Verify and deliver to the engine named by this game
-  workload   <take> [samples]   Profile geometry and pixel coverage by family, tier and mesh
+  route world               Check handling and export a road, districts and survey
+  blueprint [world|all]     Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
+  embed [world|all]         Fit game GLBs and test foundations, doorways, walls, rails and walkways
+  terrain [world|all]       Generate or verify elevation without placing assets
+  build [world|all]         Rebuild changed inputs and publish an offline scene
+  why world x z [file [layer]]  Inspect ground, potential growth and optional prefab fit
+  seek world x z metres <tree [scale]|file.json [layer]>  Suggest nearby sites without editing
+  place world <layer.json>  Select sites for prefabs and encounters. --bounds=x0,z0,x1,z1 --map
+  footing world [id]        Frame the most difficult stem contact or a chosen tree from below and above
+  field world [family]      Survey habitat, coverage and walkability. --history --bounds=x0,z0,x1,z1
+  check [world|all]         Check the entire landscape against the game's budgets
+  keep <world> <tree ids>   Preserve generated trees across regrowth
+  move <world> <tree id> <X> <Z> [yaw in degrees]  Transplant a tree and hold it
+  omit <world> <tree ids>   Exclude those generated trees from the game
+  release <world> <tree ids>  Remove a game decision and resume generation
+  preview [world|all]       Walk the local Three.js review build
+  evidence [world|all]      Capture a Three.js review and optional motion test
+  surfaces [world|all]      Author registered layers and wetness
+  appearance [world|all]    Prepare Thrum's proposed four-layer source. --against EXHIBIT tests replacement budgets
+  portable [world|all]      Export the study patch as a static glTF file
+  stage [world|all]         Build checked editions without switching the game
+  editions world            List staged editions and the active binding
+  contacts world edition    Check Thrum ground contact and terrain seams in a staged edition
+  changes world edition [from]  Compare shipped assets and population with another edition
+  activate world edition    Switch to a retained edition. --dry-run verifies without switching
+  attach [world|all]        Publish a stable game binding for Thrum or Godot
+  zone world file           Add local density and maturity controls
+  pick world x z [n]        Nearest editable tree IDs, in metres
+  diff world area           Compare a build to an earlier area key
+  deliver [world|all]       Verify and deliver to the engine named by this game
+  workload <take> [samples]  Profile geometry and pixel coverage by family, tier and mesh
   --edition ID   Replay workload or continuity on a staged Thrum world without rendering it
-  retakes    <trace folders...>   Bundle matched cameras for rebuilds, separating stress views
-  trace      <take> <frame|time> <u> <v> [--candidate N]  Identify a plant, save close, low and overhead cameras
-  lens       <Thrum recording directory>  Find vegetation close to the camera in play
-  sway       <wind run> <still run>  Compare repeated Thrum views with --still-air
-  ripples    <river run> <control>  Inspect the contribution of river flow bands with --no-flow-bands
-  explore    <reach folder> [walk folders...]  Measure movement coverage, suggest the next Thrum walk
-  continuity <Thrum motion run>   Replay detail changes. --pixels estimates visible cuts. --against RUN tests another delivery
+  retakes <trace folders...>  Bundle matched cameras for rebuilds, separating stress views
+  trace <take> <frame|time> <u> <v> [--candidate N]  Identify a plant, save close, low and overhead cameras
+  lens <Thrum recording directory>  Find vegetation close to the camera in play
+  sway <wind run> <still run>  Compare repeated Thrum views with --still-air
+  ripples <river run> <control>  Inspect the contribution of river flow bands with --no-flow-bands
+  explore <reach folder> [walk folders...]  Measure movement coverage, suggest the next Thrum walk
+  continuity <Thrum motion run>  Replay detail changes. --pixels estimates visible cuts. --against RUN tests another delivery
                                Add --pixels to measure visible changes at a fixed eye
-  response   run run        Compare two locked Thrum views varying detailProbe.ratio
-  streaming  <Thrum run directory>  Check the live ground pages, gaps and timing
-  playback   <film or recorded run>  Find discontinuities and frames worth a closer look
-  match      <before> <after>  Verify Thrum review camera, clock, lighting and render scale. --out adds sheets
-  compare    run...          Check Thrum timing runs against the same physical replay
-  browser    world [serve|inspect|measure|isolate|film|package|export]   Run Thrum WebGPU. Use --against DIR for a standalone export
-  native     world [physics|reach|stills|film|measure|pace|window|play|revisit|drive|race|lap]   Play or inspect a delivered Thrum or Godot world
+  response run run          Compare two locked Thrum views varying detailProbe.ratio
+  streaming <Thrum run directory>  Check the live ground pages, gaps and timing
+  playback <film or recorded run>  Find discontinuities and frames worth a closer look
+  match <before> <after>    Verify Thrum review camera, clock, lighting and render scale. --out adds sheets
+  compare run...            Check Thrum timing runs against the same physical replay
+  browser world [serve|inspect|measure|isolate|film|package|export]  Run Thrum WebGPU. Use --against DIR for a standalone export
+  native world [physics|reach|stills|film|measure|pace|window|play|revisit|drive|race|lap]  Play or inspect a delivered Thrum or Godot world
 
 --game DIR   --out DIR   --trial or --wild   --port N   --reverse   --dry-run (attach, activate)
 --video FPS   --duration SECONDS   --benchmark N   --roam
@@ -91,10 +92,14 @@ Use --views FILE for stills or --duration SECONDS to replay part of a walk.
 Godot revisit --settings FILE repeats selected player eye positions and can inspect the mirror pass.
 GODOT_BIN points to the editor for desktop texture compression.`
 
-function optionsFor(args){
+function switches(){
   const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate','as'].map(k=>[k,{type:'string'}]))
   options.size={type:'string'}
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
+  return options
+}
+export function optionsFor(args){
+  const options=switches()
   // Negative map coordinates and yaw are positional values. Keep unknown
   // option names strict and still allow the usual explicit -- separator.
   const signed=/^-(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
@@ -171,6 +176,10 @@ async function dispatch(root,cmd,pos,f){
     return log(compare(pos.map(d=>resolve(d))))
   }
   if(cmd==='doctor')return log(doctor(root))
+  if(cmd==='describe'){
+    const {describeGrove}=await import('./describe.mjs')
+    return log(describeGrove(root,pos,help,switches()))
+  }
   if(cmd==='craft'){
     const {craft}=await import('./verify-asset.mjs')
     return log(await craft(root,pos,f))
@@ -295,10 +304,10 @@ async function dispatch(root,cmd,pos,f){
     return log(await native(root,id,base,mode,f))
   }
   if(cmd==='zone'){
-    const {validateZone}=await import('./zones.mjs')
+    const {validateZone,zoneSpecies}=await import('./zones.mjs')
     const [id,file]=pos
     assert(id&&id!=='all'&&file&&!f.trial&&!f.wild,'Choose one main world and an art zone file')
-    const plan=gamePlan(root,id)[0],zone=validateZone(json(resolve(file)))
+    const plan=gamePlan(root,id)[0],zone=validateZone(json(resolve(file)),zoneSpecies(root))
     return log(record(root,relative(root,join(dirname(plan.file),id+'.zones',zone.id+'.json')),zone))
   }
   if(cmd==='why'){

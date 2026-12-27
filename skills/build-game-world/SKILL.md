@@ -9,6 +9,8 @@ The developer directs the experience. Own the production work. Let their game’
 
 Use the [local toolchain](references/game.md) to do repeatable work cheaply. Select biome species within the target device's mesh, texture and draw budgets (`species-registry.mjs` `planPalette`), and [build missing families](../build-asset-family/SKILL.md) to gold-standard close-up parity before multiplying them across the map. To add new biomes, species, or custom materials without modifying core pipeline files, follow the [extending guide](../../docs/extending.md). Protect deliberate edits and let the landscape grow beyond the obvious route.
 
+Read `describe` before editing an unfamiliar game. Use `describe schema feature` for placement examples and `describe command blueprint` for argument lists. Inspect game biome defaults before changing individual worlds.
+
 Start layout work with `blueprint <world>`. Check the sightlines and route warnings, then adjust the terrain recipe’s `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
 
 For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out. Inspect steep cuts from below. Tune `talus` (0–2) and confirm the delivered counts in `embeds[].skirt`.

@@ -41,6 +41,25 @@ In a chat at the game root, ask for a location, show a reference or specify a ch
 
 Each command prints JSON or a result path. Use `--out` to isolate alternatives and `--reverse` to challenge build-order dependence. Retain the output directory from a run if you need to compare it later. The same seeds, inputs, code, platform and locked tools are the replication boundary. Reuse retained provider bytes. External model generation itself is not deterministic.
 
+### Discover the installed contracts
+
+```sh
+node tools/grove.mjs describe
+node tools/grove.mjs describe command blueprint
+node tools/grove.mjs describe schema terrain
+node tools/grove.mjs describe schema feature
+node tools/grove.mjs describe biomes
+node tools/grove.mjs describe species cedar
+node tools/grove.mjs describe assets cedar
+node tools/grove.mjs describe tools
+```
+
+Each call prints one JSON value. It works before `init`, runs no game modules or external programs and writes no game files. A command record gives its forms, examples as argument arrays, related schemas and flag types. A boolean is a switch. A string consumes one argument, even for a numeric setting. Substitute your actual files, world IDs and edition keys. `game` signals a required Grove profile. `writesProject` includes optional changes to game inputs or active bindings and excludes disposable build outputs. `mayImportSpecies` marks commands that can run selected game JavaScript. Only build trusted modules.
+
+`describe schema` returns a dictionary of Draft 7 JSON Schemas. A single named schema is directly consumable by an editor or validator. The `species` and `atlasGroups` contracts cover data exports. The `blueprint` contract describes the output. The other contracts describe inputs. Each feature example stands alone. Check names, relative files, terrain, collisions and budgets through the actual commands. Coordinates are `[x,z]` metres, north toward negative Z, except for `[z,x]` river knots. Enter yaw in degrees. Saved tree choices use radians.
+
+`describe assets` separates procedural families, game paths and the local MIT library. Set `THRUM_ASSETS` to the library directory when it isn't beside the generator checkout. `hit` checks the current stock species fingerprint and loads every variant. `fallback` means the cached asset cannot be used. `standalone` is a checked independent kit. `unresolved` needs a species definition from outside the stock registry. No library is needed to generate stock content. Tool paths indicate installed files. Test the actual adapter before promising a working target.
+
 ## Improve a family, then replace it across a world
 
 A world and a single-family build share the same compiler, sources and review. Fix the recipe, generator or locked input where the defect starts. Build at the game's scale. Keep the chosen range of variants, world seed and deliberate edits alongside the brief. The runtime can replace every occurrence through the registry. Hand changes to the generated meshes or placement pages disappear on rebuild.

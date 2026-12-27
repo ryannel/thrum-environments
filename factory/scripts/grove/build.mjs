@@ -112,7 +112,7 @@ export function landscape(config,{wild=false,trial=false,profile,root}={}){
     spec.walk=null
     world.views=(world.views??[]).filter(v=>v.name!=='Trail')
   }
-  spec.zones=zonesFor(config,spec)
+  spec.zones=zonesFor(config,spec,root)
   const {trees}=choices(config,spec.id)
   if(trees.length){
     spec.decisions=trees

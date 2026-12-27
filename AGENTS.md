@@ -21,6 +21,8 @@ Apply the `prompting-agents` skill before handing a prompt to another agent.
 
 Use [temporary runs](docs/development.md#temporary-runs) for experiments, clean games and review renders. Save selected evidence outside the run before it ends.
 
+Use `node factory/scripts/grove/cli.mjs --game <dir> describe` for the installed vocabulary, units and flags. `describe schema feature` includes examples. `describe assets <id>` checks live library bytes. Discovery doesn't import game code. Treat selected species modules as executable code when building.
+
 ## TODO · Resume visual work
 
 - [ ] Revisit the young fir at diagnostic frame 374, salal at 539 and exposed banks at 450. Review motion on Metal and Chrome WebGPU. Preserve deliberate edits and check Cinder as well.

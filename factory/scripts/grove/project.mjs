@@ -86,21 +86,27 @@ function executable(...names){
   }
   return null
 }
-export function doctor(root){
-  const project=host(root),scan=inventory(root),receipts=join(root,'.grove/installed.json')
-  let selection,playwright=false
-  if(existsSync(join(root,'grove.json'))){
-    const {worlds,profile}=game(root)
-    selection={...profile,worlds:Object.fromEntries(Object.entries(worlds).map(([id,f])=>[id,relative(root,f)]))}
-  }
+export function toolchain(){
+  let playwright=false
   try{playwright=!!createRequire(import.meta.url).resolve(process.env.PLAYWRIGHT_PATH||'playwright')}catch{}
-  const tools={node:process.version,godot:executable(process.env.GODOT_BIN,'godot','godot4','/Applications/Godot.app/Contents/MacOS/Godot'),
+  const client=join(repo,'factory/scripts/nano_banana/generate.py')
+  return {node:process.version,godot:executable(process.env.GODOT_BIN,'godot','godot4','/Applications/Godot.app/Contents/MacOS/Godot'),
     thrumRoot:process.env.THRUM_ROOT&&existsSync(join(process.env.THRUM_ROOT,'crates/thrum-app/Cargo.toml'))?resolve(process.env.THRUM_ROOT):null,
     cargo:executable(process.env.CARGO,'cargo'),wasmBindgen:executable('wasm-bindgen'),
     thrumCook:executable(process.env.THRUM_COOK,'thrum-cook'),blender:executable(process.env.BLENDER_BIN,'blender','/Applications/Blender.app/Contents/MacOS/Blender'),
     ffmpeg:executable('ffmpeg'),ffprobe:executable('ffprobe'),playwright,
+    nanoBanana:{cli:executable('nano-banana'),python:executable('python3'),script:existsSync(client)?client:null},
     nanoBananaKeyInEnvironment:!!(process.env.GEMINI_API_KEY||process.env.GOOGLE_API_KEY),
     tripo:'Check the current session for a connected Tripo Studio tool. No credentials read.'}
+}
+export function doctor(root){
+  const project=host(root),scan=inventory(root),receipts=join(root,'.grove/installed.json')
+  let selection
+  if(existsSync(join(root,'grove.json'))){
+    const {worlds,profile}=game(root)
+    selection={...profile,worlds:Object.fromEntries(Object.entries(worlds).map(([id,f])=>[id,relative(root,f)]))}
+  }
+  const tools=toolchain()
   return {project,selection,revision:existsSync(receipts)?json(receipts).revision:'workspace',
     inspect:scan.marks.slice(0,20),existing:{types:scan.kinds,assetRecords:scan.assets.length,examples:scan.files.slice(0,7),truncated:scan.truncated},
     inventory:{generators:search().length,gameFamilies:familiesHere(root).map(r=>r.id),extensions:extensions(root),
@@ -160,8 +166,11 @@ function here(root,what){
   const dir=local(root,'world/'+what)
   return existsSync(dir)?readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.json')).map(e=>join(dir,e.name)).sort():[]
 }
+export function familyPaths(root){
+  return here(root,'families').map(file=>({kind:'family',id:basename(file,'.json'),path:'world/families/'+basename(file)}))
+}
 function familiesHere(root){
-  return here(root,'families').map(path=>({...json(path),path:relative(root,path)}))
+  return familyPaths(root).map(({path})=>({...json(join(root,path)),path}))
 }
 export function requestFor(root,name){
   if(name.endsWith('.json'))return json(resolve(name))

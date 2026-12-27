@@ -4,6 +4,8 @@ Thrum Environments separates reusable generators and lossless MIT raw ingredient
 
 See [VISION.md](plans/VISION.md) for the long-term direction and [ROADMAP.md](plans/ROADMAP.md) for game-local plugins, structures and `grove describe`.
 
+Inspect the [installed contracts](../factory/scripts/grove/README.md#discover-the-installed-contracts) with `node tools/grove.mjs describe schema`. Use `describe species <id>` for the stock ranges and atlas groups, `describe biomes` for defaults and `describe assets <id>` to check a local library against the current generator.
+
 ---
 
 ## 1. Add a new botanical species

@@ -6,21 +6,31 @@ import {existsSync,readdirSync} from 'node:fs'
 import {clamp,mix} from './math.mjs'
 import {json} from './files.mjs'
 import {families} from './recipe.mjs'
+import {local} from './project.mjs'
 
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
-export function validateZone(z){
+// Surveys validate family names while the selected species modules are
+// still unloaded. Only count files that could be loaded by game-species.
+export function zoneSpecies(root){
+  if(!root)return
+  const dir=local(root,'world/species')
+  if(!existsSync(dir))return
+  return new Set(readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&/^[a-z][a-z0-9]{1,62}\.mjs$/.test(e.name))
+    .map(e=>e.name.slice(0,-4)))
+}
+export function validateZone(z,localSpecies){
   assert(/^[a-z][a-z0-9-]{1,63}$/.test(z.id),'Give the zone a stable ID')
   assert(Number.isFinite(z.radius)&&z.radius>0&&(point(z.center)!==(Array.isArray(z.path)&&z.path.length>1&&z.path.every(point))),'Expected a circle or a stroke in metres')
   assert(z.feather==null||Number.isFinite(z.feather)&&z.feather>=0&&z.feather<=z.radius,'Feather must fit the radius')
   assert(z.maturity==null||Number.isFinite(z.maturity)&&z.maturity>=0&&z.maturity<=1,'Maturity is 0–1')
   for(const [kind,v] of Object.entries(z.density??{})){
-    assert(kind==='all'||Object.hasOwn(families,kind),'Unknown family in zone '+kind)
+    assert(kind==='all'||Object.hasOwn(families,kind)||localSpecies?.has(kind),'Unknown family in zone '+kind)
     assert(Number.isFinite(v)&&v>=0&&v<=12,'Density multiplier is 0–12')
   }
   assert(z.maturity!=null||Object.keys(z.density??{}).length,'No age or density control')
   return z
 }
-export function zonesFor(config,spec){
+export function zonesFor(config,spec,root){
   const dir=join(dirname(config),spec.id+'.zones')
   const rows=[...(spec.zones??[])]
   if(existsSync(dir))for(const name of readdirSync(dir).sort()){
@@ -30,7 +40,8 @@ export function zonesFor(config,spec){
     rows.push(row)
   }
   assert(new Set(rows.map(z=>z.id)).size===rows.length,'Two art zones share an ID')
-  return rows.map(validateZone)
+  const localSpecies=rows.length?zoneSpecies(root):undefined
+  return rows.map(z=>validateZone(z,localSpecies))
 }
 function segments(points,r){
   const result=[]
@@ -54,7 +65,7 @@ function weight(zone,x,z){
   return t*t*(3-2*t)
 }
 export function artDirection(zones=[]){
-  const layers=zones.map(validateZone).map(z=>({...z,edge:z.radius-(z.feather??z.radius*.4),
+  const layers=zones.map(z=>validateZone(z)).map(z=>({...z,edge:z.radius-(z.feather??z.radius*.4),
     spans:segments(z.path??[z.center,z.center],z.radius)}))
   return {
     density(kind,x,z){

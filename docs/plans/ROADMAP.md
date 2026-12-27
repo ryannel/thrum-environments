@@ -55,6 +55,8 @@ Extend `SPECIES-PIPELINE`'s dynamic discovery from built-in `factory/scripts/gro
 ## Phase 4: AI-First Discoverability & High-Level Spatial Editing
 **Repo**: `thrum-environments`
 
+[Discovery](../../factory/scripts/grove/README.md#discover-the-installed-contracts) is implemented. The [contract tests](../../factory/scripts/grove/describe.test.mjs) load each starter, trial and brief through the CLI schemas and test library hits, damage and an unfinished game module.
+
 Remove tribal knowledge so a fresh agent can inspect capabilities and edit worlds accurately in one turn:
 - **Self-describing introspection (`grove describe [command|schema|biomes|species|assets]`)**: Machine-readable JSON Schemas, minimal valid examples, live `../thrum-assets` catalogue hits, and detected local tools (`thrum-cook`, `blender`, `godot`, `nano-banana`).
 - **Structured actionable errors**: Validation, grade, contact, and budget failures return `{code, path, actual, limit, suggestion}` JSON alongside exit codes.

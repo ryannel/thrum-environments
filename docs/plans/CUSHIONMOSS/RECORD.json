@@ -1,6 +1,25 @@
 {
   "module": "CUSHIONMOSS",
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/CUSHIONMOSS/design-review.md",
+    "commit": "c13765352c60e48cb9701facf7bb72e605a15999",
+    "hash": "44f06be8e360bc490e3a1af26e3b5b1dbe082d44ce4efd2433ffa8c2b04b499e",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 4011880,
+      "output": 86215,
+      "turns": 1
+    },
+    "at": "2026-12-27T08:48:14Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "cf6c5470f33db35bed70f69a84f9a671e6a1c6dbe1a87b5e2042de2e3ce061ed",

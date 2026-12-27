@@ -4,8 +4,8 @@
   "design": {
     "verdict": "ok",
     "review": ".orchestrate/evidence/PNW-INTEGRATION/design-review.md",
-    "commit": "6b77b47ec4894871627881c21869ec7ed91299fd",
-    "hash": "2ce313016893844151e418da559f9574e1cad75e64eba123fa53f9d86a3f25d3",
+    "commit": "c13765352c60e48cb9701facf7bb72e605a15999",
+    "hash": "3c1bf5a6495920b77a3cb619d464b5c5538c81291f7e09a4c80d6226de134d23",
     "by": "review",
     "host": "antigravity",
     "model": "gemini-4-carbon",
@@ -15,14 +15,11 @@
     "path": "headless",
     "usage": {
       "input": 0,
-      "cached": 10046441,
-      "output": 102214,
+      "cached": 4610933,
+      "output": 98669,
       "turns": 1
     },
-    "at": "2026-12-26T21:59:34Z",
-    "items_owed": [
-      "WP2"
-    ]
+    "at": "2026-12-27T08:49:21Z"
   },
   "work_packages": {
     "WP1": {
@@ -137,6 +134,29 @@
         "turns": 1
       },
       "at": "2026-12-26T21:32:28Z"
+    },
+    {
+      "verdict": "ok",
+      "review": ".orchestrate/evidence/PNW-INTEGRATION/design-review-2.md",
+      "commit": "6b77b47ec4894871627881c21869ec7ed91299fd",
+      "hash": "2ce313016893844151e418da559f9574e1cad75e64eba123fa53f9d86a3f25d3",
+      "by": "review",
+      "host": "antigravity",
+      "model": "gemini-4-carbon",
+      "effort": "high",
+      "observed": {},
+      "cli": null,
+      "path": "headless",
+      "usage": {
+        "input": 0,
+        "cached": 10046441,
+        "output": 102214,
+        "turns": 1
+      },
+      "at": "2026-12-26T21:59:34Z",
+      "items_owed": [
+        "WP2"
+      ]
     }
   ]
 }

@@ -28,7 +28,7 @@
         {
           "verdict": "fail",
           "commit": "e9a3ccb6264845b926f04c7f74129604a1d22d5d",
-          "review": ".orchestrate/evidence/HEMLOCK/WP1-review.md",
+          "review": ".orchestrate/evidence/HEMLOCK/WP1-review-1.md",
           "items": {
             "WP1.1": "pass",
             "WP1.2": "fail",
@@ -61,6 +61,31 @@
             "turns": 1
           },
           "at": "2026-12-27T01:23:13Z"
+        },
+        {
+          "verdict": "pass",
+          "commit": "dafcfc356f7a2d23439f583374e1beed4bf85043",
+          "review": ".orchestrate/evidence/HEMLOCK/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes (`WP1.1`, `WP1.2`, `WP1.3`, and `WP1.4` all `pass` with zero Must Fix findings). Commits `2e66b1e` and `b6f7b6b` (`fe5c8b65e2b0`) in [hemlock.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/hemlock.mjs) resolve both Must Fix defects from [WP1-review-1.md](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/.git/orchestrate/evidence/HEMLOCK/WP1-review-1.md): every cone-bearing limb on `v1` (`pole`) and `v2` (`mature`) now retains full Order-2 sub-boughs, lateral/upper cover sprays, and flanking terminal sprays while extending one continuous welded outer woody shootlet (`woodPath = [...bPath, ...sPts]`) with 3D forked outer sub-twiglets carrying sculpted `1.6\u20132.0 cm` ovoid pendant seed cones across all `3` cone-bearing boughs (`7` cones) on `v1` and all `5` cone-bearing boughs (`11` cones) on `v2`, with zero bare primary-bough tip spikes or interior-pipe cone attachments. Seen whole and in `1:1` macro close-up beside [gold-maple.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-maple.png), [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png), and [gold-salmonberry.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salmonberry.png), Western hemlock (*Tsuga heterophylla*) reads convincingly as the real Pacific Northwest conifer with a slender 3D-curled leafy nodding J-leader, feathery horizontal-to-drooping chartreuse-tipped boughs, fluted scaly dark-bark root flare and **collared forks**, a `512\u00d7512` MIT-sourced photographic **atlas group** (`0.333 MiB` ASTC4x4), and clean `planPalette()` and `in-situ` hero-tree budgets.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 8346688,
+            "output": 83329,
+            "turns": 1
+          },
+          "at": "2026-12-27T02:02:13Z"
         }
       ],
       "authorised": {
@@ -93,6 +118,13 @@
           "output": 651422,
           "turns": 2
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "dafcfc356f7a2d23439f583374e1beed4bf85043",
+        "review": ".orchestrate/evidence/HEMLOCK/WP1-review.md",
+        "checked": "fe5c8b65e2b01885ed5d902be54968ca601874c4",
+        "at": "2026-12-27T02:02:13Z"
       }
     }
   },

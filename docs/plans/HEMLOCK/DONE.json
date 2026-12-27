@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Western hemlock (Tsuga heterophylla) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -38,7 +38,7 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit b6f7b6b: .orchestrate/evidence/HEMLOCK/hemlock-v0.png, .orchestrate/evidence/HEMLOCK/hemlock-v1.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-v2.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-v3.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-lods.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-cone-bough-audit.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-cones-and-leaders.png, .orchestrate/evidence/HEMLOCK/WP1/verification-summary.md (removed all special-case hero-cone bough stripping and welded outer cone shootlets directly onto bPath so every lower/mid bough stays 100% lush at backoff and 1.7m walk-up with zero bare tip spikes; whip-tapered 3D helically-curled leafy nodding J-leader confirmed across v0..v3; independent visual review against gold-maple.png and gold-salal.png passed WP1.2 and confirmed Must Fix 1 resolved)",
-          "verdict": "fail",
+          "verdict": "pass",
           "review": ".orchestrate/evidence/HEMLOCK/WP1-review.md"
         },
         {
@@ -48,7 +48,7 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit b6f7b6b: .orchestrate/evidence/HEMLOCK/hemlock-v0.png, .orchestrate/evidence/HEMLOCK/hemlock-v1.png, .orchestrate/evidence/HEMLOCK/hemlock-atlas.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-v2.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-cone-bough-audit.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-cones-and-leaders.png, .orchestrate/evidence/HEMLOCK/WP1/hemlock-v2-nonhero-cone.png, .orchestrate/evidence/HEMLOCK/WP1/verification-summary.md (unified continuous outer 3D cone shootlets and forked 3D outer twiglets across ALL cone-bearing boughs on v1 and v2; verified non-hero outer cone shootlets directly on both v1 and v2 in foliated and bareWood renders; eliminated bare bPath spike on v2 pendant-cone and tapered outer cone-bough sprays so crisp unclipped ~0.65 mm/texel photographic needles frame 3 sculpted 1.6-2.0 cm ovoid cones with zero blocky foreground cards or floating islands; independent visual review against gold-maple.png, gold-salal.png, and gold-salmonberry.png passed WP1.3 and confirmed Must Fix 2 resolved)",
-          "verdict": "fail",
+          "verdict": "pass",
           "review": ".orchestrate/evidence/HEMLOCK/WP1-review.md"
         },
         {
@@ -63,19 +63,7 @@
         }
       ],
       "failed_reviews": 1,
-      "failed_reviews_with_repeat": 0,
-      "findings": [
-        {
-          "name": "Camera-stripped hero-cone bough exposes a 1.0-1.3 m bare lower limb and an unclothed 11-15 cm primary-bough tip spike on v1 and v2",
-          "item": "WP1.2",
-          "repeat": false
-        },
-        {
-          "name": "Only the single camera-targeted bough hangs cones from 3D outer twiglets while non-hero cones glue to thick interior boughs and v2's pendant-cone panel exposes a bare bough spike",
-          "item": "WP1.3",
-          "repeat": false
-        }
-      ]
+      "failed_reviews_with_repeat": 0
     }
   ]
 }

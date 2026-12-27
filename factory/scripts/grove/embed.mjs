@@ -1,4 +1,4 @@
-import {layoutFor,hasLayout} from './layout.mjs'
+import {layoutFor,hasLayout,treadWear} from './layout.mjs'
 import assert from 'node:assert/strict'
 import {forestFloor} from './forest-floor.mjs'
 import {mineral} from './formation.mjs'
@@ -95,10 +95,9 @@ export function embed(spec,world,kit,sites,coarse,core,context){
       let verge=1-ramp(.42,1.64-weathering*.31,d+.64*ribs)
       const route=layout?.nearest(x,z,true)
       if(route){
-        const edge=route.edge+.14*fine+.09*crease
-        const halfWidth=route.path.width/2
-        print=Math.max(print,1-ramp(-halfWidth*.56,.16,edge))
-        verge=Math.max(verge,1-ramp(-.18,route.path.shoulder*.67,edge))
+        const tread=treadWear(route,macro,crease,fine,grain)
+        print=Math.max(print,tread.wear)
+        verge=Math.max(verge,tread.verge)
       }
       const water=ramp(-.19,.18,y)
       const shore=(1-ramp(.29,1.21,y))

@@ -4,6 +4,7 @@ import {formation,mineral,onFormation,trapping} from './formation.mjs'
 import {grow} from './plant.mjs'
 import {embed} from './embed.mjs'
 import {section} from './survey.mjs'
+import {layoutFor,treadWear} from './layout.mjs'
 
 const world={seed:94,grid:{origin:[-20,-20],step:1,width:40,length:40},
   river:{enabled:false,datum:0,course:[[-20,0],[20,0]],width:9,fall:0},
@@ -160,5 +161,32 @@ test('the last generation of herbs can change on its own',()=>{
   assert(rows.length>50)
   assert.notDeepEqual(rows,low(b))
   assert.deepEqual(rows,low(grass(0)))
+})
+
+test('gravel gathers at open verges without repeating across junctions, reversed pages or split paths',()=>{
+  const verge={id:'road',kind:'road',width:3.4,points:[[-19,0],[19,0]]}
+  const branch={id:'walk',width:2,points:[[3,0],[3,15]]}
+  const spec={...base,ground:{...base.ground,outcrops:0},forest:{spacing:3,density:0,maturity:.64},
+    floor:{density:{rock:12}}}
+  const s={...world,paths:[verge,branch]}
+  const {nearest}=layoutFor(s)
+  const make=(w,config=spec)=>grow(config,w,data,kit,[])
+  const patch=(g,box=[-18,-18,18,18])=>g.detail(box).filter(p=>p.id.startsWith('verge/'))
+  const sort=rows=>rows.sort((a,b)=>a.id.localeCompare(b.id))
+  const g=make(s),all=sort(patch(g))
+  assert(all.length>150)
+  assert.equal(new Set(all.map(p=>p.id)).size,all.length)
+  const margins=all.map(p=>nearest(p.x,p.z).edge)
+  assert(margins.every(v=>v>=-.43&&v<1.89))
+  assert(margins.some(v=>v<-.02)&&margins.some(v=>v>.42))
+  assert.deepEqual(sort([...patch(g,[.137,-18,18,18]),...patch(g,[-18,-18,.137,18])]),all)
+  const split={...verge,points:[[-19,0],[4,0],[19,0]]}
+  assert.deepEqual(sort(patch(make({...world,paths:[branch,split]}))),all)
+  assert.deepEqual(patch(make(s,{...spec,ground:{...spec.ground,sweep:0}})),[])
+  assert.deepEqual(patch(make(s,{...spec,floor:{density:{rock:0}}})),[])
+  const wear=(x,z)=>treadWear(nearest(x,z),0,0,0,0)
+  assert(wear(0,.82).wear>wear(0,0).wear)
+  assert.equal(wear(3,10).wear,1)
+  assert.equal(wear(0,-8).verge,0)
 })
 

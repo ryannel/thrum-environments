@@ -130,9 +130,12 @@ export function grow(spec,world,data,kit,logs,works){
       const tree=info.canopy||asset.startsWith('maple-')||SPECIES[asset.split('-')[0]]?.layer==='tree'
       const radius=tree?info.radius*s*1.16:asset.startsWith('rock')?s*.72:asset.startsWith('column')?s*.89:asset.startsWith('stump')?s*.4:0
       const authored=held.has(id)||spec.anchors?.some(a=>id===a[0])
-      const edge=layout.nearest(q.x,q.z,true)?.edge??Infinity
+      const route=layout.nearest(q.x,q.z,true)
+      // Only fine grit, leaf litter and short fringe growth can overlap
+      // the worn margin. Keep an uninterrupted strip through a junction.
+      const reach=options.swept&&(s<.06||asset.startsWith('litter-'))?.43:asset.startsWith('tuft-')?.14:0
       const cover=layout.cover(q.x,q.z)
-      if(edge<radius||!cover.floor){
+      if(route&&route.edge<radius-Math.min(reach,route.path.width/2-.35)||!cover.floor){
         assert(!authored,'Layout conflicts with authored placement '+id)
         return
       }
@@ -821,12 +824,42 @@ export function grow(spec,world,data,kit,logs,works){
   // Stable transverse rows and overlapping source halos conserve clusters
   // when an edge changes page or the build order is reversed.
   function drift(bounds){
-    if(!(bed?.sweep>0))return
     const [l,t,right,b]=bounds
     const step=.37,half=world.trail.width/2
     const sideCount=Math.ceil((half+1.24)/step)
     const leaves=residue
-    for(let i=Math.floor((t-.8)/step);i*step<b+.8;i++){
+    function pocket(key,r,x,z,margin,strength,bearing){
+      const patch=ramp(.27,.73,field(spec.seed+477,1.46,x,z)+.19*noise(x*5,z*5,711)-.093)
+      const fringe=1-ramp(.021,.89,Math.abs(margin+.175+.34*(patch-.5)))
+      if(r()>=strength*(.083+fringe*.51)*(.27+1.02*patch))return
+      const count=Math.floor(r(2,7+5*fringe))
+      const scatter=r(-1.6,-1.03)+bearing
+      const bankSide=margin>-.57+.19*(bed.weathering??0)*(patch-.6)
+      const source=leaves?.length&&r()<.49+.24*fringe
+      for(let k=0;k<count;k++){
+        const id=key+'/'+k,f=random(spec.seed,id)
+        const axis=scatter+f(-.92,.92)+(k%2?Math.PI:0)
+        const distance=k?f(.04,.64)*f(.27,1):0
+        const a=x+Math.cos(axis)*distance,c=z+Math.sin(axis)*distance
+        if(!owned(a,c,bounds)||!owned(a,c,map))continue
+        const h=bank(a,c)
+        if(h.slope>.74||h.dy<.037||nearest(a,c)<.061)continue
+        const litter=source&&f()<.79
+        const kind=litter?'litter':'rock',ids=litter?leaves:gravel
+        if(!ids.length||!floor.density[kind]||f()>art.density(kind,a,c))continue
+        let idx=ids[Math.floor(f()*ids.length)]
+        if(litter&&ids.includes(5)&&f()<.53)idx=5
+        const large=k===0&&bankSide
+        const size=1+(bed.weathering??0)*(bankSide?.28:.34)
+        const s=litter?f(.47,1.28)*(bankSide?1:.66)*size:f(.014,.047)*(large?2.36:1.04)*size
+        const sy=litter?s:s*f(.61,.97)
+        const y=h.y+(litter?(idx===5?.0008:-.001):s*f(-.146,-.01))
+        const range=litter?.9:clamp(.05+s*1.78,.112,.44)
+        plant(id,kind+'-'+idx,a,c,s,axis+f(-.63,.67),{y,sy,sz:s*f(.86,1.19),tone:f(.61,1.24),range,
+          swept:true,tilt:[-h.dz,h.dx]})
+      }
+    }
+    if(bed?.sweep>0)for(let i=Math.floor((t-.8)/step);i*step<b+.8;i++){
       const centre=section(world,i*step).path
       if(centre<l-half-3||centre>right+half+3)continue
       for(let j=-sideCount;j<sideCount;j++){
@@ -834,37 +867,20 @@ export function grow(spec,world,data,kit,logs,works){
         const r=random(spec.seed,key),z=(i+r())*step
         const x=section(world,z).path+(j+r())*step
         const margin=Math.abs(x-section(world,z).path)-half
-        const patch=ramp(.27,.73,field(spec.seed+477,1.46,x,z)+.19*noise(x*5,z*5,711)-.093)
-        const fringe=1-ramp(.021,.89,Math.abs(margin+.175+.34*(patch-.5)))
-        if(r()>=bed.sweep*(.083+fringe*.51)*(.27+1.02*patch))continue
-        const count=Math.floor(r(2,7+5*fringe))
-        const scatter=r(-1.6,-1.03)
-        const bankSide=margin>-.57+.19*(bed.weathering??0)*(patch-.6)
-        const source=leaves?.length&&r()<.49+.24*fringe
-        for(let k=0;k<count;k++){
-          const id=key+'/'+k,f=random(spec.seed,id)
-          const axis=scatter+f(-.92,.92)+(k%2?Math.PI:0)
-          const distance=k?f(.04,.64)*f(.27,1):0
-          const a=x+Math.cos(axis)*distance,c=z+Math.sin(axis)*distance
-          if(!owned(a,c,bounds)||!owned(a,c,map))continue
-          const h=bank(a,c)
-          if(h.slope>.74||h.dy<.037||nearest(a,c)<.061)continue
-          const litter=source&&f()<.79
-          const kind=litter?'litter':'rock',ids=litter?leaves:gravel
-          if(!ids.length||!floor.density[kind]||f()>art.density(kind,a,c))continue
-          let idx=ids[Math.floor(f()*ids.length)]
-          if(litter&&ids.includes(5)&&f()<.53)idx=5
-          const large=k===0&&bankSide
-          const size=1+(bed.weathering??0)*(bankSide?.28:.34)
-          const s=litter?f(.47,1.28)*(bankSide?1:.66)*size:f(.014,.047)*(large?2.36:1.04)*size
-          const sy=litter?s:s*f(.61,.97)
-          const y=h.y+(litter?(idx===5?.0008:-.001):s*f(-.146,-.01))
-          const range=litter?.9:clamp(.05+s*1.78,.112,.44)
-          plant(id,kind+'-'+idx,a,c,s,axis+f(-.63,.67),{y,sy,sz:s*f(.86,1.19),tone:f(.61,1.24),range,
-            tilt:[-h.dz,h.dx]})
-        }
+        pocket(key,r,x,z,margin,bed.sweep,0)
       }
     }
+    const strength=bed?.sweep??.74
+    if(!layout?.routes.length||!(strength>0)||!gravel.length&&!leaves?.length)return
+    const windows=layout.windows([l-.8,t-.8,right+.8,b+.8])
+    candidates(windows,step,spec.seed,'verge',({id,r,x,z})=>{
+      const hit=layout.nearest(x,z,true)
+      if(!hit||hit.edge<-.69||hit.edge>1.24)return
+      if(world.trail.enabled!==false&&Math.abs(x-section(world,z).path)-half<hit.edge)return
+      const {dx,dz}=hit.segment
+      const sign=dx<0||dx===0&&dz<0?-1:1
+      pocket(id,r,x,z,hit.edge,strength,Math.atan2(sign*dx,sign*-dz))
+    })
   }
   const detail=bounds=>{
     output=[];owner=bounds;crowns.clear()

@@ -105,10 +105,21 @@ export function compileLayout(world){
       const t=projection(s,x,z),d=distance(s,x,z,t)-p.width/2
       if(d<edge){
         edge=d
-        hit={edge,x:s.x+s.dx*t,z:s.z+s.dz*t,path:p}
+        hit={edge,x:s.x+s.dx*t,z:s.z+s.dz*t,path:p,segment:s}
       }
     }
     return hit
+  }
+  // Return disjoint rectangles for a world-space seed grid. A single cell
+  // owns each source even when several paths meet or a road doubles back.
+  function windows([l,t,r,b]){
+    const result=[]
+    for(let i=col(l);i<=col(r);i++)for(let j=row(t);j<=row(b);j++){
+      if(!cells.has(i+1024*j))continue
+      const a=x+i*stride,c=z+j*stride
+      result.push([Math.max(l,a),Math.max(t,c),Math.min(r,a+stride),Math.min(b,c+stride)])
+    }
+    return result
   }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
   const envelopes=sites.map(f=>{
@@ -149,7 +160,24 @@ export function compileLayout(world){
       if(u>=0&&u<=1&&v>=0&&v<=1)return p.id
     }
   }
-  return {routes,sites,nearest,cover,blocker}
+  return {routes,sites,nearest,windows,cover,blocker}
+}
+
+// Pedestrians favour the centre. On a cart road the wheel tracks compact
+// faster than the strip between them. The world grain breaks the margins
+// continuously, including at a bend and across a delivery page boundary.
+export function treadWear({edge,path},macro,crease,fine,grain){
+  const half=path.width/2
+  const margin=edge+.49*macro+.25*crease+.2*fine+.076*grain
+  const verge=1-ramp(-.18,path.shoulder*.67,margin)
+  let wear=1-ramp(-Math.min(.62,half*.59),.24,margin)
+  if(path.kind==='road'&&path.width>=2.4){
+    const gauge=Math.min(.83,half*.51)
+    const rut=Math.abs(edge+half-gauge+.23*macro+.089*crease)
+    const compact=1-ramp(.105,.4,rut)
+    wear*=clamp(.65+.4*compact+.31*crease+.25*grain)
+  }
+  return {wear,verge}
 }
 
 // Cache only a parsed, immutable game recipe, never terrain-dependent levels.

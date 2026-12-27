@@ -348,8 +348,8 @@ fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scen
         game = g;
         report = Some(w);
     }
-    if let (Some(air), Some(bed)) = (&weather, &water) {
-        game = weather::install(game, air, bed, data.channel, extent)?;
+    if let Some(air) = &weather {
+        game = weather::install(game, air, water.as_ref(), data.channel, extent)?;
     }
     if let Some(look) = look {
         game = game.with_contribution(Box::new(grade::Grade::new(look)?), || {

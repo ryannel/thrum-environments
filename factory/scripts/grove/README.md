@@ -699,6 +699,12 @@ A successful cook proves the source publication. The Mac player and WebGPU host 
 
 A named lighting preset or the base settings can include `"daylight": {"brokenSky": 1, "softMist": 1, "coolShade": 0.9}`. Each control ranges from zero to one and is off when omitted. They adjust partial cloud, the shape of the existing mist banks and the shadow grade. Check a view looking away from the sun as well as towards it. Quality detail requests High water on both devices unless the profile selects economy or the game explicitly sets `river.lean`. A profile's texture ceiling remains in force.
 
+### Use weather over dry ground
+
+Set `"weather": {"coverage": 0.69, "kind": 0.12, "haze": 17900, "seed": 191}` in the Thrum settings to enable the sky in a dry valley. Omission or `false` keeps a dry scene clear. A device's economy switch alone leaves that choice alone. A game with a water chart uses it for the weather and retains its default sky.
+
+Dry scenes give the atmosphere a regular field of measured elevations, up to 129 × 129 samples. This is the ground for pooling haze and cloud shadows. The walkable floor stays at full resolution. The manifest has `weather.ground`, `water: null` and no river stage. The optional `weather.banks` list can include local haze with `affinity: "land"`. Inspect the same view at noon and low sun, then check a wet game to confirm currents still work.
+
 ### Carry materials into the mountains
 
 Set `projection.uplands` in a Thrum settings file to shade the distant terrain from the same material sources as the play area. A single map covers the outer survey and mountain range. Ground pages blend into it over the last eight metres. Keep the apron enabled.

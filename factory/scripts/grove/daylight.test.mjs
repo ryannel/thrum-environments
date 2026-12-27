@@ -2,10 +2,48 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {deviceSettings,lightSetting,shooting} from './thrum-scene.mjs'
 import {daylight} from './daylight.mjs'
+import {weatherGround} from './exhibit.mjs'
 
 const world={river:{fall:.02},grid:{origin:[-43,-256],width:113,length:398}}
 const shot={eye:[7,3,8],at:[0,1.3,-1],name:'Main'}
-const probe={water:{},shots:[shot],extent:[1280,720]}
+const probe={water:{},shots:[shot],extent:[1280,720],sun:[241,24]}
+test('a dry atmosphere follows the terrain at both targets without any water source',()=>{
+  const grid={origin:[-7,2],width:9,length:13}
+  const ground=weatherGround(grid,(x,z)=>3*x+z*.5)
+  const initial={...probe,water:null,weatherGround:ground}
+  const dry={world:{grid,river:{enabled:false}}}
+  assert.deepEqual(ground.size,[6,8])
+  assert.equal(ground.step,2)
+  assert.deepEqual(ground.heights.slice(0,7),[-20,-14,-8,-2,4,7,-19])
+  assert.equal(ground.heights.at(-1),13.5)
+  const climate={weather:{coverage:.71,seed:7430},browser:{economy:true},metal:{economy:false}}
+  for(const device of ['metal','browser']){
+    const render=options=>shooting(initial,dry,'stills',deviceSettings(options,device))
+    const a=render(climate)
+    assert.deepEqual(a.weather.ground,ground)
+    assert.equal(a.weather.economy,device==='browser')
+    assert.equal(a.weather.seed,7430)
+    assert.equal(a.water,null)
+    assert.equal(a.grove.stage,null)
+    assert(!Object.hasOwn(a,'weatherGround'))
+    assert.equal(render({...climate,weather:false}).weather,null)
+    assert.equal(render({...climate,weather:undefined}).weather,null)
+  }
+  assert.equal(initial.weatherGround,ground)
+  const wet=shooting({...probe,weatherGround:ground},{world},'stills',{weather:{...climate.weather,ground}})
+  assert(!Object.hasOwn(wet.weather,'ground'))
+  assert(!Object.hasOwn(wet,'weatherGround'))
+  assert(wet.water)
+})
+test('a dry weather grid covers the outer edges of large worlds within a bounded field',()=>{
+  for(const [width,length] of [[2048,2048],[512,133],[23,294]]){
+    const q=weatherGround({origin:[0,0],width,length},(x,z)=>x+z*.125)
+    assert(q.size.every(n=>n<=129))
+    assert.equal(q.size[0]*q.size[1],q.heights.length)
+    assert(Math.abs(q.heights.at(-1)-(width+length*.125))<.00501)
+  }
+  assert.throws(()=>weatherGround(world.grid,()=>NaN),/finite terrain sample/)
+})
 const banks=[
   {affinity:'land',amount:.87,depth:12,softness:1.75,granularity:3,erosion:.72,centre:[3,-14]},
   {affinity:'water',amount:.76,depth:3,softness:1,granularity:4.7,erosion:.95},

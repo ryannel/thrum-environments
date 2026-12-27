@@ -1,4 +1,4 @@
-//! Independent sky, mist and wind parameters for a narrow river basin.
+//! Independent sky, mist and wind parameters over a wet or dry survey.
 use crate::{Result, river};
 use serde::Deserialize;
 use std::sync::Arc;
@@ -52,7 +52,16 @@ impl Bank {
     }
 }
 #[derive(Deserialize)]
+struct DryGround {
+    origin: [f64; 2],
+    size: [usize; 2],
+    step: f64,
+    heights: Vec<f64>,
+}
+
+#[derive(Deserialize)]
 pub struct Weather {
+    ground: Option<DryGround>,
     banks: Option<Vec<Bank>>,
     stretch: Option<[f64; 2]>,
     variation: Option<f64>,
@@ -172,7 +181,7 @@ fn config(w: &Weather) -> ShadeConfig {
 pub fn install(
     game: SkyGame,
     setup: &Weather,
-    bed: &river::Source,
+    bed: Option<&river::Source>,
     water: &[u8],
     extent: [u32; 2],
 ) -> Result<SkyGame> {
@@ -185,18 +194,31 @@ pub fn install(
     };
     let mut state = State::new(air, 4., 0)?;
     let mut nodes = Vec::new();
-    if bed.file != "water.bin" {
-        return Err("Expected water.bin".into());
-    }
-    for r in water.chunks_exact(16) {
-        let ground = f32::from_le_bytes(r[0..4].try_into()?) as f64;
-        let level = f32::from_le_bytes(r[4..8].try_into()?) as f64;
-        nodes.push(SurfacePoint {
+    let (origin, size, step) = if let Some(bed) = bed {
+        if bed.file != "water.bin" || water.len() % 16 != 0 {
+            return Err("Expected complete samples in water.bin".into());
+        }
+        for r in water.chunks_exact(16) {
+            let ground = f32::from_le_bytes(r[0..4].try_into()?) as f64;
+            let level = f32::from_le_bytes(r[4..8].try_into()?) as f64;
+            nodes.push(SurfacePoint {
+                ground,
+                water: (level > ground).then_some(level),
+            });
+        }
+        (bed.origin, bed.size, bed.step)
+    } else {
+        let land = setup.ground.as_ref().ok_or("Missing dry weather ground")?;
+        if !water.is_empty() || land.size.iter().any(|&v| v > 129) {
+            return Err("Invalid dry weather ground".into());
+        }
+        nodes.extend(land.heights.iter().map(|&ground| SurfacePoint {
             ground,
-            water: (level > ground).then_some(level),
-        });
-    }
-    let surface = Arc::new(Surface::new(bed.origin, bed.size, bed.step, 18., &nodes)?);
+            water: None,
+        }));
+        (land.origin, land.size, land.step)
+    };
+    let surface = Arc::new(Surface::new(origin, size, step, 18., &nodes)?);
     let params = GroundProfile {
         shore_margin: 27.,
         calm: [2., 7.],
@@ -234,8 +256,8 @@ pub fn install(
             .unwrap_or([119., 188.]),
         ..whole.clone()
     };
-    // Each shelf of moist air follows the same terrain and maintained
-    // river stage. The authored centres live in the moving wind frame.
+    // Each shelf of moist air follows the terrain and any maintained
+    // water level. The authored centres live in the moving wind frame.
     let (layers, amounts) = if let Some(banks) = &setup.banks {
         if banks.is_empty() {
             return Err("Supply at least one mist layer".into());
@@ -244,8 +266,10 @@ pub fn install(
             banks.iter().map(Bank::field).collect::<Result<Vec<_>>>()?,
             banks.iter().map(|b| b.amount).collect(),
         )
-    } else {
+    } else if bed.is_some() {
         (vec![whole, surface_fog], vec![setup.amount, setup.mist])
+    } else {
+        (vec![whole], vec![setup.amount])
     };
     let fog = Ground::new(params, layers)?
         .with_noise_stretch(setup.stretch.unwrap_or([1.5, 1.]))?

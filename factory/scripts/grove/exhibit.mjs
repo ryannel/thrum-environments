@@ -208,6 +208,19 @@ export function bed(source,file,bounds,step){
   writeFileSync(file,Buffer.from(data.buffer))
   return {file:basename(file),origin:[a,b],step,size:[nx,nz],velocity,wake,flow,breaking,fall:source.scene.world.river.fall}
 }
+// With no water chart, sample the same terrain used to seat objects. The
+// atmosphere needs a broad datum for pooling, independent of fine foliage.
+export function weatherGround({origin,width,length},height){
+  const step=Math.max(2,Math.ceil(Math.max(width,length)/128))
+  const size=[Math.ceil(width/step)+1,Math.ceil(length/step)+1]
+  const heights=[]
+  for(let j=0;j<size[1];j++)for(let i=0;i<size[0];i++){
+    const h=height(origin[0]+Math.min(width,i*step),origin[1]+Math.min(length,j*step))
+    assert(Number.isFinite(h),'Expected a finite terrain sample for dry weather')
+    heights.push(Math.round(h*100)/100)
+  }
+  return {origin,step,size,heights}
+}
 export async function projection(products,delivery,dest,settings={}){
   const id=delivery.descriptor.id
   const bindings=json(join(delivery.dir,'bindings.json'))
@@ -478,6 +491,7 @@ export async function projection(products,delivery,dest,settings={}){
       'projection/textureMiB',textures.payload,textures.limit,'Reduce texture sizes or narrow the projected area.',{unit:'bytes'})
     const config={crowns,fineSoil:!!fine,construction:scene.construction,extent:[1280,720],fps:30,settle:20,interval:12,
       temporal:'taau',sun:[(scene.sky.azimuth+360)%360,scene.sky.altitude],exposure:.17,shots,draws:[...floor,...draws],water}
+    if(!water)config.weatherGround=weatherGround(world.grid,seat)
     save(join(dir,'probe.json'),config)
     const receipts=Object.fromEntries(['probe.json','walk.json','floor.f32','plants.bin',...(stats.leafFall.leaves?['drifts.json']:[]),settings.final?'final-publication.json':'publication.json',...(water?['water.bin']:[]),...(settings.scatter?.needles?['needles.bin']:[]),...(groundCover?['habitat.json','habitat.rgba']:[]),...(gaps?['openings.linear.png']:[])].map(file=>[file,fileHash(join(dir,file))]))
     return {source:delivery.descriptor,openings:gaps?{encoding:gaps.encoding,...gaps.stats}:undefined,publication,settings:{far,bounds,limits,textureMiB},textures,fine,stones,stats,triangles,water,motion,tiles:surface.tiles,receipts}

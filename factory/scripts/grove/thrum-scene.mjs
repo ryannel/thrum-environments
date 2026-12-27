@@ -38,7 +38,16 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
     centre:[clamp(x-55,wx,wx+world.grid.width),clamp(z-84,wz,wz+world.grid.length)],
     radius:[109,82],density:.000102,drift:[1.03,.44],lean:true,half_res:true,
     economy:false,pitch:5270,base:890,depth_scale:.59}
-  a.weather=a.water&&options.weather!==false?{...weather,...options.weather}:null
+  const ground=a.weatherGround
+  delete a.weatherGround
+  // Economy is a device override. Its presence alone must not opt old
+  // dry scenes into a new atmospheric pass.
+  const dry=!a.water&&ground&&Object.keys(options.weather??{}).some(k=>k!=='economy')
+  a.weather=(a.water||dry)&&options.weather!==false?{...weather,...options.weather}:null
+  if(a.weather){
+    if(dry)a.weather.ground=ground
+    else delete a.weather.ground
+  }
   a.exposure=options.exposure??-.15
   a.sun=options.sun??a.sun
   if(a.water)Object.assign(a.water,{wind:1.04,fetch:58,mirror:.16,reach:192,bands:[.084,.163],lean:true,scene_mirror:false},options.river)

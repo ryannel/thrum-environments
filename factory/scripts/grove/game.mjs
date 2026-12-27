@@ -60,7 +60,7 @@ export function gamePlan(root,id,flags={},options){
     const file=project.worlds[key]
     assert(file,'No world '+key+' in this game')
     const name=flags.trial?key+'-trial':flags.wild?key+'-wild':key
-    return {id:name,file,profile:project.profile,trial:!!flags.trial,wild:!!flags.wild}
+    return {id:name,file,root:project.root,profile:project.profile,trial:!!flags.trial,wild:!!flags.wild}
   })
 }
 

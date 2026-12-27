@@ -101,6 +101,8 @@ Each deck is 10.596 m long with 35 boards, 14 piles, 14 guard posts and 24 rails
 
 Godot 4.5.1 cast 105 rays at the physical treads per world and drove a capsule from bank to bank in both directions. The Thrum physics runs each travelled 13.50 m from the west bank with zero blocked steps or wading. Check movement using the fitted guards. A half-metre navigation grid alone misses the first bend. The solver now connects the deck centreline to the grid and applies the same collision and footing tests to every edge.
 
+Reversing the page build order in a fresh offline install reproduced all checked files byte for byte. The pond edit reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. All 74 Metal views were clear of clipping. Shared meshes used 56,392,200 and 24,713,540 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes. Both standalone WebGPU exports passed 35 captures each after unpacking, including two manual movement checks apiece. The browser chose RGBA8 on Apple silicon. These texture sizes apply to ASTC only.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

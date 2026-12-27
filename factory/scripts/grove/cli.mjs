@@ -6,14 +6,14 @@ import {parseArgs} from 'node:util'
 import {existsSync,mkdirSync,renameSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {json,save} from './files.mjs'
-import {doctor,init,adopt,find,requestFor} from './project.mjs'
+import {doctor,init,adopt,find,requestFor,record} from './project.mjs'
 import {gamePlan} from './game.mjs'
 
 const help=`Grove • asset families and game worlds
   doctor                          Identify the game, content, settings and tools
   init [engine] [river-bend|cinder|both]   Add sample inputs to an existing game
   reference <image> [intent]      Record a private image brief and palette
-  material <role> <base> [normal|-] [orm] [--crop=left,top,size]  Prepare a game's ground maps and print a layer
+  material <role> <base> [normal|-] [orm] [--crop=left,top,size] [--as name]  Pin a ground layer
   adopt <brief.json>              Add a family recipe to this game's library
   list [search terms]              Find a family
   asset <family|brief.json>       Publish standalone GLBs and material data
@@ -89,7 +89,7 @@ Godot revisit --settings FILE repeats selected player eye positions and can insp
 GODOT_BIN points to the editor for desktop texture compression.`
 
 function optionsFor(args){
-  const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate'].map(k=>[k,{type:'string'}]))
+  const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate','as'].map(k=>[k,{type:'string'}]))
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
   // Negative map coordinates and yaw are positional values. Keep unknown
   // option names strict and still allow the usual explicit -- separator.
@@ -103,6 +103,7 @@ function optionsFor(args){
   }
   if(f.edition!=null)assert(/^[a-f0-9]{20}$/.test(f.edition)&&!f.against&&['workload','continuity'].includes(cmd),'Use --edition ID with workload or continuity, without --against')
   if(f.world!=null)assert(f.world&&['review','outlines'].includes(cmd),'Use --world ID with review or outlines')
+  if(f.as!=null)assert(cmd==='material','Use --as with material')
   assert(!(f.trial&&f.wild),'Choose either --trial or --wild')
   return {cmd,pos,f}
 }
@@ -192,11 +193,14 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   }
   if(cmd==='material'){
     const [role,...paths]=pos
+    const {extensionName}=await import('./game-data.mjs')
+    if(f.as!=null)assert(extensionName(f.as),'Expected a material name such as river-grit')
     const {localLayer,pinLayer,publishLayer}=await import('./layers.mjs')
     if(f.crop!=null)assert(/^\d+,\d+,\d+$/.test(f.crop),'Expected --crop=left,top,size')
     const layer=pinLayer(root,role,paths,{tileable:f.tileable,flipY:f['flip-y'],crop:f.crop?.split(',').map(Number)})
     const {dir,key,report}=await publishLayer(out,role,layer,layer.source,localLayer(root,layer.source))
-    return log({materials:{layers:{[role]:layer}},dir,key,report})
+    const named=f.as&&record(root,'world/materials/'+f.as+'.json',layer)
+    return log({materials:{layers:{[role]:f.as??layer}},dir,key,report,named})
   }
   if(cmd==='asset'||cmd==='review'||cmd==='outlines'){
     const [name,selection]=pos
@@ -265,7 +269,6 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   }
   if(cmd==='zone'){
     const {validateZone}=await import('./zones.mjs')
-    const {record}=await import('./project.mjs')
     const [id,file]=pos
     assert(id&&id!=='all'&&file&&!f.trial&&!f.wild,'Choose one main world and an art zone file')
     const plan=gamePlan(root,id)[0],zone=validateZone(json(resolve(file)))
@@ -442,11 +445,11 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     }
     const cache={reusedPages:0,newPages:0}
     const onRegion=({keys,reused})=>cache[reused?'reusedPages':'newPages']+=keys.length
-    const {report,descriptor,dir,kit}=await make(file,out,{...plan,root,reverse:f.reverse,onRegion})
+    const {report,descriptor,dir,kit,palette}=await make(file,out,{...plan,root,reverse:f.reverse,onRegion})
     cache.families=kit.cache
     cache.wholeArea=!cache.reusedPages&&!cache.newPages
     assert.equal(id,descriptor.id)
-    log({game:profile.name,engine,id,site:dir,area:descriptor.area,kit:descriptor.kit,production:join(out,descriptor.kit,'production.md'),instances:report.instances,cache})
+    log({game:profile.name,engine,id,site:dir,area:descriptor.area,kit:descriptor.kit,production:join(out,descriptor.kit,'production.md'),instances:report.instances,cache,palette})
     if(cmd==='build'||cmd==='preview')continue
     if(cmd==='evidence'){
       const {collect}=await import('./evidence.mjs')

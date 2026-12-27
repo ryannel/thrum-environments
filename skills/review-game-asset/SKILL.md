@@ -7,6 +7,8 @@ description: Inspect exported game assets for visual quality before scaling a fa
 
 Find what breaks the illusion for a player standing next to the asset before you multiply it across a world.
 
+Use `doctor` to locate game-owned materials and props. Confirm that edits to [named material recipes](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) leave placements intact. Check a surface on two slopes, including at a seam, and compare the selected variants with the device's measured budget.
+
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
 ## Compare side-by-side against a gold-standard asset

@@ -104,6 +104,34 @@ For a visible pop in Thrum, `continuity --pixels` compares the old and new detai
 
 The receipt and kit's `maps.json` compare the tile edge with adjacent texels and search the original and the final tile for repeated features. A large `period.tile.peak` indicates similar patches at the given fractional shift, even if the seam is invisible. The thumbnail can miss thin features. Inspect a tiling and the shaded material at its intended scale. Check changes in apparent stone, twig or leaf size when cropping.
 
+### Share a biome and its materials
+
+Use `node tools/grove.mjs list` or `doctor` to inventory the game's `world/biomes/*.json`, `world/materials/*.json`, `world/props/*.glb` and `world/species/*.mjs`. This reads directory entries without running a species module or opening a prop. A name is the filename without its extension. Use lower-case letters, digits and hyphens, starting with a letter.
+
+For example, save this layer in `world/materials/strand.json`. It uses a retained ingredient that ships with the installer.
+
+```json
+{"source":"alluvial","gain":0.98,"depth":1.046,"roughness":0.814}
+```
+
+Or use `node tools/grove.mjs material gravel art/bed.png --as strand` to pin the game's image with its SHA-256. A repeated command reuses identical files and protects independent edits. Image paths are relative to the game root. The kit checks pinned bytes even on a warm build.
+
+Put the following defaults in `world/biomes/estuary.json`. On a copy of River Bend, add `"biome":"estuary"` to the world recipe. Remove its inline `climate`, `materials.layers.gravel` and the matching `tuft` entries in `understory` and `floor.density` to inherit those values.
+
+```json
+{
+  "label":"Tidal flats",
+  "climate":{"moisture":0.08,"sun":188,"cover":0.85},
+  "understory":{"tuft":[3,4,5]},
+  "density":{"tuft":2.4},
+  "layers":{"gravel":"strand"}
+}
+```
+
+- Each field is optional. `canopy` can supply a default canopy family. A world can override individual climate settings, families, densities and layers. Variant arrays replace the entire selection. Use `null` on a family to remove it and its density. A density of zero keeps that family in the kit. Use a `null` layer to return to the stock material. A layer name also works directly in any world's `materials.layers`.
+- `climate.moisture` offsets the local moisture field, `sun` is the direction in degrees used to sample exposure, and `cover` scales canopy shade. The game still owns its terrain, seed, zones, cameras, placements, deliberate edits and device budgets.
+- `paletteBudget` can limit registered botanical families with `remainingMeshMiB`, `remainingMetalTextureMiB`, `remainingChromeTextureMiB` and `maxNewDraws`. Omitted limits are open. This conservative plan counts all variants of each requested species and charges shared atlases once. An excess stops the build and identifies the families. Use `check` for the measured cost of the selected variants, canopy, materials, game props and terrain.
+
 ## What belongs to the project
 
 `grove.json` records the engine, intent, player dimensions, speed, stepping and wading limits, target device budgets and world paths. Each world's recipe names its terrain and species. The engine-specific files under `world` control camera, route, weather and runtime presentation. A route is a review of a finished world. It never increases detail, smooths terrain or plants extra flowers near a camera.

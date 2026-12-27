@@ -36,6 +36,8 @@ Every species owns one self-contained module under `factory/scripts/grove/specie
 
 ## 2. Add a new biome
 
+For one game, start with [a local biome and named materials](../factory/scripts/grove/README.md#share-a-biome-and-its-materials). Use `world/biomes/<id>.json` with the game's `climate`, `understory`, `density` and `layers` defaults. A world selects it with `biome`. Use `material <role> <base> --as <id>` to pin an image. [The resolver](../factory/scripts/grove/game-data.mjs) expands the defaults before the terrain survey and kit assembly. It passes requested botanical limits to `planPalette`. The game's sun direction is an angle in degrees. The library taxonomy below uses normalized climate descriptors for species selection.
+
 Nine world biome profiles are already registered in [species-registry.mjs](../factory/scripts/grove/species-registry.mjs) (`temperate`, `boreal`, `alpine`, `arid`, `tropical`, `wetland`, `savanna`, `chaparral`, `volcanic`). To add a new biome or tailor one for a game:
 
 1. **Register the biome profile** with `registerBiome(id, { label, climate, archetypes })` in `species-registry.mjs` (or from your species/biome module), declaring climate defaults (`moisture`, `temperature`, `sun`, `canopyCover`) and target archetypes.

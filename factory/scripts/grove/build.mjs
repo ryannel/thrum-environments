@@ -26,6 +26,7 @@ import {distribute} from './pack.mjs'
 import {choices} from './choices.mjs'
 import {previous} from './regions.mjs'
 import {zonesFor} from './zones.mjs'
+import {worldData,planWorldPalette} from './game-data.mjs'
 
 // A colour edit or a new camera must not regenerate millions of placements.
 export function geography(spec,world,study,kit,stepHeight=.23){
@@ -65,8 +66,8 @@ function logPrototype(log,ground){
 // The original terrain fixture always has a path. Its survey generator is
 // frozen for the SDK hand-off. A disabled path is placed wholly outside the
 // survey, including the widest possible cubic overshoot and feather.
-export function landscape(config,{wild=false,trial=false,profile}={}){
-  const spec=json(config),base=dirname(config)
+export function landscape(config,{wild=false,trial=false,profile,root}={}){
+  const spec=worldData(root,json(config)),base=dirname(config)
   const world=json(join(base,spec.terrain))
   if(spec.canopyBrief){
     const settings=familySpec(json(join(base,spec.canopyBrief)))
@@ -149,6 +150,7 @@ export function landscape(config,{wild=false,trial=false,profile}={}){
 }
 export async function make(config,out,options={}){
   const {spec,world,study,views,source,works}=landscape(config,options)
+  const palette=planWorldPalette(spec)
   assert(/^[a-z][a-z0-9-]+$/.test(spec.id))
   const embeds=world.features?.some(f=>['embed','line','walkway'].includes(f.kind))?await import('./embed-plan.mjs'):null
   const plan=await embeds?.planEmbeds(resolve(dirname(config),spec.terrain),options.root??dirname(config),world,
@@ -221,7 +223,7 @@ export async function make(config,out,options={}){
   const descriptor={id:spec.id,kit:kit.key,site:key,area:region}
   const temp=join(out,'.'+spec.id+'-'+process.pid+'.json')
   save(temp,descriptor);renameSync(temp,join(out,spec.id+'.json'))
-  return {descriptor,dir,report,kit}
+  return {descriptor,dir,report,kit,...(spec.biome||spec.paletteBudget?{palette}:{})}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   assert(process.argv.length>=4,'Usage: node build.mjs <world/stand.json> <output>')

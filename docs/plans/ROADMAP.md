@@ -40,6 +40,8 @@ Make any game-provided GLB (cabin, bridge, ruin, camp, dock, lamppost, future to
 ## Phase 3: Zero-Fork Game-Local Extensions & Generalized Asset Studio
 **Repo**: `thrum-environments` (with publishing hooks into `../thrum-assets`)
 
+**In progress.** [Game-owned biome and material recipes](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) supply defaults, per-world overrides and a botanical allowance. `doctor` and `list` discover local files without executing species code. [Game GLBs](../../factory/scripts/grove/README.md#seat-a-game-glb) participate in measured device budgets.
+
 Extend `SPECIES-PIPELINE`'s dynamic discovery from built-in `factory/scripts/grove/species/` out to any host game directory:
 - **Game-local plugins (`world/` extensions)**: Drop custom `world/species/*.mjs`, `world/biomes/*.json`, `world/materials/*.json`, or `world/props/*.glb` inside a game repo and have `grove` discover, budget (`planPalette`), verify, cache, and deliver them with zero edits to `thrum-environments`.
 - **Generalized asset studio (`grove craft` + `verify-asset.mjs`)**: Unify procedural species, Nano Banana organ/material studies (`extractBotanicalSheet`, `prepareBarkStudy`), and imported Blender/Tripo prop meshes behind one deterministic verification gate (topology, bearing, LODs, 6-panel macro sheets, MIT provenance) and `publish-asset.mjs` into `../thrum-assets`.

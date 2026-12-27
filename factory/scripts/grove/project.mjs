@@ -103,7 +103,8 @@ export function doctor(root){
     tripo:'Check the current session for a connected Tripo Studio tool. No credentials read.'}
   return {project,selection,revision:existsSync(receipts)?json(receipts).revision:'workspace',
     inspect:scan.marks.slice(0,20),existing:{types:scan.kinds,assetRecords:scan.assets.length,examples:scan.files.slice(0,7),truncated:scan.truncated},
-    inventory:{generators:search().length,gameFamilies:familiesHere(root).map(r=>r.id),references:here(root,'references').map(f=>relative(root,f))},
+    inventory:{generators:search().length,gameFamilies:familiesHere(root).map(r=>r.id),extensions:extensions(root),
+      references:here(root,'references').map(f=>relative(root,f))},
     tools,next:selection?'Read the game’s inputs, then build only what changed.':'Select a game profile with init, or make a standalone asset.'}
 }
 export function init(root,target,example='both'){
@@ -140,6 +141,21 @@ export function init(root,target,example='both'){
   record(root,'grove.json',profile)
   return {created:dest,worlds:profile.worlds,engine,settings:'Sample movement and budgets. Match these to your host game before delivery.'}
 }
+// Discovery is a directory listing. A game module can be incomplete or
+// untrusted, so doctor and list never import one or decode a prop.
+export function extensions(root){
+  const rows=[]
+  for(const [kind,folder,suffix] of [['biome','biomes','.json'],['material','materials','.json'],
+    ['species','species','.mjs'],['prop','props','.glb']]){
+    const dir=local(root,'world/'+folder)
+    if(!existsSync(dir))continue
+    for(const entry of readdirSync(dir,{withFileTypes:true})){
+      if(!entry.isFile()||entry.name.startsWith('.')||!entry.name.endsWith(suffix))continue
+      rows.push({kind,id:entry.name.slice(0,-suffix.length),path:'world/'+folder+'/'+entry.name})
+    }
+  }
+  return rows.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)
+}
 function here(root,what){
   const dir=local(root,'world/'+what)
   return existsSync(dir)?readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.json')).map(e=>join(dir,e.name)).sort():[]
@@ -162,6 +178,9 @@ export function find(root,terms='',mount=process.env.GROVE_LIBRARY){
   const tokens=terms.toLowerCase().split(/[\s,]+/).filter(Boolean)
   const match=what=>tokens.every(t=>what.toLowerCase().includes(t))
   const results=search(terms)
+  const entries=extensions(root)
+  const registered=new Set(entries.map(q=>q.path))
+  for(const entry of entries)if(match(entry.kind+' '+entry.path))results.push({source:'game',...entry})
   for(const {path,id,intent,kind,tags} of familiesHere(root)){
     if(match([path,id,intent,kind,tags].join(' ')))results.push({id,kind,intent,path,source:'game recipe'})
   }
@@ -178,7 +197,7 @@ export function find(root,terms='',mount=process.env.GROVE_LIBRARY){
       }catch{continue}
     }
     if(terms&&source==='game'){
-      const matches=files.filter(f=>match(f))
+      const matches=files.filter(f=>!registered.has(f)&&match(f))
       for(const path of matches.slice(0,30))results.push({source,path})
       if(matches.length>30)results.push({additionalFileMatches:matches.length-30})
     }

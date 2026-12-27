@@ -1,5 +1,7 @@
 # Working in this game
 
+Use `doctor` and `list` to see local biome, material, species and prop files. [Biome defaults](../../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) live in `world/biomes/<name>.json`. Set `biome` on the world. Check its inline values first because they override defaults. Use `material <role> <base> --as <name>` to pin a game material. Put the name in `materials.layers`. Confirm a repaint reuses the same area.
+
 `node tools/grove.mjs doctor` reports the receiving project, target, tools, content and limits. `node tools/grove.mjs --help` lists the available entry points. Run from the game root. The game owns `grove.json`, its referenced recipes, sources and decisions. The toolchain lives under `.grove`. Generated products go to `build/grove`.
 
 An image can specify mood, scale, shape or all three. Decide which details matter with the creator. `reference` records a local visual brief. The agent interprets it. Scripts turn the resulting parameters into checkable output.

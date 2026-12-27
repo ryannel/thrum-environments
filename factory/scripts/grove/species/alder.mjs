@@ -475,9 +475,9 @@ export function grow(species,variant,lod=0,env=null,helpers){
 
   const leafForms=env?.leafForms?.length>=4?env.leafForms:defaultFourPanelForms()
   const activeForms=lod===0
-    ?leafForms
+    ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
     :lod===1
-      ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
+      ?leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
       :leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
 
   const {height:H,radius:R,reach,trunks=1,tiers=4,lean=.09,spread=.94,strobiles=0}=form

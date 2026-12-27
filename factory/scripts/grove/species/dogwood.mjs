@@ -220,9 +220,9 @@ export const spec={
   wind:{stem:.52,branch:.76,flutter:.80,gust:.78,touchRadius:.55},
   transmission:[.30,.64,.82,.28],roughness:{foliage:.75,accent:.64,wood:.50},
   forms:[
-    {height:1.06,reach:.84,canes:7,suckers:5,arch:.48,blossom:.78,woodTint:[1.0,.30,.24],opposite:true},
-    {height:1.54,reach:1.12,canes:8,suckers:6,arch:.54,blossom:.82,woodTint:[1.0,.29,.23],opposite:true},
-    {height:1.98,reach:1.32,canes:9,suckers:6,arch:.58,blossom:.68,woodTint:[.98,.28,.22],opposite:true}
+    {height:1.06,reach:.84,canes:6,suckers:4,arch:.48,blossom:.78,woodTint:[1.0,.30,.24],opposite:true},
+    {height:1.54,reach:1.12,canes:7,suckers:5,arch:.54,blossom:.82,woodTint:[1.0,.29,.23],opposite:true},
+    {height:1.98,reach:1.32,canes:8,suckers:5,arch:.58,blossom:.68,woodTint:[.98,.28,.22],opposite:true}
   ],
   estMeshKiB:640
 }
@@ -314,7 +314,7 @@ function sculptDogwoodFloret(surf,origin,axisDir,cfg={}){
     const radDir=right.clone().multiplyScalar(Math.cos(az)).addScaledVector(fwd,Math.sin(az)).normalize()
     const side=point().crossVectors(up,radDir).normalize()
     const anchor=plus(throat,radDir,radius*.08).addScaledVector(up,p*.00005)
-    const rows=lod===0?2:1
+    const rows=1
     const cols=1
 
     const posAt=(t,sx)=>{
@@ -383,25 +383,25 @@ function sculptDogwoodCyme(wood,accent,origin,upDir,cfg,helpers){
   const {a:up,u:right,v:fwd}=axisFrame(upDir)
   const pedBaseCol=blend(woodTint,[.52,.64,.30],.40)
   const pedTipCol=[.56,.72,.34]
-  const pedSides=lod===0?4:3
+  const pedSides=3
 
   // 1. Sturdy 3D peduncle rising proudly above the terminal opposite leaves into the cyme hub
   const startPt=plus(origin,up,-.004)
   const hub=plus(origin,up,pedLen)
   const midPed=plus(origin,up,pedLen*.52).addScaledVector(right,r(-.002,.002))
-  barkTube(wood,[startPt,midPed,hub],[.0026,.0021,.0019],lod===0?5:4,strip,{
+  barkTube(wood,[startPt,midPed,hub],[.0026,.0021,.0019],lod===0?4:3,strip,{
     tile:.12,color:t=>blend(pedBaseCol,pedTipCol,t),wind:()=>wind
   })
 
-  // 2. Dense central cushion (1 center floret + 5 tight inner ring florets at LOD 0)
+  // 2. Dense central cushion (1 center floret + 4 tight inner ring florets at LOD 0)
   const domeTop=plus(hub,up,radius*.46)
   const centerSub=plus(hub,up,radius*.20)
   barkTube(wood,[plus(hub,up,-.002),centerSub,domeTop],[.0016,.00145,.0013],pedSides,strip,{
     tile:.10,color:()=>pedTipCol,wind:()=>wind
   })
-  sculptDogwoodFloret(accent,domeTop,up,{radius:.0114*floretScale*r(.94,1.08),wind,lod,phase:r(0,TAU)})
+  sculptDogwoodFloret(accent,domeTop,up,{radius:.0120*floretScale*r(.94,1.08),wind,lod,phase:r(0,TAU)})
 
-  const innerCount=lod===0?5:0
+  const innerCount=lod===0?3:0
   const baseAz=r(0,TAU)
   for(let k=0;k<innerCount;k++){
     const a=baseAz+k*(TAU/innerCount)+r(-.14,.14)
@@ -409,11 +409,11 @@ function sculptDogwoodCyme(wood,accent,origin,upDir,cfg,helpers){
     const tip=plus(hub,up,radius*.43).addScaledVector(radial,radius*.43*r(.90,1.08))
     barkTube(wood,[centerSub,tip],[.0014,.00125],pedSides,strip,{tile:.10,color:()=>pedTipCol,wind:()=>wind})
     const fAxis=up.clone().multiplyScalar(.94).addScaledVector(radial,.26).normalize()
-    sculptDogwoodFloret(accent,tip,fAxis,{radius:.0110*floretScale*r(.92,1.08),wind,lod,phase:r(0,TAU)})
+    sculptDogwoodFloret(accent,tip,fAxis,{radius:.0122*floretScale*r(.92,1.08),wind,lod,phase:r(0,TAU)})
   }
 
-  // 3. Branched outer corymbose rays (5 primary rays -> 2 secondary 3D pedicels each -> lush flat dome!)
-  const rayCount=lod===0?5:4
+  // 3. Branched outer corymbose rays (4 primary rays -> 2 secondary 3D pedicels each -> lush flat dome!)
+  const rayCount=lod===0?4:3
   for(let m=0;m<rayCount;m++){
     const az=baseAz+(m+.5)*(TAU/rayCount)+r(-.12,.12)
     const radial=right.clone().multiplyScalar(Math.cos(az)).addScaledVector(fwd,Math.sin(az)).normalize()
@@ -458,8 +458,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const accent=species.accentMat&&lod<2?model.part(species.accentMat):null
   const leafForms=env?.leafForms?.length>=4?env.leafForms:defaultFourPanelForms()
   const activeForms=lod===0
-    ?leafForms
-    :leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
+    ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
+    :leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
 
   const {height:H,reach,canes,suckers=5,arch,blossom=.78,woodTint}=form
   const strip=species.barkStrip??3
@@ -469,10 +469,10 @@ export function grow(species,variant,lod=0,env=null,helpers){
 
   const caneCount=lod===0?canes:lod===1?Math.max(4,Math.round(canes*.62)):Math.max(3,Math.round(canes*.45))
   const suckerCount=lod===0?suckers:lod===1?Math.max(2,Math.round(suckers*.5)):1
-  const caneSegs=lod===0?10:lod===1?7:5
-  const caneSides=lod===0?8:lod===1?6:5
-  const twigSides=lod===0?6:lod===1?5:4
-  const shrubScale=mix(.98,1.26,clamp((H-1.0)/1.0))
+  const caneSegs=lod===0?8:lod===1?6:5
+  const caneSides=lod===0?6:lod===1?5:4
+  const twigSides=lod===0?5:4
+  const shrubScale=mix(1.02,1.30,clamp((H-1.0)/1.0))
 
   // Glossy crimson bark ramp: weathered burgundy at basal stool -> vibrant glossy crimson-red canes -> scarlet shoots
   const stoolBark=[.62,.21,.17]
@@ -534,7 +534,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
   let bestLeafScore=-Infinity,bestCymeScore=-Infinity
   let cymeCount=0
   const sunDir=point(.62,.72,.48).normalize()
-  const maxCymes=lod===0?12:6
+  const maxCymes=lod===0?6:4
 
   // Emit strictly OPPOSITE pairs of 7-row traced photographic dogwood leaves on slender
   // curved 3D petioles along a cane, lateral shoot, or low arching sucker, staged via LeafSpace!
@@ -737,7 +737,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
             cap:true,tile:.22,
             color:u=>scale(blend(crimsonBark,youngShootBark,.35+.65*u),ageScale),
             wind:u=>windTuple(wProf,clamp(fu+u*(1-fu)),clamp(fu*.68+u*.24),0,cPhase)
-          },{parent:lod<2?caneSocket:null,detail:lod===0,support:lod===0&&tier<=1&&c%2===0,report:lod<2?joints:null})
+          },{parent:lod<2?caneSocket:null,detail:lod===0,support:lod===0&&tier===0&&c%2===0,report:lod<2?joints:null})
 
           for(let k=1;k<fPath.length;k++)space.path([fPath[k-1],fPath[k]],fRad[k-1]*1.2)
 
@@ -773,14 +773,14 @@ export function grow(species,variant,lod=0,env=null,helpers){
                 color:()=>scale(youngShootBark,ageScale),
                 wind:u=>windTuple(wProf,clamp(fu+.2+u*.2),clamp(fu*.7+.2+u*.1),0,cPhase)
               },{parent:latSocket,detail:true,report:joints})
-              emitOppositeLeaves(sPath,sRad,cPhase,clamp(fu+.15),3,{isLateral:true,shootScale:.88})
+              emitOppositeLeaves(sPath,sRad,cPhase,clamp(fu+.15),2,{isLateral:true,shootScale:.92})
             }
           }
 
           // Upper outer flowering lateral shoots carry dense flat-topped 3D creamy-white cymes!
           const wantCyme=!!accent&&cymeCount<maxCymes&&tier===nodeTiers-1&&(r()<blossom*(lod===0?.65:.42))
-          emitOppositeLeaves(fPath,fRad,cPhase,fu,lod===0?5:lod===1?3:2,{
-            isLateral:true,hasCyme:wantCyme,shootScale:mix(1.06,.90,fu)
+          emitOppositeLeaves(fPath,fRad,cPhase,fu,lod===0?4:lod===1?2:2,{
+            isLateral:true,hasCyme:wantCyme,shootScale:mix(1.08,.92,fu)
           })
 
           if(wantCyme){
@@ -815,7 +815,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
 
     // Almost every primary cane tip bears a lush terminal creamy-white flat-topped cyme!
     const caneHasCyme=!!accent&&!isSucker&&cymeCount<maxCymes&&(cymeCount===0||r()<blossom*(lod===0?.92:.65))
-    const caneNodes=lod===0?(isSucker?5:(variant===0?7:8)):lod===1?(isSucker?3:4):3
+    const caneNodes=lod===0?(isSucker?4:(variant===0?6:7)):lod===1?(isSucker?3:4):3
     emitOppositeLeaves(cPath,cRad,cPhase,0,caneNodes,{
       isSucker,hasCyme:caneHasCyme,shootScale:isSucker?.98:1.08,skipU:forkUs
     })

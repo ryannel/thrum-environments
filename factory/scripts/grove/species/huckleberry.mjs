@@ -397,8 +397,8 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
   }
 
   // 2. Optically smooth glossy + glowing translucent ruby 3D globe
-  const segs=lod===0?18:7
-  const rings=lod===0?11:4
+  const segs=lod===0?10:6
+  const rings=lod===0?6:4
   const [bu0,bv0,bu1,bv1]=BERRY_WHITE_UV
   const sunHint=point(.62,.72,.48).normalize()
   // Tight wet glossy highlight + secondary cool sky glint
@@ -514,7 +514,7 @@ function sculptHuckleberry(surf,pedicelTip,hangDir,cfg={}){
 // reads clearly from EVERY azimuth — never foreshortened into a rigid plumb-line rod!).
 function emitArchedBerryPedicel(barkTubeFn,wood,p0,outDir,pedLen,strip,wind){
   const pts=[],rads=[]
-  const segs=7
+  const segs=4
   const r0=.0011,r1=.00080
   const lat=point(-outDir.z,0,outDir.x)
   if(lat.lengthSq()<1e-5)lat.set(1,0,0)
@@ -573,15 +573,15 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const accent=species.accentMat&&lod<2?model.part(species.accentMat):null
   const leafForms=env?.leafForms?.length>=4?env.leafForms:helpers.defaultFourPanelForms()
   const activeForms=lod===0
-    ?leafForms
+    ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
     :lod===1
-      ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
+      ?leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
       :leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
   const subForms=lod===0
-    ?leafForms.map(f=>f.length>=7?[f[0],f[2],f[4],f[6]]:f)
+    ?leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
     :activeForms
   const caneLeafForms=lod===0
-    ?leafForms.map(f=>f.length>=7?[f[0],f[1],f[3],f[5],f[6]]:f)
+    ?leafForms.map(f=>f.length>=7?[f[0],f[3],f[6]]:f)
     :activeForms
 
   const {height:H,reach,canes,arch,berry=.84}=form
@@ -591,7 +591,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const space=new LeafSpace()
 
   const primaryCount=lod===0?canes:lod===1?Math.max(4,Math.round(canes*.56)):Math.max(3,Math.round(canes*.40))
-  const lowCaneCount=lod===0?(variant===0?6:7):lod===1?3:1
+  const lowCaneCount=lod===0?(variant===0?4:5):lod===1?2:1
   const caneU=lod===0
     ?[0,.035,.075,.125,.185,.26,.35,.45,.56,.68,.80,.91,1]
     :lod===1
@@ -696,7 +696,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
     },{support:lod<2,report:joints})
 
     // Order-1 collared lateral twigs (smoothly curved — zero sharp polygonal elbows!)
-    const forks=isLow?(lod===0?4:lod===1?2:1):(lod===0?6:lod===1?3:2)
+    const forks=isLow?(lod===0?3:lod===1?2:1):(lod===0?5:lod===1?3:2)
     for(let fk=0;fk<forks;fk++){
       const fu=mix(isLow?.40:.22,.86,fk/Math.max(1,forks-1))
       const {p:origin,rad:parentR,tang:parentTang}=samplePath(cPath,cRad,fu)
@@ -710,8 +710,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const horizDir=point(fdx,.14,fdz).normalize()
       const emergeDir=upParent.clone().multiplyScalar(.74).addScaledVector(horizDir,.67).normalize()
       const fR0=Math.max(.0016,parentR*(lod===0?.44:.28))
-      // 9 smooth segments with gentle sinusoidal zig-zag wave (zero harsh angular bends!)
-      const fSegs=lod===0?9:lod===1?3:2
+      const fSegs=lod===0?7:lod===1?3:2
       const fPath=[],fRad=[]
       for(let s=0;s<=fSegs;s++){
         const u=s/fSegs
@@ -735,7 +734,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         cap:true,aspect:1.7,
         flute:(t,dir,a)=>lod===2?1:1+.08*ramp(.15,.35,t)*Math.cos(a*4+fk),
         color:u=>twigBarkColorFrom(parentCol,u,ageShift),
-        wind:(u,p)=>p.y<=.03?still:helpers.windTuple(wProf,clamp(fu+u*(1-fu)),clamp(fu*.72+u*.24),0,cPhase)
+        wind:(u,p)=>p.y<=.065?still:helpers.windTuple(wProf,clamp(fu+u*(1-fu)),clamp(fu*.72+u*.24),0,cPhase)
       },{parent:lod<2?caneSocket:null,detail:lod===0,support:lod===0&&!isLow&&fLen>.24,report:lod<2?joints:null})
 
       if(!sampleFork&&!isLow&&c===2&&fk===2){
@@ -754,8 +753,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
         }
       }
 
-      // Fine collared Order-2 zig-zag twiglets (6 smooth segments, zero sharp kinks!)
-      if(lod===0&&latSocket&&fLen>.26&&fk<=3){
+      // Fine collared Order-2 zig-zag twiglets (4 smooth segments, zero sharp kinks!)
+      if(lod===0&&latSocket&&fLen>.26&&fk<=2){
         const su=fk%2?.44:.62
         const {p:sOrig,rad:sParentR,tang:sPTang}=samplePath(fPath,fRad,su)
         const subParentCol=twigBarkColorFrom(parentCol,su,ageShift)
@@ -765,8 +764,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const sEmerge=sPTang.clone().multiplyScalar(.58).addScaledVector(point(sdx,.16,sdz).normalize(),.78).normalize()
         const sPath=[],sRad=[]
         const sR0=Math.min(sParentR*.46,Math.max(.0014,sParentR*.44))
-        for(let ss=0;ss<=6;ss++){
-          const su2=ss/6
+        for(let ss=0;ss<=4;ss++){
+          const su2=ss/4
           if(ss===0){sPath.push(sOrig.clone());sRad.push(sR0);continue}
           const szig=.012*sLen*Math.sin(su2*Math.PI*2.2+fk)*Math.sin(su2*Math.PI)
           const sDir=sEmerge.clone().lerp(point(sdx,.08,sdz).normalize(),su2).normalize()
@@ -782,13 +781,13 @@ export function grow(species,variant,lod=0,env=null,helpers){
           wind:(u,p)=>p.y<=.03?still:helpers.windTuple(wProf,clamp(fu+su*(1-fu)),clamp(fu*.72+su*.22+u*.06),0,cPhase)
         },{parent:latSocket,detail:true,report:joints})
         pendingShoots.push({
-          path:sPath,radii:sRad,phase:cPhase,hBase:clamp(fu+su*.3),nodes:7,
-          cfg:{isSubTwig:true,isLow,allowBerries:true,leafScale:.90}
+          path:sPath,radii:sRad,phase:cPhase,hBase:clamp(fu+su*.3),nodes:4,
+          cfg:{isSubTwig:true,isLow,allowBerries:true,leafScale:.98}
         })
       }
 
       pendingShoots.push({
-        path:fPath,radii:fRad,phase:cPhase,hBase:fu,nodes:lod===0?11:lod===1?5:2,
+        path:fPath,radii:fRad,phase:cPhase,hBase:fu,nodes:lod===0?8:lod===1?4:2,
         cfg:{isLateral:true,isLow,allowBerries:true,leafScale:isLow?.98:1.02,recordHero:!isLow&&c===2&&fk===2}
       })
     }
@@ -796,8 +795,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
     // Keep entire lower woody stool zone (u < 0.44 on low canes, u < 0.68 on tall canes)
     // 100% free of bare petiole stubs in bareWood stool-base views!
     pendingShoots.push({
-      path:cPath,radii:cRad,phase:cPhase,hBase:0,nodes:lod===0?(isLow?9:7):lod===1?4:3,
-      cfg:{isLateral:false,isLow,allowBerries:!isLow,leafScale:isLow?1.06:.98,uStartOverride:isLow?.44:.68}
+      path:cPath,radii:cRad,phase:cPhase,hBase:0,nodes:lod===0?(isLow?5:5):lod===1?3:2,
+      cfg:{isLateral:false,isLow,allowBerries:!isLow,leafScale:isLow?1.12:1.06,uStartOverride:isLow?.44:.68}
     })
   }
 
@@ -813,7 +812,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
   let sampleBerryCalyx=null
   let bestBerryCalyxDist=0
   let berryCount=0
-  const maxBerries=lod===0?(variant===0?32:variant===1?44:48):(variant===0?12:14)
+  const maxBerries=lod===0?(variant===0?20:variant===1?26:30):(variant===0?9:11)
 
   const pickLeafSlot=(u,isFresh)=>{
     const s=r()
@@ -841,7 +840,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       if(side.lengthSq()<1e-5)side.set(1,0,0)
       side.normalize()
       const hNorm=clamp(hBase+u*(1-hBase))
-      const baseW=p.y<=.01?still:helpers.windTuple(wProf,hNorm,clamp(u*.72),0,phase)
+      const baseW=p.y<=.085?still:helpers.windTuple(wProf,hNorm,clamp(u*.72),0,phase)
 
       // Authentic botanical ALTERNATE 2-ranked Vaccinium parvifolium leaf arrangement
       // (single alternating petiole per node, never opposite pairs!)
@@ -874,8 +873,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const stalkRoot=isTerminal?plus(p,tang,-Math.min(.0035,stemR*1.2)):p
         const leafBase=plus(p,placed.dir,petLen)
         if(lod<2){
-          const petR0=isTerminal?Math.max(.0010,stemR*.92):Math.max(.00135,stemR*.54)
-          helpers.emitStalk(wood,stalkRoot,leafBase,petR0,.00095,strip,[.60,.89,.32],baseW,baseW)
+          const petR0=isTerminal?Math.max(.0011,stemR*.92):Math.max(.00155,stemR*.58)
+          helpers.emitStalk(wood,stalkRoot,leafBase,petR0,.00105,strip,[.60,.89,.32],baseW,baseW)
         }
 
         const slot=pickLeafSlot(u,isTerminal||isSubTwig)

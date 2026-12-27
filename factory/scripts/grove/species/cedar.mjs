@@ -902,7 +902,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       aoScale*mix(.82,.98,sunAlign)*r(.93,1.05)
     ]
     const rows=lod===0?(highDetail?3:2):lod===1?2:1
-    const cols=lod===0?2:lod===1?2:1
+    const cols=lod===0?(variant===0||highDetail?2:1):1
     spray(leaf,tileRects[tileIdx],origin,
       along.clone().multiplyScalar(len),
       across.clone().multiplyScalar(wid),
@@ -924,12 +924,12 @@ export function grow(species,variant,lod=0,env=null,helpers){
   // under <= 920 KiB LOD-0 glTF and <= 1,006,632 B in-situ treeLimit while keeping
   // full, continuous cascading foliage across LOD 0, LOD 1, AND LOD 2!
   const totalBoughs=lod===0
-    ?(isYoung?34:isVeteran?48:variant===1?47:46)
+    ?(isYoung?34:isVeteran?38:variant===1?37:36)
     :lod===1
-      ?(isYoung?22:32)
-      :(isYoung?18:26)
+      ?(isYoung?22:27)
+      :(isYoung?18:22)
 
-  const boughSegs=lod===0?6:lod===1?4:2
+  const boughSegs=lod===0?(variant===0?6:5):lod===1?4:2
   const subSides=4
 
   let golden=r(0,TAU)

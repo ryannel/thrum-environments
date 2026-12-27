@@ -485,8 +485,8 @@ function emitShapedOvoid(surf,center,axis,rSide,rFront,rLong,segs,rings,uvRect,c
 }
 
 function emitHeartOuterLobe(surf,origin,down,sideDir,frontDir,sideSign,L,W,tint,wind,lod){
-  const rings=lod===0?10:lod===1?6:4
-  const segs=lod===0?10:lod===1?6:5
+  const rings=lod===0?7:lod===1?5:4
+  const segs=lod===0?7:lod===1?5:4
   const [u0,v0,u1,v1]=OUTER_HEART_UV
 
   const profile=(v)=>{
@@ -591,8 +591,8 @@ function emitHeartOuterLobe(surf,origin,down,sideDir,frontDir,sideSign,L,W,tint,
 }
 
 function sculptInnerDrop(surf,origin,down,side,front,L,W,dropTint,wind,lod){
-  const rings=lod===0?8:lod===1?5:3
-  const segs=lod===0?8:lod===1?6:4
+  const rings=lod===0?6:lod===1?4:3
+  const segs=lod===0?6:lod===1?5:4
   const [u0,v0,u1,v1]=INNER_DROP_UV
 
   const dropProf=(v)=>{
@@ -707,8 +707,8 @@ function sculptBleedingHeartBud(surf,origin,hangDir,sideRef,size,wind,lod){
 
 function emitDividedBlade(surf,shape,origin,dir,across,face,len,tint,windFn,{curl=-.28,cup=.12,turn=0,flip=1,lod=0}){
   const along=dir.clone().normalize()
-  const rows=lod===0?shape:lod===1?[shape[0],shape[2],shape[4],shape[6]]:[shape[0],shape[3],shape[6]]
-  const colFracs=lod===0?[-1,-.5,0,.5,1]:[-1,0,1]
+  const rows=lod===0?[shape[0],shape[2],shape[4],shape[6]]:lod===1?[shape[0],shape[3],shape[6]]:[shape[0],shape[6]]
+  const colFracs=[-1,0,1]
   const cols=colFracs.length
 
   // Determine the 2x2 cell's safe UV bounds so padding the blade envelope outward
@@ -834,8 +834,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const cCos=Math.cos(crownDirAz),cSin=Math.sin(crownDirAz)
   const cPerpX=-cSin,cPerpZ=cCos
   const rzSpan=.040
-  const rzSegs=lod===0?32:lod===1?10:5
-  const rzSides=lod===0?16:lod===1?8:5
+  const rzSegs=lod===0?16:lod===1?8:5
+  const rzSides=lod===0?10:lod===1?6:5
   const rzPath=[],rzRad=[]
   for(let i=0;i<=rzSegs;i++){
     const u=i/rzSegs
@@ -877,7 +877,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const scTip=point(scBase.x+cPerpX*sideSgn*.0045+cCos*.002,scBase.y+.0095,scBase.z+cPerpZ*sideSgn*.0045+cSin*.002)
       emitBezierStalk(wood,scBase,
         point(mix(scBase.x,scTip.x,.5),scBase.y+.006,mix(scBase.z,scTip.z,.5)),
-        scTip,.0042,.0012,5,8,strip,
+        scTip,.0042,.0012,4,5,strip,
         u=>blend(crownBark,sheathBase,u),()=>still,barkTube,{cap:true})
     }
   }
@@ -904,16 +904,16 @@ export function grow(species,variant,lod=0,env=null,helpers){
         basePt.y-r(.014,.021),
         basePt.z+Math.sin(ka)*rLen
       )
-      const rPts=emitCubicStalk(wood,basePt,c1,c2,tip,.0022,.0005,lod===0?12:5,lod===0?8:4,strip,
+      const rPts=emitCubicStalk(wood,basePt,c1,c2,tip,.0022,.0005,lod===0?7:4,lod===0?5:4,strip,
         t=>scale(crownBark,.86-.24*t),()=>still,barkTube,{cap:true,flare:.45})
       if(lod===0&&k%2===0){
-        const fb=rPts[5].clone()
+        const fb=rPts[3].clone()
         const fa=ka+sgn*r(.52,.88)
         const fl=r(.014,.022)
         emitBezierStalk(wood,fb,
           point(fb.x+Math.cos(fa)*fl*.5,fb.y-.003,fb.z+Math.sin(fa)*fl*.5),
           point(fb.x+Math.cos(fa)*fl,fb.y-.010,fb.z+Math.sin(fa)*fl),
-          .0012,.0005,5,5,strip,t=>scale(crownBark,.78-.20*t),()=>still,barkTube,{cap:true})
+          .0012,.0005,4,4,strip,t=>scale(crownBark,.78-.20*t),()=>still,barkTube,{cap:true})
       }
     }
   }
@@ -951,8 +951,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
       mix(rootPt.y,hubPt.y,.92)+.008,
       mix(rootPt.z,hubPt.z,.74)-Math.cos(az)*r(-.006,.006)
     )
-    const petSegs=lod===0?14:lod===1?5:4
-    const petSides=lod===0?10:lod===1?4:3
+    const petSegs=lod===0?5:lod===1?3:2
+    const petSides=lod===0?4:lod===1?4:3
     const hubWind=windTuple(wProf,clamp(hubY/H),.32,0,phase)
     emitCubicStalk(wood,rootPt,c1,c2,hubPt,.00180,.00112,petSegs,petSides,strip,
       t=>blend(sheathBase,petioleGlaucous,ramp(.04,.22,t)),
@@ -978,7 +978,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
     if(lod<2){
       emitBezierStalk(wood,hubPt,plus(hubPt,petTang,tPetLen*.52),
         plus(tBase,tDir,.006).addScaledVector(fc,-.0014),
-        .00110,.00086,lod===0?5:2,lod===0?6:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
+        .00110,.00086,lod===0?3:2,lod===0?4:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
     }
     emitDividedBlade(foliage,forms[tCell],lod<2?tBase:hubPt,tDir,ac,fc,divLen*r(.96,1.08),leafTint,
       ty=>windTuple(wProf,clamp((hubY+ty*divLen*.25)/H),.34+.38*ty,.85*ty,phase),
@@ -1001,7 +1001,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         if(lod<2){
           emitBezierStalk(wood,hubPt,plus(hubPt,petTang,lPetLen*.46).addScaledVector(ac,sgn*lPetLen*.22),
             plus(lBase,latDir,.006).addScaledVector(lFc,-.0014),
-            .00105,.00084,lod===0?5:2,lod===0?6:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
+            .00105,.00084,lod===0?3:2,lod===0?4:3,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
         }
         const lCell=(tCell+(sgn>0?1:2))%3
         emitDividedBlade(foliage,forms[lCell],lod<2?lBase:hubPt,latFrame.along,lAc,lFc,lLen,
@@ -1023,7 +1023,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const bBase=plus(hubPt,bDir,bPetLen)
         emitBezierStalk(wood,hubPt,plus(hubPt,petTang,bPetLen*.42).addScaledVector(ac,sgn*bPetLen*.28),
           plus(bBase,bDir,.004).addScaledVector(bFrame.normal,-.0012),
-          .00096,.00080,4,5,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
+          .00096,.00080,3,4,strip,()=>petioleGlaucous,()=>hubWind,barkTube)
         emitDividedBlade(foliage,forms[(tCell+2)%3],bBase,bFrame.along,bFrame.across,bFrame.normal,bLen,
           scale(leafTint,r(.92,1.00)),
           ty=>windTuple(wProf,clamp((hubY+ty*bLen*.15)/H),.32+.34*ty,.78*ty,phase),
@@ -1043,8 +1043,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
   // 3. Silky-smooth (44-seg, 10-sided) bowing leafless rose-tinted 3D flower scapes
   //    rising gracefully above the feathery blue-green mound!
   const scapeCount=lod===0?form.scapes:lod===1?Math.max(2,Math.round(form.scapes*.72)):Math.max(2,Math.round(form.scapes*.5))
-  const scapeSegs=lod===0?44:lod===1?16:7
-  const scapeSides=lod===0?10:lod===1?5:3
+  const scapeSegs=lod===0?14:lod===1?8:5
+  const scapeSides=lod===0?5:lod===1?4:3
   let heroCorollaCam=null
   const placedHearts=[]
 
@@ -1166,8 +1166,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
       // Slender silky-smooth tapered pedicel (8-sided at LOD 0)
       const pedR0=Math.max(.00102,Math.min(scR*.82,.00108))
       const pedR1=.00088
-      const pedSegs=lod===0?16:lod===1?6:4
-      const pedSides=lod===0?8:lod===1?4:3
+      const pedSegs=lod===0?6:lod===1?4:3
+      const pedSides=lod===0?4:lod===1?4:3
       const pedPts=emitCubicStalk(wood,onScape,c1,c2,pEnd,pedR0,pedR1,pedSegs,pedSides,strip,
         t=>blend(scapeRoseCol,[.86,.56,.64],t),
         t=>windTuple(wProf,nodeH,u*.78,mix(.12,.52,t),phase),
@@ -1197,7 +1197,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const fHoriz=fTop.clone().sub(forkBase);fHoriz.y=0
         const fc1=forkBase.clone().addScaledVector(fHoriz,.42).addScaledVector(UP,.0055)
         const fc2=fTop.clone().addScaledVector(UP,.015).addScaledVector(fHoriz,.04)
-        emitCubicStalk(wood,forkBase,fc1,fc2,plus(fTop,UP,-.0020),.00096,.00084,14,7,strip,
+        emitCubicStalk(wood,forkBase,fc1,fc2,plus(fTop,UP,-.0020),.00096,.00084,7,5,strip,
           t=>blend(scapeRoseCol,[.86,.56,.64],t),()=>nodeW,barkTube)
         const fHang=point(sideX*sSign*.08,-1,sideZ*sSign*.08).normalize()
         const fFace=scapeOut.clone().multiplyScalar(.72).addScaledVector(scapeSide,sSign*.69).normalize()
@@ -1235,7 +1235,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const bHoriz=bTop.clone().sub(bOnScape);bHoriz.y=0
       const bc1=bOnScape.clone().addScaledVector(bTang,.010).addScaledVector(bHoriz,.35)
       const bc2=bTop.clone().addScaledVector(UP,.008).addScaledVector(bHoriz,.03)
-      emitCubicStalk(wood,bOnScape,bc1,bc2,plus(bTop,UP,-.0015),.00098,.00084,lod===0?10:4,lod===0?6:3,strip,
+      emitCubicStalk(wood,bOnScape,bc1,bc2,plus(bTop,UP,-.0015),.00098,.00084,lod===0?6:4,lod===0?4:3,strip,
         ()=>[.82,.48,.56],()=>budW,barkTube)
       const bHang=point(Math.cos(az)*.15,-1,Math.sin(az)*.15).normalize()
       sculptBleedingHeartBud(foliage,bTop,bHang,scapeSide,bSize,budW,lod)

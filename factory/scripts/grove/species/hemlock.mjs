@@ -961,7 +961,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       aoScale*mix(.86,1.02,sunAlign)*r(.94,1.05)
     ]
     const rows=lod===0?(highDetail?3:2):lod===1?2:1
-    const cols=lod===0?2:lod===1?2:1
+    const cols=lod===0?(highDetail?2:1):1
     spray(leaf,tileRects[tileIdx],origin,
       along.clone().multiplyScalar(len),
       across.clone().multiplyScalar(wid),
@@ -982,11 +982,11 @@ export function grow(species,variant,lod=0,env=null,helpers){
   // Staggered organically along the bole with extra upper-crown fullness so
   // feathery cascading skirts overlap softly — ZERO pancake shelves or bare trunk gaps!
   const totalBoughs=lod===0
-    ?(isSmall?38:isMature?46:47)
+    ?(isSmall?32:isMature?38:39)
     :lod===1
-      ?(isSmall?24:32)
-      :(isSmall?18:25)
-  const boughSegs=lod===0?6:lod===1?4:2
+      ?(isSmall?21:27)
+      :(isSmall?16:22)
+  const boughSegs=lod===0?5:lod===1?4:2
   const subSides=4
 
   let golden=r(0,TAU)

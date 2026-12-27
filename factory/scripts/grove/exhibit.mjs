@@ -3,7 +3,7 @@
 // meshes to exercise the existing renderer before the streaming terrain API.
 import {join,resolve,basename} from 'node:path'
 import {execFileSync} from 'node:child_process'
-import {mkdirSync,writeFileSync,readFileSync,copyFileSync,constants,readdirSync,existsSync} from 'node:fs'
+import {mkdirSync,writeFileSync,readFileSync,copyFileSync,constants,readdirSync,existsSync,unlinkSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {publishProjection} from './projection-store.mjs'
 import {canopyId,crownAtlas} from './impostor.mjs'
@@ -436,6 +436,21 @@ export async function projection(products,delivery,dest,settings={}){
         crowns={tables,gain,shadow}
         stats.crowns={species:types.length,views:tables[types[0]].views.length,extent:tables[types[0]].atlas_extent_px}
       }
+    }
+    const boundTextures=new Set(fine?['fine-soil']:['gravel-normal','duff-normal','gneiss-normal'])
+    for(const d of [...floor,...draws]){
+      if(crowns&&d.bank&&d.color==='vista'&&crowns.tables[canopyId(d.mesh)])continue
+      for(const id of [d.color,d.normal,d.mask])if(id)boundTextures.add(id)
+    }
+    if(crowns){
+      for(const table of Object.values(crowns.tables)){
+        const family=table.family??'fir'
+        boundTextures.add(family+'-colour')
+        boundTextures.add(family+'-shape')
+      }
+    }
+    for(const name of readdirSync(now)){
+      if(/\.(png|jpg)$/.test(name)&&!boundTextures.has(identify(name)))unlinkSync(join(now,name))
     }
     const textures=await allocation(now,{textureMiB},settings.pixels)
     const surface=await groundTiles({source,dir:now,centres,relief,grid,bounds,pixels:textures.pixels,limits,packed:!!fine,stone:fine?.stone})

@@ -319,7 +319,7 @@ function sculptStarryFloret(surf,origin,axisDir,cfg={}){
   const throat=plus(origin,up,radius*.20)
 
   // 1. Small 3D bell-shaped calyx receptacle cup
-  emitSmallOvoid(surf,plus(cupBase,up,radius*.14),up,radius*.19,radius*.18,lod===0?5:4,lod===0?3:2,SEPAL_UV,calyxTint,wind)
+  emitSmallOvoid(surf,plus(cupBase,up,radius*.14),up,radius*.19,radius*.18,lod===0?4:3,2,SEPAL_UV,calyxTint,wind)
 
   // 2. Five delicate pale-green calyx lobes cradling behind the starry petals (LOD 0)
   if(lod===0){
@@ -357,8 +357,8 @@ function sculptStarryFloret(surf,origin,axisDir,cfg={}){
       continue
     }
 
-    const rows=lod===0?3:2
-    const cols=lod===0?2:1
+    const rows=1
+    const cols=1
     const posAt=(t,sx)=>{
       const env=t>=.999?0:Math.max(.20,Math.sin(Math.pow(t,.70)*Math.PI))
       const hw=pWid*.5*env
@@ -400,9 +400,9 @@ function sculptStarryFloret(surf,origin,axisDir,cfg={}){
 
   // 4. Exserted delicate 3D stamens + tiny golden-cream anthers (feathery foamflower sparkle!)
   const corePos=plus(throat,up,radius*.07)
-  emitSmallOvoid(surf,corePos,up,radius*.12,radius*.10,lod===0?5:4,2,STAMEN_UV,scale(stamenTint,.94),wind)
+  emitSmallOvoid(surf,corePos,up,radius*.12,radius*.10,lod===0?4:3,2,STAMEN_UV,scale(stamenTint,.94),wind)
   if(lod===0){
-    const stamenCount=5
+    const stamenCount=4
     for(let k=0;k<stamenCount;k++){
       const a=phase+k*(TAU/stamenCount)+.31
       const spread=k%2?.56:.34
@@ -413,7 +413,7 @@ function sculptStarryFloret(surf,origin,axisDir,cfg={}){
       const fLen=radius*(k%2?.88:.72)
       const tip=plus(fBase,fDir,fLen)
       emitStamenFilament(surf,fBase,tip,radius*.032,radius*.022,CREAM_PETAL_UV,scale(petalTint,1.02),wind)
-      emitSmallOvoid(surf,tip,fDir,radius*.060,radius*.070,4,2,STAMEN_UV,scale(stamenTint,1.14),wind)
+      emitSmallOvoid(surf,tip,fDir,radius*.060,radius*.070,3,2,STAMEN_UV,scale(stamenTint,1.14),wind)
     }
   }else if(lod===1){
     for(let k=0;k<3;k++){
@@ -670,7 +670,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
     }
 
     // Airy, frothy panicle/raceme of luminous 3D starry cream-white florets!
-    const nodes=lod===0?22:lod===1?13:8
+    const nodes=lod===0?15:lod===1?10:6
     const azStart=r(0,TAU)
     for(let n=0;n<nodes;n++){
       const nt=n/Math.max(1,nodes-1)
@@ -682,7 +682,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const nodeW=windTuple(wProf,clamp(u*hScale),clamp(u*.72),clamp(.35+.45*nt),phase)
 
       // Lower/mid raceme nodes branch into airy 2-floret panicles so the spike reads frothy & starry!
-      const isPanicle=lod===0&&nt<.66&&(n%2===0)
+      const isPanicle=lod===0&&nt<.62&&(n%3===0)
       const pedLen=mix(.014,.0065,nt)*r(.85,1.16)*(lod===2?.76:1)
       const pMid=plus(nodePt,outDir,pedLen*.52).addScaledVector(UP,pedLen*.14)
       const pTip=plus(nodePt,outDir,pedLen).addScaledVector(UP,pedLen*.08)
@@ -695,7 +695,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
 
       // Luminous starry 3D cream-white floret facing gracefully outward & slightly upward
       const faceDir=outDir.clone().multiplyScalar(.80).addScaledVector(UP,.40+r(-.12,.16)).normalize()
-      const fRad=mix(.0115,.0068,nt)*r(.90,1.14)
+      const fRad=mix(.0122,.0072,nt)*r(.90,1.14)
       const blush=nt>.74?.05:0
       sculptStarryFloret(accent,pTip,faceDir,{
         radius:fRad,wind:nodeW,lod,phase:r(0,TAU),

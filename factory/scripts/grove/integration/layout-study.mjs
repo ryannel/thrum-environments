@@ -6,13 +6,20 @@ import {copyFileSync,existsSync,mkdirSync,readdirSync,readFileSync} from 'node:f
 import {join,resolve,basename} from 'node:path'
 import {tools,json,save,fileHash} from '../files.mjs'
 import {init,doctor} from '../project.mjs'
+import {layoutFor} from '../layout.mjs'
+import {gamePlan} from '../game.mjs'
+import {landscape} from '../build.mjs'
+import {sample,survey} from '../survey.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--check','--cold','--metal','--embed','--lines','--walls','--godot'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--godot]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--godot'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--godot]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
+const planning=flags.includes('--plan')
+assert(!planning||!flags.some(f=>['--check','--cold','--godot','--metal'].includes(f)),
+  'Use --plan alone or with a layout. Omit it for a complete build.')
 const metal=flags.includes('--metal'),godot=flags.includes('--godot')
 assert(!godot||!metal,'Choose a separate game directory for each engine')
 init(game,godot?'godot':'thrum','both')
@@ -32,9 +39,7 @@ function cli(...args){
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
 const walls=godot||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines
-if(embed){
-  const {gamePlan}=await import('../game.mjs')
-  const {landscape}=await import('../build.mjs')
+if(embed&&!planning){
   const {catalog}=await import('../catalog.mjs')
   const {makeShelter,makeRails,makeWalls}=await import('./refuge.mjs')
   const [plan]=gamePlan(game,'river-bend')
@@ -133,10 +138,13 @@ for(const id of ['river-bend','cinder']){
     pond.center[1]+=1.5
   }
   save(terrain,world)
-  let site,gate,level
-  if(embed){
-    const {layoutFor}=await import('../layout.mjs')
-    site=layoutFor(world).embeds[0]
+  const site=layoutFor(world).embeds[0]
+  let gate,level
+  if(embed&&planning){
+    const [plan]=gamePlan(game,id)
+    const land=landscape(plan.file,plan)
+    level=sample(survey(land.world,land.source),land.world,...site.center)
+  }else if(embed){
     const [seated]=cli('embed',id)
     const {assets,placements}=json(seated.manifest)
     assert.equal(Object.keys(assets).length,walls?9:lines?4:1)
@@ -210,7 +218,7 @@ for(const id of ['river-bend','cinder']){
   assert.equal(chart.paths.length,3)
   assert(chart.paths.every(p=>!p.issues.length)&&chart.water.profiles.every(p=>p.wet))
   assert(chart.earthwork.cutM3>0&&chart.earthwork.fillM3>0)
-  if(!flags.length)continue
+  if(planning||!flags.length)continue
   const [built,checked]=cli(metal||godot?'deliver':'check',id)
   const result=json(checked.report)
   assert(result.ok&&result.budget.ok&&result.verifiedAllKeys)

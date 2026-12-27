@@ -32,6 +32,8 @@ At [72bf816](https://github.com/ryannel/thrum-environments/commit/72bf816) with 
 | River Bend | 1.43 s | 366 | 18 | Byte-identical | 0.672 m |
 | Cinder Reach | 1.24 s | 250 | 30 | Byte-identical | 0.667 m |
 
+To preview a richer layout without making a kit, use `--plan --embed`, `--plan --lines` or `--plan --walls`. These produce both maps, the surveys and the Thrum camera and route settings. The cameras use the surveyed pad elevation. Omit `--plan` to import the actual meshes and check contact.
+
 ### Check a game-owned structure
 
 Add `--embed` to replace the pad with a [test shelter](../factory/scripts/grove/integration/refuge.mjs). The study builds one textured GLB from local ingredients, saves it under the game, and runs `embed` and `check` for both worlds. The 5.4 × 4 m wall line leaves a 1.6 m door. Try moving the path end through a jamb or lowering the lintel across the opening to exercise rejection. The GLB and placement manifests are retained with the proof.

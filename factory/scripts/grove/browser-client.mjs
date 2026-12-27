@@ -83,6 +83,7 @@ async function boot(){
   }
   const travel=async (count,fast=true)=>{
     page.start(fast)
+    page.begin_trace()
     const rows=[]
     let last=await raf()
     const epoch=last-clock
@@ -94,13 +95,15 @@ async function boot(){
       const elapsed=now()-before
       const s=status()
       rows.push({delta:t-last,cpuMs:elapsed,ready,clock,foot:s.player.foot,cover:s.cover,metres:s.player.travelM,
-        quality:s.quality,eye:s.eye,at:s.at,fov:shots[0].fov,grounded:s.player.grounded,blocked:s.player.blocked,
+        quality:s.quality,eye:s.eye,at:s.at,fov:s.fov,grounded:s.player.grounded,blocked:s.player.blocked,
         ticks:s.player.ticks,presented:s.presented,details:s.draw.detailBytes,draws:s.draw.drawsFoliage,
         capacity:s.wasmCapacity,attempts:s.callbacks,geometry:s.draw.geometryBytes,triangles:s.draw.trianglesFoliage,
         textures:sampled(s.draw),upload:s.draw.lastCopy+(s.cover?s.cover.current+48:0),flow:s.water?.flow})
       last=t
     }
-    return {rows,final:status(),pace:fast?'sprint':'walk'}
+    const final=status()
+    const physics=JSON.parse(page.end_trace())
+    return {rows,final,physics,pace:fast?'sprint':'walk'}
   }
   return {startup,record:async (begin=false)=>{
     if(begin)page.start(false)

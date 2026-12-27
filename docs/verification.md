@@ -80,6 +80,22 @@ node tools/grove.mjs continuity "$CUT" --pixels --frames 144 --site "$KEY" --aga
 
 On the 1280 × 720 walk at 30 captured frames per second, the estimated change at this site fell from 1,097 pixels to 6 at frame 144. Over the entire walk, the largest single step from a crown atlas to a mesh fell from 1,097 to 13 pixels. The blend spreads the change over more frames. The total across all detail changes rose from 869,789 to 870,759 pixels. All 1,440 camera poses matched. The engine reported 0.29% more foliage triangles on average and at most 12 crowns drawing both versions in one view. Live throughput needs a separate browser or native measurement.
 
+### Compare live WebGPU walks
+
+Use the same physical machine and Chrome build. Finish the route on each run. Give the four capture directories to `compare` in run order. For example, when comparing two extracted playtests of Kestrel Tarn, run these commands from the game with the installed tools.
+
+```sh
+node tools/grove.mjs browser alpine measure --against "$BEFORE" --benchmark 1250
+node tools/grove.mjs browser alpine measure --against "$AFTER" --benchmark 1250
+node tools/grove.mjs browser alpine measure --against "$AFTER" --benchmark 1250
+node tools/grove.mjs browser alpine measure --against "$BEFORE" --benchmark 1250
+node tools/grove.mjs compare "$RUN1" "$RUN2" "$RUN3" "$RUN4"
+```
+
+The default pace is a sprint. Use `--walk` with a larger callback count for the normal walking pace. Callbacks depend on the machine. Increase the count if the controller does not reach the final knot.
+
+In the Kestrel Tarn sprint on Chrome 159 and Thrum 822bd8f, the player travelled 75.53 m. Each of six pairings matched all 917 fixed steps through arrival. Some quarters of the old recordings had no common submissions at all. The new [comparison tests](../factory/scripts/grove/browser-compare.test.mjs) cover disjoint submissions, altered cameras between submissions, missing steps and lost contact. Only submitted frames contribute to measured throughput. Inspect `paired` and repeat variation before drawing conclusions about performance.
+
 ## Repeat the layout study
 
 The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with River Bend and Cinder Reach. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.

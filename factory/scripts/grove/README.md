@@ -784,6 +784,10 @@ The Chrome budget is in the receiving game's `delivery.devices.chrome`. Count al
 
 For a browser change, run the archived deliveries in A B B A order on one machine with the same route. Use `node tools/grove.mjs compare runA runB repeatB repeatA`. It rechecks the timing trace, matches actual player and camera poses by tick throughout the walk and excludes the opening and stopped tail from its moving comparison. Inspect quality levels and repeat variation before attributing a difference to content. A withheld adapter name cannot establish that two runs used the same hardware. Older captures without a checksum report `verifiedHash: false`.
 
+On new browser measurements, `measure.json` records the start and every fixed simulation tick in `physics`. The controller checks each foot position against its immutable support surface after the timed callbacks finish. These positions include steps between displayed views. The browser only collects this trace in measurement mode. A run that exceeds 65,536 recorded positions fails explicitly.
+
+When both runs contain these steps, `compare` verifies each observation against its own controller, then matches every step through arrival including the eye, target, field of view, foot and distance. `physicsByQuarter` counts those matching steps. `sharedTicksByQuarter` separately counts presentations that coincided on the same simulation tick. If either measurement lacks the trace, at least two matching submissions per quarter are required. Fixed render percentages appear as `fixed-100`, `fixed-75` and so on. Older measurements can report only `fixed`. Check each run’s `render` settings and foliage detail as well as `singleQuality`.
+
 ## Evidence
 
 For a motion recording, `workload RUN 42` compares estimated draws and triangles with the engine’s counters in 42 sampled frames. `continuity RUN` counts changes in the dominant detail level. Add `--pixels` to compare adjacent selections at the same pose, including blended shapes. Inspect both frames around a peak. A held before/after pair shows the full difference between the two models.

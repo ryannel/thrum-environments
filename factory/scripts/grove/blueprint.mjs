@@ -5,6 +5,7 @@ import {join} from 'node:path'
 import {survey,sample,section} from './survey.mjs'
 import {pathProfiles,waterProfiles,sightline} from './path-profile.mjs'
 import {layoutFor,featureDistance} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
 import {clamp,rounded} from './math.mjs'
 import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
 import {drawBlueprint} from './blueprint-draw.mjs'
@@ -73,6 +74,11 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
   for(const p of features){
     if(p.kind==='anchor')protect(p.id,p.center)
     if(p.kind==='log')protect(p.id,p.points[0],p.radius,p.points[1])
+  }
+  for(const f of design.embeds)for(const wall of wallBodies(f)){
+    const hit=design.blocker(wall)
+    if(hit)conflicts.push({code:'placement',feature:hit,id:f.id,at:[wall.x,wall.z],
+      suggestion:'Move '+hit+' clear of the wall or end it on the entry apron.'})
   }
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
     earthwork:spec.grading?.earthwork??null,

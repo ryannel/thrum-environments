@@ -243,6 +243,36 @@ All layout coordinates use `[x,z]` in metres. The older river recipe uses `[z,x]
 - **Boulders** use the world's `understory.rock` variants. Add `{"kind":"boulders","id":"narrows","center":[20.85,-14],"radius":7.6,"count":7,"scale":1.75,"yaw":78}` to River Bend's `features` for a riverside outcrop. The radius bounds the whole group. Choose 1–64 main stones (default 5), a largest stone scale of 0.3–3 (default 32% of the radius, capped at 1.6) and optional bedding direction in degrees. Smaller pieces settle down the slope. The generator reports when it cannot place the full count. Increase the radius or reduce scale before removing a protected feature. The final `boulders` report counts main stones and loose talus separately.
 - **Protected surveys** remain unchanged on disk. Imported heights need `surface.detail: true` for grading. Keep racing courses and open layouts on separate surveys. Resolve conflicts with a held tree by adjusting the layout. The generator never releases a choice.
 
+### Seat a game GLB
+
+Put a static glTF 2.0 binary in the game. Replace the `shelf` pad in the River Bend example with this entry in `features`. The approach ends at `[40,-24]` facing an open doorway. Use your own wall dimensions and a clear side of the building.
+
+```json
+{
+  "kind": "embed",
+  "id": "refuge",
+  "asset": "../props/shelter.glb",
+  "center": [39.48, -20.4],
+  "size": [5.4, 4],
+  "yaw": 8,
+  "feather": 4,
+  "entry": {"side": "-z", "width": 1.6, "depth": 2.85}
+}
+```
+
+```sh
+node tools/grove.mjs blueprint river-bend --bounds=24,-44,50,-10
+node tools/grove.mjs embed river-bend
+node tools/grove.mjs check river-bend
+node tools/grove.mjs deliver river-bend
+```
+
+- Resolve `asset` relative to the terrain file. Here the GLB lives at `world/props/shelter.glb`. Keep it inside the game without symlinks. The loader reads triangle meshes in the active scene, applies child transforms and accounts for mirrored nodes. Use static opaque geometry with embedded PNG or JPEG base colour and normal images on UV set 0, plus scalar roughness and metalness. Bake vertex colour, texture transforms and occlusion into the source. Rigs, morphs, animation, external files and separate emissive or metallic-roughness textures fail import.
+- Use metres, +Y up, and the same yaw convention as a pad. The lowest contact vertices determine the base centre. Overhanging eaves can extend past the footprint. Set optional uniform `scale` before measuring the final `size` in local X and Z, 0.3–48 m per side. The floor takes the centre height or an absolute `elevation`. A level margin supports corners between grid vertices. Choose a `feather` of 1–64 m for the surrounding slope.
+- Omit `entry` for closed walls. Otherwise set the local side to `+x`, `-x`, `+z` or `-z`, a clear width greater than the player diameter, and an apron depth of 0.5–16 m. A positive `offset` moves the door towards local +X on a Z wall, or +Z on an X wall. The opening must fit between the corners. End the path on the apron so its full width clears both jambs. The collision model covers the perimeter with one optional opening. The terrain remains the walking surface. Supply gameplay collision separately for interior furniture or a second floor.
+- `blueprint` previews the footprint, aperture and approach without loading meshes. `embed` tests the real triangles against the opening and publishes the original GLB bytes beside `embeds.json`. Its `matrix` places the original GLB using four column vectors. The `cooked` transform places geometry already centred on the base. The 1 cm seat keeps the lower edge buried. Repeated copies share mesh and image storage.
+- The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.
+
 ### Cut a pond and a side channel
 
 These two entries in `features` join the river in two places and leave a separate pool on River Bend's west bank. Inspect with `blueprint river-bend --bounds=-38,-39,12,8`. The dashed lines show the design. Shaded water follows the graded triangles.

@@ -11,10 +11,11 @@ const path=record({id:text,kind:{enum:['trail','footpath','road']},width:positiv
   length:positive,ascent:number,descent:number,maxGrade:number,gradeLimit:positive,steepest:{anyOf:[point,{type:'null'}]},
   maxDepth:number,issues:list(issue)})
 const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline','boulders','ledge',
-  'pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
+  'embed','pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
   width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:text,
-  count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive,depth:positive},
-  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth'])
+  count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive,depth:positive,
+  entry:record({side:{enum:['+x','-x','+z','-z']},width:positive,depth:positive,offset:number},['offset'])},
+  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth','entry'])
 const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},
   shallowest:point,minDepth:number,maxDepth:number,wet:{type:'boolean'}})
 export const blueprintSchema={

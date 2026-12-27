@@ -7,9 +7,11 @@ description: Create or change a playable environment in this game from a convers
 
 The developer directs the experience. Own the production work. Let their game’s movement, art, existing content and device limits shape the result. A fast vehicle and a curious walker reveal different flaws.
 
-Use the [local toolchain](references/game.md) to do repeatable work cheaply. Select biome species within the target device's mesh, texture and draw budgets (`species-registry.mjs` `planPalette`), and [build missing families](../build-asset-family/SKILL.md) to gold-standard close-up parity before multiplying them across the map. To add new biomes, species, or custom materials without modifying core pipeline files, follow the [extending guide](../../docs/extending.md) (and check [ROADMAP.md](../../docs/plans/ROADMAP.md) for upcoming spatial layout and structure-embedding tools). Protect deliberate edits and let the landscape grow beyond the obvious route.
+Use the [local toolchain](references/game.md) to do repeatable work cheaply. Select biome species within the target device's mesh, texture and draw budgets (`species-registry.mjs` `planPalette`), and [build missing families](../build-asset-family/SKILL.md) to gold-standard close-up parity before multiplying them across the map. To add new biomes, species, or custom materials without modifying core pipeline files, follow the [extending guide](../../docs/extending.md). Protect deliberate edits and let the landscape grow beyond the obvious route.
 
 Start layout work with `blueprint <world>`. Check the sightlines and route warnings, then adjust the terrain recipe’s `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
+
+For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out.
 
 For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
 

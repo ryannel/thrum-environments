@@ -1,0 +1,109 @@
+// The terrain recipe owns layout. Game meshes live in the site product so
+// repainting a roof does not invalidate a single population page.
+import {readFileSync,writeFileSync} from 'node:fs'
+import {dirname,join,relative,resolve,isAbsolute} from 'node:path'
+import assert from 'node:assert/strict'
+import {Matrix4,Vector3} from 'three'
+import {fileHash,json,publish,save,stamp,tools} from './files.mjs'
+import {local} from './project.mjs'
+import {decodeProp,checkProp} from './prop.mjs'
+import {bearing,wallBodies,worldXZ} from './foundation.mjs'
+import {layoutFor} from './layout.mjs'
+import {survey,sample} from './survey.mjs'
+
+export async function planEmbeds(terrain,root,world,player){
+  const design=layoutFor(world)
+  const models=new Map(),assets={},images={},instances=[],files=new Map()
+  for(const f of design.embeds){
+    assert(!isAbsolute(f.asset),f.id+' needs an asset path relative to the terrain file')
+    const file=local(root,relative(root,resolve(dirname(terrain),f.asset)))
+    if(!files.has(file)){
+      let model
+      try{model=await decodeProp(readFileSync(file))}
+      catch(error){throw new Error(f.id+' ('+f.asset+'): '+error.message,{cause:error})}
+      const {hash,triangles,meshBytes,pivot,size,warnings}=model
+      const key='prop-'+hash.slice(0,20)
+      models.set(key,model)
+      files.set(file,key)
+      assets[key]={file:key+'.glb',sha256:hash,triangles,meshBytes,pivot,size,warnings}
+      for(const [name,{data,...image}] of model.maps)images[name]=image
+    }
+    const asset=files.get(file),model=models.get(asset)
+    const contact=checkProp(f,model,player)
+    const walls=wallBodies(f)
+    for(const wall of walls){
+      const hit=design.blocker(wall)
+      assert(!hit,f.id+' wall overlaps '+hit+'. Stop the path at the apron or widen the doorway.')
+    }
+    instances.push({id:f.id,asset,contact,walls})
+  }
+  const manifest={assets,images,instances}
+  return {models,manifest,key:stamp([manifest,...['embed-plan','prop','foundation'].map(k=>fileHash(join(tools,k+'.mjs')))])}
+}
+
+function columns(matrix){
+  const a=matrix.elements
+  return [0,4,8,12].map(i=>a.slice(i,i+4))
+}
+export function seatEmbeds(plan,world,ground){
+  const {assets,images}=plan.manifest
+  const sites=layoutFor(world).embeds
+  const placements=plan.manifest.instances.map((row,i)=>{
+    const f=sites[i],model=plan.models.get(row.asset)
+    const [x,z]=f.center,level=ground(x,z)
+    const support=bearing(f,ground,level)
+    // Test the actual bearing vertices too. A hollow in the interior
+    // could leave a central post suspended with all corners still level.
+    const [px,py,pz]=model.pivot,angle=(f.yaw??0)*Math.PI/180
+    const scale=f.scale
+    for(const {attributes:{POSITION:p},indices} of model.geometry){
+      for(const j of new Set(indices))if(p[3*j+1]*scale<=.01){
+        const [u,v]=worldXZ(f,p[3*j]*scale,p[3*j+2]*scale)
+        const delta=Math.abs(ground(u,v)-level)
+        assert(delta<=.001,f.id+' loses support at '+u+','+v)
+        support.maxError=Math.max(support.maxError,delta)
+      }
+    }
+    // A one-centimetre seat keeps the lower edge buried after f32 packing.
+    const at=[x,level-.01,z]
+    const matrix=new Matrix4().makeRotationY(-angle).scale(new Vector3(scale,scale,scale)).setPosition(...at)
+    const cooked=columns(matrix)
+    matrix.multiply(new Matrix4().makeTranslation(-px,-py,-pz))
+    return {...row,at,level,scale,yaw:f.yaw??0,matrix:columns(matrix),cooked,support}
+  })
+  return {schema:1,up:'+Y',units:'metres',assets,images,placements}
+}
+export function saveEmbeds(dir,plan,manifest){
+  for(const [key,model] of plan.models)writeFileSync(join(dir,manifest.assets[key].file),model.bytes)
+  save(join(dir,'embeds.json'),manifest)
+}
+
+export async function loadEmbeds({site,siteReport}){
+  const {assets,placements}=json(join(site,'embeds.json'))
+  const models=new Map()
+  for(const [key,{file,sha256}] of Object.entries(assets)){
+    assert.equal(file,key+'.glb')
+    assert.equal(siteReport.files[file],sha256)
+    const model=await decodeProp(readFileSync(join(site,file)))
+    assert.equal(model.hash,sha256)
+    models.set(key,model)
+  }
+  return {models,placements}
+}
+
+export async function previewEmbeds(out,root,file,{spec,world,source},player){
+  assert(layoutFor(world).embeds.length,'Add an embed feature to the terrain recipe')
+  const plan=await planEmbeds(resolve(dirname(file),spec.terrain),root,world,player)
+  const data=survey(world,source)
+  const manifest=seatEmbeds(plan,world,(x,z)=>sample(data,world,x,z))
+  const key=stamp([plan.key,manifest])
+  const dir=join(out,'embeds',spec.id+'-'+key)
+  await publish(dir,async path=>{
+    saveEmbeds(path,plan,manifest)
+    const files=Object.fromEntries(Object.values(manifest.assets).map(a=>[a.file,a.sha256]))
+    files['embeds.json']=fileHash(join(path,'embeds.json'))
+    return {key,files}
+  })
+  return {id:spec.id,manifest:join(dir,'embeds.json'),assets:Object.keys(manifest.assets).length,
+    placements:manifest.placements.map(({id,at,support,contact})=>({id,at,maxError:support.maxError,...contact}))}
+}

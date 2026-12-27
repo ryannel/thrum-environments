@@ -1,5 +1,7 @@
 import sharp from 'sharp'
 import {clamp,mix} from './math.mjs'
+import {layoutFor} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
 
 const ink='#193733',paper='#f6f3e8',quiet='#4c665f',orange='#f4a445',red='#bc3d29',teal='#076b70'
 const xml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -103,6 +105,15 @@ export async function drawBlueprint(chart,file){
     }
     for(const feat of s.features){
       const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
+      if(feat.kind==='embed'){
+        const site=layoutFor(chart.world).embeds.find(f=>f.id===feat.id)
+        const [body,apron]=site.rectangles
+        svg+=`<path d="${project(body)}Z" fill="${paper}" fill-opacity=".9"/>`
+        if(apron)svg+=`<path d="${project(apron)}Z" fill="${orange}" stroke="${ink}" ${style}/>`
+        for(const wall of wallBodies(site))
+          line(X(wall.x),Y(wall.z),X(wall.endX),Y(wall.endZ),ink,Math.max(2,scale*.18))
+        continue
+      }
       // The relief already carries the true shore and depth. Only mark
       // the design axis so small bars and shallow water remain visible.
       if(feat.kind==='stream'){

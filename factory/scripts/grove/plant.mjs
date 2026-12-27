@@ -1,4 +1,6 @@
-import {trailEdge,layoutFor,hasLayout} from './layout.mjs'
+import {trailEdge,layoutFor,hasLayout,featureDistance} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
+import {collar} from './collar.mjs'
 import {random,noise,rounded,seed,ramp,mix,TAU,clamp} from './math.mjs'
 import {strandline} from './strandline.mjs'
 import {planPlates} from './plate-plan.mjs'
@@ -112,7 +114,7 @@ export function grow(spec,world,data,kit,logs,works){
   // A nominal crown radius describes growth. Use the actual swept
   // silhouettes and a small sway allowance at rigid walls and ceilings.
   const extent=new Map()
-  if(works)for(const [id,e] of Object.entries(kit.registry)){
+  if(works||layout?.embeds.length)for(const [id,e] of Object.entries(kit.registry)){
     let span=0
     for(const {bounds:[a,b]} of e.levels){
       const x=Math.max(Math.abs(a[0]),Math.abs(b[0])),z=Math.max(Math.abs(a[2]),Math.abs(b[2]))
@@ -137,13 +139,19 @@ export function grow(spec,world,data,kit,logs,works){
       // the worn margin. Keep an uninterrupted strip through a junction.
       const reach=options.swept&&(s<.06||asset.startsWith('litter-'))?.43:asset.startsWith('tuft-')?.14:0
       const cover=layout.cover(q.x,q.z)
+      // Keep the full foliage silhouette clear of walls and aprons, even
+      // for small species which have no player collision volume.
+      if(layout.embeds.length&&layout.embeds.some(f=>featureDistance(f,q.x,q.z)<=extent.get(asset)*Math.max(s,sz))){
+        assert(!authored,'Structure conflicts with authored placement '+id)
+        return
+      }
       if(route&&route.edge<radius-Math.min(reach,route.path.width/2-.35)||!cover.floor||
         radius>0&&layout.reserved(q.x,q.z,radius)){
         assert(!authored,'Layout conflicts with authored placement '+id)
         return
       }
       const weight=tree?cover.canopy:cover.floor
-      if(!authored&&weight<1&&random(spec.seed,'feature',id)()>=weight)return
+      if(!authored&&!options.collar&&weight<1&&random(spec.seed,'feature',id)()>=weight)return
     }
     if(works&&works.blocked(q.x,q.z,Math.max(.15,info.canopy?info.reach*s:Math.max(s,sz)),.15+extent.get(asset)*Math.max(s,sz))){
       assert(!held.has(id)&&!spec.anchors?.some(a=>id===a[0]),'Authored plant conflicts with construction '+id)
@@ -205,6 +213,7 @@ export function grow(spec,world,data,kit,logs,works){
       assert(plant(id,asset,x,z,s,yaw,{range:info.canopy?Math.sqrt(s):1}),'Anchor outside map '+id)
     }
   }
+  for(const f of layout?.embeds??[])for(const wall of wallBodies(f))obstacle(wall)
   anchors(true)
   const bed=spec.ground
   const jointing=bed?.jointing?exposure(spec.seed,bed.jointing):null
@@ -901,6 +910,11 @@ export function grow(spec,world,data,kit,logs,works){
   }
   const detail=bounds=>{
     output=[];owner=bounds;crowns.clear()
+    for(const f of layout?.embeds??[])collar(f,bounds,{
+      seed:floorSeed,stock:{...understory,rock:gravel,litter:residue},bank,put:plant,
+      density:(kind,x,z)=>art.density(kind,x,z)*Math.min(1,floor.density[kind]??0),
+      margin:asset=>extent.get(asset)
+    })
     drift(bounds)
     if(bed?.wrack!=null&&floor.density.litter&&world.river.enabled!==false){
       strandline({

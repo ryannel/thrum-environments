@@ -1,5 +1,6 @@
 import {pathProfiles,waterProfiles} from './path-profile.mjs'
 import {hasLayout,layoutFor} from './layout.mjs'
+import {bearing,wallBodies,foundationDistance} from './foundation.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -103,6 +104,7 @@ export function census(source,{full=true}={}){
   const counts={},populations={},solids=[]
   const design=hasLayout(world)?layoutFor(world):null
   const groups=new Map(design?.sites.filter(f=>f.kind==='boulders').map(f=>[f.id,{...f,placed:0,talus:0}]))
+  const foundations=new Map(design?.embeds.map(f=>[f.id,{f,collar:{}}]))
   let next=0,shapes=0,samples=0,maxError=0
   const cell=(x,z)=>cells[Math.floor((z-az)/edge)*cols+Math.floor((x-ax)/edge)]
   const {check,probes,fits}=supportCheck(source)
@@ -113,6 +115,12 @@ export function census(source,{full=true}={}){
     if(c.examples.length<3)c.examples.push({name,id})
     counts[kind]=(counts[kind]||0)+1
     populations[name]=(populations[name]||0)+1
+    if(foundations.size&&id.startsWith('collar/')){
+      const {f,collar}=foundations.get(id.split('/')[1])
+      const d=foundationDistance(f,x,z)
+      assert(d>0&&d<=1.05,'Misplaced foundation cover '+id)
+      collar[kind]=(collar[kind]??0)+1
+    }
     if(groups.size&&id.startsWith('scree/boulders/')){
       const [,,key,,part]=id.split('/')
       const f=groups.get(key)
@@ -179,7 +187,22 @@ export function census(source,{full=true}={}){
     assert.equal(placed,count,'Lost boulders from '+id)
     boulders.push({id,placed,talus})
   }
+  const embeds=[]
+  if(foundations.size){
+    const walls=new Map(solids.filter(s=>s.asset==='wall').map(s=>[s.id,s]))
+    for(const [id,{f,collar}] of foundations){
+      for(const wall of wallBodies(f)){
+        assert.deepEqual(walls.get(wall.id),wall,'Missing or changed wall '+wall.id)
+        walls.delete(wall.id)
+      }
+      const level=source.ground(...f.center)
+      const support=bearing(f,source.ground,level)
+      embeds.push({id,level,collar,checks:support.checks.length,maxError:support.maxError})
+    }
+    assert.equal(walls.size,0,'Unexpected walls in the delivered collision pages')
+  }
   return {stand:standReview(source,solids),edge,cells:cells.length,peak,shapes,count:next,counts,populations,fits,samples,maxError,verifiedAllKeys:full,
+    ...(embeds.length?{embeds}:{}),
     ...(boulders.length?{boulders}:{})}
 }
 export function preflight(out,id,{full=true,format='blocks'}={}){
@@ -207,6 +230,25 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
   const textures=Object.entries(s.maps.textures).map(([name,map])=>({name,...map}))
   const works=assemblyFor(s)
   let structureBytes=0,structureTriangles=0
+  if(metrics.embeds){
+    assert(scene.embeds&&scene.embeds===settings.embeds,'Missing structure inputs')
+    const {assets,images,placements}=json(join(s.site,'embeds.json'))
+    assert.equal(placements.length,metrics.embeds.length)
+    for(const {file,sha256,meshBytes,triangles} of Object.values(assets)){
+      assert.equal(siteReport.files[file],sha256,'Changed game mesh '+file)
+      structureBytes+=meshBytes
+      structureTriangles+=triangles
+    }
+    for(const [i,p] of placements.entries()){
+      const entry=metrics.embeds[i]
+      assert.equal(p.id,entry.id)
+      assert.equal(p.level,entry.level)
+      assert(p.support.maxError<=.001&&p.contact.feet>0&&assets[p.asset],'Invalid support on '+p.id)
+      entry.maxError=Math.max(entry.maxError,p.support.maxError)
+      Object.assign(entry,p.contact)
+    }
+    for(const [name,map] of Object.entries(images))textures.push({name,...map})
+  }
   for(const model of works?.models??[])for(const surface of model.parts()){
     // The Godot adapter widens indices and stores four extra bytes per vertex.
     structureBytes+=surface.count*40+surface.i.length*4

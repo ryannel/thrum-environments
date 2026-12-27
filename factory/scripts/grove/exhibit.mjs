@@ -337,6 +337,12 @@ export async function projection(products,delivery,dest,settings={}){
       triangles+=total
       stats.construction={draws:structures.length,triangles:total,lots:bindings.civil.lots}
     }
+    if(bindings.embeds){
+      const {draws:props,triangles:total,meshCount,placements}=bindings.embeds
+      floor.push(...props)
+      triangles+=total
+      stats.embeds={draws:props.length,triangles:total,meshCount,placements}
+    }
     const horizon=name=>({...base(name,'gneiss',scene.canopy==='fir'?[.24,.301,.256,1]:[.318,.382,.378,1],.936),
       normal:'gneiss-normal',relief:[2.78,.53]})
     if(outer){

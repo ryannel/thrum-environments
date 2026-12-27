@@ -4,12 +4,13 @@ import assert from 'node:assert/strict'
 import {clamp,mix,ramp} from './math.mjs'
 import {sample} from '../world/terrain.mjs'
 import {liftLedges,cutWater} from './landforms.mjs'
+import {foundation,foundationDistance,bearingMargin} from './foundation.mjs'
 
 const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
 export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
 const positive=x=>Number.isFinite(x)&&x>0
-const boxes=new Set(['pad','terrace','parcel','plaza'])
-const flat=new Set(['pad','terrace','plaza'])
+const boxes=new Set(['pad','terrace','parcel','plaza','embed'])
+const flat=new Set(['pad','terrace','plaza','embed'])
 const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge','pond','stream'])
 function spans(points){
   return points.slice(1).map(([a,b],i)=>{
@@ -24,6 +25,7 @@ function distance(s,x,z,t=projection(s,x,z)){
   return Math.hypot(x-s.x-s.dx*t,z-s.z-s.dz*t)
 }
 export function featureDistance(f,x,z){
+  if(f.kind==='embed')return foundationDistance(f,x,z)
   if(f.segments){
     let d=Infinity
     for(const s of f.segments)d=Math.min(d,distance(s,x,z))
@@ -83,6 +85,10 @@ export function compileLayout(world){
       return {...f,count,scale}
     }
     assert(positive(feather)&&feather<=64,'Invalid feather on '+f.id)
+    if(kind==='embed'){
+      check(f,['asset','center','size','elevation','scale','feather','yaw','entry'])
+      return foundation(f,inside)
+    }
     if(kind==='pond'||kind==='stream'){
       const pond=kind==='pond'
       check(f,['depth','feather',...(pond?['center','radius','size','yaw']:['points','width'])])
@@ -164,7 +170,7 @@ export function compileLayout(world){
   }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
   const envelopes=sites.filter(f=>boxes.has(f.kind)||['clearing','meadow','sightline'].includes(f.kind)).map(f=>{
-    const r=(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2)+f.feather
+    const r=(f.reach??(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2))+f.feather
     const points=f.points??[f.center]
     const box={f,l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}
     for(const [x,z] of points){
@@ -178,35 +184,43 @@ export function compileLayout(world){
     for(const box of envelopes){
       if(x<box.l||x>box.r||z<box.t||z>box.b)continue
       const {f}=box
-      const weight=ramp(0,f.feather,featureDistance(f,x,z))
+      const d=featureDistance(f,x,z),weight=ramp(0,f.feather,d)
+      if(f.kind==='embed'){
+        // Keep the doorway bare. Short ground cover can meet the wall.
+        canopy=Math.min(canopy,weight)
+        floor=Math.min(floor,ramp(0,.68,d))
+        level=Math.max(level,1-ramp(bearingMargin,bearingMargin+f.feather,d))
+        continue
+      }
       if(f.kind==='meadow')meadow=Math.max(meadow,1-weight)
       canopy=Math.min(canopy,weight)
       if(flat.has(f.kind)||f.kind==='parcel')floor=Math.min(floor,weight)
       if(flat.has(f.kind))level=Math.max(level,1-weight)
     }
-    return canopy===1?unchanged:{canopy,floor,level,meadow}
+    return canopy===1&&!level?unchanged:{canopy,floor,level,meadow}
   }
   const footprints=sites.filter(f=>boxes.has(f.kind))
   const barriers=[...routes,...footprints.map(f=>{
+    if(f.rectangles)return {id:f.id,width:0,segments:f.rectangles.flatMap(points=>spans([...points,points[0]]))}
     const [a,b]=f.size.map(v=>v*.5),[x,z]=f.center
     const corners=[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]].map(([u,v])=>
       [x+u*f.cos-v*f.sin,z+u*f.sin+v*f.cos])
     return {id:f.id,width:0,segments:spans(corners)}
   })]
-  function reserved(x,z,radius=0){
-    for(const f of footprints)if(featureDistance(f,x,z)<=radius)return f.id
+  function reserved(x,z,radius=0,owner){
+    for(const f of footprints)if(f.id!==owner&&featureDistance(f,x,z)<=radius)return f.id
   }
   // Check full swept cylinders, including a log whose ends both lie off
   // the route or pad. Non-intersecting segments are closest at an endpoint.
-  function blocker({x,z,endX=x,endZ=z,radius=0}){
-    const site=reserved(x,z,radius)
+  function blocker({x,z,endX=x,endZ=z,radius=0,owner}){
+    const site=reserved(x,z,radius,owner)
     if(site)return site
     if(endX===x&&endZ===z){
       const hit=nearest(x,z,radius<=12)
       return hit&&hit.edge<radius?hit.path.id:undefined
     }
     const dx=endX-x,dz=endZ-z,log={x,z,dx,dz,length:Math.hypot(dx,dz)}
-    for(const p of barriers)for(const s of p.segments){
+    for(const p of barriers)if(p.id!==owner)for(const s of p.segments){
       const margin=radius+p.width/2
       if(distance(s,x,z)<margin||distance(s,endX,endZ)<margin)return p.id
       if(distance(log,s.x,s.z)<margin||distance(log,s.x+s.dx,s.z+s.dz)<margin)return p.id
@@ -218,7 +232,8 @@ export function compileLayout(world){
   }
   const water=sites.filter(f=>f.kind==='pond'||f.kind==='stream')
   const grades=routes.length>0||water.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
-  return {routes,sites,water,grades,nearest,windows,cover,reserved,blocker}
+  const embeds=sites.filter(f=>f.kind==='embed')
+  return {routes,sites,water,embeds,footprints,grades,nearest,windows,cover,reserved,blocker}
 }
 
 // Pedestrians favour the centre. On a cart road the wheel tracks compact
@@ -264,9 +279,9 @@ export function gradeLayout(world,data){
   const pads=sites.filter(f=>flat.has(f.kind)).map(f=>({...f,y:f.elevation??sample(base,world,...f.center)}))
   const occupied=new Map()
   for(const f of pads){
-    const [x,z]=f.center,r=Math.hypot(...f.size)/2+f.feather
+    const [x,z]=f.center,r=(f.reach??Math.hypot(...f.size)/2)+f.feather
     visit(x-r,z-r,x+r,z+r,(k,a,b,row)=>{
-      const d=featureDistance(f,a,b)
+      const d=featureDistance(f,a,b)-(f.kind==='embed'?bearingMargin:0)
       if(d>=f.feather)return
       if(world.river.enabled!==false){
         const wet=graded[k]<=row.stage

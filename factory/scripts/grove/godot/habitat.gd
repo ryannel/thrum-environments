@@ -78,6 +78,14 @@ func _ready():
     if definition[-1].has("datum"): _sockets()
     _library()
     if site.has("infrastructure"): _works()
+    for p in site.get("embeds",[]):
+        var prop:=MeshInstance3D.new()
+        prop.name=p.id
+        prop.mesh=meshes[p.asset]
+        prop.rotation.y=-deg_to_rad(float(p.yaw))
+        prop.scale=Vector3.ONE*float(p.scale)
+        prop.position=Vector3(p.at[0],p.at[1],p.at[2])
+        add_child(prop)
     _land()
     worker=load(root.path_join("stream.gd")).new()
     worker.configure(root,site.layout,definition,{"cells":site.stream.cells,"bytes":_bytes("horizon")})
@@ -221,6 +229,17 @@ func _library():
     for id in site.materials:
         var d = site.materials[id]
         var mat := ShaderMaterial.new()
+        if d.has("prop"):
+            mat.shader=load(root.path_join("prop.gdshader"))
+            mat.set_shader_parameter("tint",Vector3(d.tint[0],d.tint[1],d.tint[2]))
+            mat.set_shader_parameter("rough",d.rough)
+            mat.set_shader_parameter("metal",d.metal)
+            mat.set_shader_parameter("pigment",textures[d.base])
+            if d.has("normal"):
+                mat.set_shader_parameter("grain",textures[d.normal])
+                mat.set_shader_parameter("strength",d.strength)
+            surfaces[id]=mat
+            continue
         if d.has("civil"):
             mat.shader=load(root.path_join("structure.gdshader"))
             mat.set_shader_parameter("rough",d.rough)
@@ -475,7 +494,14 @@ func _physics(id: String):
     for s in tile.solids:
         var a := Vector3(s.x,height_at(s.x,s.z),s.z)
         var shape := CollisionShape3D.new()
-        if s.has("endX"):
+        if s.asset=="wall":
+            var end:=Vector3(s.endX,a.y,s.endZ)
+            var wall:=BoxShape3D.new()
+            wall.size=Vector3(a.distance_to(end)+2.*s.radius,site.game.player.eyeHeight+.4,2.*s.radius)
+            shape.shape=wall
+            shape.position=(a+end)*.5+Vector3.UP*(wall.size.y*.5-.05)-body.position
+            shape.rotation.y=-atan2(end.z-a.z,end.x-a.x)
+        elif s.has("endX"):
             var b:=Vector3(s.endX,height_at(s.endX,s.endZ),s.endZ)
             var capsule := CapsuleShape3D.new()
             capsule.radius=s.radius

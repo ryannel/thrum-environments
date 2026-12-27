@@ -4,6 +4,9 @@
 import {fallenBlade} from './drape.mjs'
 import {clamp} from './math.mjs'
 import {rimShade} from './contact-rim.mjs'
+import {layoutFor} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
+import {distanceTo} from '../world/habitat.mjs'
 const footprints={
   maple:[.57,.71],willow:[.46,.65],tuft:[.131,.155],glass:[.216,.48],fern:[.198,.61],salal:[.244,.51],
   sorrel:[.121,.42],flower:[.13,.53],litter:[.101,.34],
@@ -120,6 +123,23 @@ export function localContact(source,side,gutter=0){
         // term is already accounted for by the terrain survey.
         const opacity=1-.625**(1/e.foot.length)
         for(const [u,,v] of e.foot)spot(x+(c*u+d*v)*s,z+(c*v-d*u)*s,.068*s,opacity)
+      }
+    }
+  }
+  // Continuous penumbra in metres, with an open threshold. Take the
+  // closest surface at corners so crossing walls do not double the shade.
+  if(source.scene.embeds){
+    for(const f of layoutFor(source.scene.world).embeds){
+      const [x,z]=f.center,reach=f.reach
+      if(x+reach<x0-1||x-reach>x1+1||z+reach<z0-1||z-reach>z1+1)continue
+      const walls=wallBodies(f)
+      const a=Math.max(0,Math.floor((x-reach-x0)*dx+gutter)),b=Math.min(side,Math.ceil((x+reach-x0)*dx+gutter))
+      const c=Math.max(0,Math.floor((z-reach-z0)*dz+gutter)),d=Math.min(side,Math.ceil((z+reach-z0)*dz+gutter))
+      for(let j=c;j<d;j++)for(let i=a;i<b;i++){
+        const u=x0+(i+.5-gutter)/dx,v=z0+(j+.5-gutter)/dz
+        let gap=1
+        for(const wall of walls)gap=Math.min(gap,distanceTo(wall,u,v))
+        data[i+j*side]*=1-.48*Math.exp(-Math.max(0,gap)*9.4)
       }
     }
   }

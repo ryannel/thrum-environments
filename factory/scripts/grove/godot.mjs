@@ -12,6 +12,7 @@ import {cluster} from './pack.mjs'
 import {roots} from './wood.mjs'
 import {basis} from './basis.mjs'
 import {compress,summary} from './compress.mjs'
+import {godotEmbeds} from './godot-props.mjs'
 import {tools,save,json,verify,fileHash,stamp,publish} from './files.mjs'
 import {hashes} from './catalog.mjs'
 import {read} from './read.mjs'
@@ -21,9 +22,9 @@ import {noise,ramp,clamp,mix} from './math.mjs'
 import {ridges} from '../../viewers/grove/ridges.js'
 
 const template=join(tools,'godot')
-const moduleFiles=['habitat.gd','stream.gd','habitat.tscn','roots.gdshader','flora.gdshader','terrain.gdshader','structure.gdshader']
+const moduleFiles=['habitat.gd','stream.gd','habitat.tscn','roots.gdshader','flora.gdshader','terrain.gdshader','structure.gdshader','prop.gdshader']
 const exampleFiles=['project.godot','run.tscn','run.gd','pilot.gd','river.gdshader','sky.gdshader','mist.gdshader','spray.gdshader']
-function meshPayload(source){
+function meshPayload(source,embeds){
   const blocks=[],models={},materials={}
   let offset=0
   function data(a){
@@ -49,7 +50,7 @@ function meshPayload(source){
     extra[model.name]={name:model.name,parts:model.parts().map(part=>part.buffers())}
     infrastructure.push({id:model.name,detail:model.tags.detail,cutoff:model.tags.cutoff})
   }
-  for(const [name,model] of Object.entries({...source.models,...extra})){
+  for(const [name,model] of Object.entries({...source.models,...extra,...embeds?.parts})){
     // Root attachments outside a selected patch are generated from sites.
     if(model.tags?.parent)continue
     models[name]=model.parts.map(({material,indices,attributes:a})=>{
@@ -57,7 +58,7 @@ function meshPayload(source){
       // Native ArrayMesh faces are clockwise. Keep the tangent handedness.
       for(let i=0;i<idx.length;i+=3){idx[i]=indices[i];idx[i+1]=indices[i+2];idx[i+2]=indices[i+1]}
       const finish=finishes[material]
-      materials[material]=finish?{civil:material,...finish}:describe(material)
+      materials[material]=embeds?.materials[material]??(finish?{civil:material,...finish}:describe(material))
       return {material,p:data(a.POSITION),n:data(a.NORMAL),uv:data(a.TEXCOORD_0),
         c:data(a.COLOR_0),motion:data(a._WIND),t:a.TANGENT?data(a.TANGENT):null,idx:data(idx)}
     })
@@ -86,14 +87,19 @@ export async function godot(source,base,{editor=process.env.GODOT_BIN,format=sou
   assert(scene.game?.engine==='godot','Select Godot in the receiving game before building')
   const files=Object.fromEntries([...moduleFiles,...exampleFiles].map(name=>[name,fileHash(join(template,name))]))
   assert(['bc7','rgba8'].includes(format),'Use bc7 or rgba8 for Godot')
-  const pack=meshPayload(source)
+  const embeds=await godotEmbeds(source,base)
+  if(embeds)files['godot-props.mjs']=fileHash(join(tools,'godot-props.mjs'))
+  const pack=meshPayload(source,embeds)
   const maps=new Set()
   for(const d of Object.values(pack.materials)){
+    if(d.prop)continue
     for(const path of [d.base,d.normal,d.orm])if(path)maps.add(path)
   }
   for(const k of ['duff','moss','gravel','gneiss'])for(const ext of ['.jpg','.normal.jpg'])maps.add(k+ext)
   if(source.maps.textures['needles.jpg'])for(const ext of ['.jpg','.normal.jpg'])maps.add('needles'+ext)
   const encoded=format==='bc7'?await compress(kit,base,editor,maps):null
+  if(encoded&&embeds)Object.assign(encoded,await compress(embeds.dir,base,editor,embeds.maps))
+  const propMaps=new Set(embeds?.maps)
   const codecs=encoded&&Object.values(encoded).map(m=>[m.key,m.files.blocks])
   const key=stamp([descriptor,files,format,codecs,...(pack.course?structureFiles.map(name=>fileHash(join(tools,name))):[]),fileHash(join(tools,'godot.mjs')),fileHash(join(tools,'woodline.mjs')),fileHash(join(tools,'cohorts.mjs')),fileHash(join(tools,'pack.mjs')),fileHash(join(tools,'stream.mjs')),fileHash(join(tools,'wake.mjs')),fileHash(join(tools,'current.mjs')),fileHash(join(tools,'../../viewers/grove/ridges.js')),fileHash(join(tools,'gltf.mjs')),fileHash(join(tools,'wood.mjs')),fileHash(join(tools,'buttress.mjs')),fileHash(join(tools,'land.mjs')),fileHash(join(tools,'read.mjs')),fileHash(join(tools,'basis.mjs'))])
   const dir=join(base,source.id+'-'+key)
@@ -119,13 +125,14 @@ export async function godot(source,base,{editor=process.env.GODOT_BIN,format=sou
     if(pack.course)writeFileSync(join(into,'course.grove'),JSON.stringify(pack.course))
     const bulk={}
     const install=(path,name)=>copyFileSync(path,join(into,name),constants.COPYFILE_FICLONE)
-    for(const path of maps){
+    const atlas=[...maps,...propMaps]
+    for(const path of atlas){
       if(encoded){
         const {width,height,bytes,format:codec}=encoded[path]
         bulk[path]={width,height,bytes,codec}
         install(encoded[path].path,path+'.grove')
       }else{
-        install(join(kit,path),path+'.grove')
+        install(join(propMaps.has(path)?embeds.dir:kit,path),path+'.grove')
         if(path.endsWith('.cutout.png'))install(join(kit,path+'.mips'),path+'.mips.grove')
       }
     }
@@ -169,7 +176,7 @@ export async function godot(source,base,{editor=process.env.GODOT_BIN,format=sou
     const config={schema:1,descriptor,world,sky,infrastructure:pack.infrastructure,hinterland:scene.hinterland,canopy,views,roam,layout,definitions,game,bounds,
       ...(flow?{riverField:flow.info}:{}),...(pack.course?{cascades:cascades(pack.course)}:{}),
       ground:{step:ground.step,nx:source.data.nx,nz:source.data.nz},stream,
-      format,bulk,outskirts:outside.length,atlas:[...maps],models:pack.models,materials:pack.materials,placements:source.siteReport.instances}
+      format,bulk,outskirts:outside.length,atlas,embeds:embeds?.instances,models:pack.models,materials:pack.materials,placements:source.siteReport.instances}
     writeFileSync(join(into,'site.grove'),JSON.stringify(config))
     const checks=hashes(into),items=Object.fromEntries(Object.keys(checks).map(f=>['grove/'+source.id+'/'+f,checks[f]]))
     for(const name of [...exampleFiles,'distance.grove'])items[name]=fileHash(join(root,name))
@@ -177,7 +184,7 @@ export async function godot(source,base,{editor=process.env.GODOT_BIN,format=sou
       save(join(root,'texture-report.json'),Object.fromEntries(Object.entries(encoded).map(([k,{path,...data}])=>[k,data])))
       items['texture-report.json']=fileHash(join(root,'texture-report.json'))
     }
-    const textures=encoded?summary(encoded):{format:'RGBA8',textures:maps.size,bytes:[...maps].reduce((a,name)=>a+source.maps.textures[name].rgba8Mips,0)}
+    const textures=encoded?summary(encoded):{format:'RGBA8',textures:atlas.length,bytes:[...maps].reduce((a,name)=>a+source.maps.textures[name].rgba8Mips,embeds?.rgba8??0)}
     return {key,textures,engine:'godot',game:scene.game.name,descriptor,entry:'grove/'+source.id+'/habitat.tscn',
       placements:config.placements,models:Object.keys(pack.models).length,pages:Object.keys(bounds).length,
       bytes:pack.bytes.length,files:items}

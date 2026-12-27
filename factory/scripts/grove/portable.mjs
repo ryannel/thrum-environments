@@ -2,7 +2,7 @@
 // separate. The standard glTF fallback bakes a local surface and shares mesh
 // references between nodes. No custom renderer, codecs or extension required.
 import {join,resolve} from 'node:path'
-import {readFileSync,mkdirSync,statSync,mkdtempSync,copyFileSync,rmSync,renameSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,statSync,mkdtempSync,copyFileSync,rmSync,renameSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -244,6 +244,41 @@ function terrainTile({scene:{world,ground,patch:[x0,z0,x1,z1]},ground:h}){
   const b=basis(m.buffers())
   return asModel({name:'terrain',tags:{step:d,origin:[x0,z0]},parts:[{...b,material:'soil'}]})
 }
+export async function embedTile(source,doc,scratch,report){
+  if(!source.scene.embeds)return
+  const {loadEmbeds}=await import('./embed-plan.mjs')
+  const {models,placements}=await loadEmbeds(source)
+  const [l,t,r,b]=source.scene.patch
+  for(const {id,asset,at:[x,y,z],yaw,scale} of placements){
+    if(x<l||x>=r||z<t||z>=b)continue
+    const model=models.get(asset)
+    if(!doc.meshes.has(asset)){
+      const texture=name=>{
+        const {file,data}=model.maps.get(name)
+        if(!doc.textures.has(file))writeFileSync(join(scratch,file),data)
+        return doc.texture(file)
+      }
+      const parts=model.geometry.map(({slot,attributes,indices})=>{
+        const material=asset+'-'+slot,paint=model.paints.get(slot)
+        if(!doc.materials.has(material)){
+          const m={name:material,pbrMetallicRoughness:{baseColorFactor:paint.tint,
+            metallicFactor:paint.metal,roughnessFactor:paint.rough,baseColorTexture:texture(paint.color)}}
+          if(paint.normal)m.normalTexture={...texture(paint.normal),scale:paint.relief[1]}
+          doc.materials.set(material,doc.g.materials.push(m)-1)
+        }
+        if(!paint.normal)return {material,attributes,indices}
+        const TANGENT=new Float32Array(attributes.POSITION.length/3*4)
+        return basis({material,attributes:{...attributes,TANGENT},indices})
+      })
+      doc.add(asModel({name:asset,parts}))
+    }
+    doc.place(asset,{id,x,y,z,yaw:-yaw*Math.PI/180,scale:[scale,scale,scale],extras:{id,asset}})
+    report.nodes++
+    report.triangles+=model.triangles
+    report.embeds=(report.embeds??0)+1
+  }
+}
+
 export async function portable(source,out,side=2048,levelIndex=1){
   assert(Number.isInteger(levelIndex)&&levelIndex>=0&&levelIndex<=3,'Expected detail 0–3')
   const {scene,models,registry,kit}=source
@@ -281,6 +316,7 @@ export async function portable(source,out,side=2048,levelIndex=1){
     }
     doc.g.asset.extras={units:'metres',up:'+Y',source:source.descriptor}
     for(const {uri} of doc.g.images)if(!uri.startsWith('soil.'))copyFileSync(join(kit,uri),join(scratch,uri))
+    await embedTile(source,doc,scratch,report)
     const path=join(scratch,file)
     doc.glb(path,scratch)
     report.validation=await inspect(path)

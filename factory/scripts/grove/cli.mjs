@@ -27,6 +27,7 @@ const help=`Grove • asset families and game worlds
 With grove.json in the game root
   route      [world]       Check handling and export a road, districts and survey
   blueprint  [world|all]   Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
+  embed      [world|all]   Seat game GLBs on the survey and test foundations and doorway clearance
   terrain    [world|all]   Generate or verify elevation without placing assets
   build      [world|all]   Rebuild changed inputs and publish an offline scene
   why        world x z [file [layer]]  Inspect ground, potential growth and optional prefab fit
@@ -402,7 +403,7 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     const {publishWorks}=await import('./structures.mjs')
     return log(await publishWorks(base,world,spec,works))
   }
-  assert(['blueprint','terrain','build','check','preview','evidence','portable','surfaces','appearance','deliver','attach'].includes(cmd),'Unknown command. Run with --help')
+  assert(['blueprint','embed','terrain','build','check','preview','evidence','portable','surfaces','appearance','deliver','attach'].includes(cmd),'Unknown command. Run with --help')
   assert(pos.length<=1,'Choose a world or all')
   const plans=gamePlan(root,pos[0],f)
   const engine=plans[0].profile.engine
@@ -416,6 +417,11 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   const {make,landscape}=await import('./build.mjs')
   for(const plan of plans){
     const {file,id,profile}=plan
+    if(cmd==='embed'){
+      const {previewEmbeds}=await import('./embed-plan.mjs')
+      log(await previewEmbeds(base,root,file,landscape(file,plan),profile.player))
+      continue
+    }
     if(cmd==='blueprint'){
       const {publishBlueprint}=await import('./blueprint.mjs')
       assert(f.bounds==null||typeof f.bounds==='string','Use --bounds=x0,z0,x1,z1')

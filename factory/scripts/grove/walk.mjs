@@ -7,6 +7,8 @@ import assert from 'node:assert/strict'
 import {read} from './read.mjs'
 import {sample} from './survey.mjs'
 import {mix,ramp} from './math.mjs'
+import {layoutFor} from './layout.mjs'
+import {wallBodies} from './foundation.mjs'
 export function support(source,bounds){
   const [L,T,R,B]=bounds
   return (x,z)=>{
@@ -28,14 +30,25 @@ export function nav(source,dir,bounds,limits){
   }
   writeFileSync(join(dir,'floor.f32'),rows)
   const solids=new Map()
-  for(const s of scene.solids)solids.set(s.id,[s.x,s.z,s.endX??s.x,s.endZ??s.z,s.radius])
+  const add=s=>solids.set(s.id,[s.x,s.z,s.endX??s.x,s.endZ??s.z,s.radius])
+  for(const s of scene.solids)add(s)
+  // Keep the full footprint even if the owner page of a long wall lies
+  // outside the crop. Fine streamed cover uses the same keep-out areas.
+  const footprints=[]
+  if(scene.world.features?.length)for(const f of layoutFor(scene.world).footprints){
+    const {size,center,cos,sin,apron}=f,[x,z]=center
+    const reach=(f.reach??Math.hypot(...size)*.5)+1
+    if(x+reach<x0||x-reach>x1||z+reach<z0||z-reach>z1)continue
+    footprints.push({center,size,cos,sin,apron})
+    if(f.kind==='embed')wallBodies(f).forEach(add)
+  }
   const [l,t,r,b]=limits??[x0+4,z0+4,x1-4,z1-4]
   assert(l>=x0&&r<=x1&&t>=z0&&b<=z1&&l<r&&t<b,'Player area extends outside the collision mesh')
   const points=(roam?.points??[]).map(([x,z])=>[x,z])
   const canReplay=points.every(([x,z])=>x>l&&z>t&&x<r&&z<b)
   const data={player,origin:[x0,z0],step,size,bounds:[l,t,r,b],sha256:fileHash(join(dir,'floor.f32')),
     water:river.enabled===false?null:[river.datum??0,river.fall],
-    solids:[...solids.values()],path:canReplay?points:[]}
+    ...(footprints.length?{footprints}:{}),solids:[...solids.values()],path:canReplay?points:[]}
   save(join(dir,'walk.json'),data)
   return data
 }

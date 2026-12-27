@@ -2,7 +2,7 @@
 
 Thrum Environments separates reusable generators and lossless MIT raw ingredients (`thrum-environments`, stored in Git LFS) from finished, ready-to-use asset kits (`../thrum-assets`). Adding a new species or biome requires no edits to the shared rendering, wind, glTF, or packaging pipeline.
 
-See [VISION.md](plans/VISION.md) for the long-term direction and [ROADMAP.md](plans/ROADMAP.md) for upcoming extension points (game-local `world/` plugins, `embed` for structures/props, and `grove describe`).
+See [VISION.md](plans/VISION.md) for the long-term direction and [ROADMAP.md](plans/ROADMAP.md) for game-local plugins, structures and `grove describe`.
 
 ---
 
@@ -70,7 +70,7 @@ The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's exis
 
 ## 5. Upcoming extension surfaces (Roadmap)
 
-- **Universal structure/prop embedding & spline dressers**: planned in [ROADMAP.md — Phase 2](plans/ROADMAP.md#phase-2-universal-structure--prop-embedding--spline-dressers).
+- **Structure and prop embedding**. [Seat a game GLB](../factory/scripts/grove/README.md#seat-a-game-glb) with `embed`. A game provides its mesh, footprint and doorway. [The importer](../factory/scripts/grove/prop.mjs) bakes node transforms, verifies the doorway against triangles and budgets unique images. [The foundation](../factory/scripts/grove/foundation.mjs) supplies the same local axes for survey, collision, contact checks and fine cover. Keep paint out of the population key. A wall change must invalidate the affected pages. Verify both with [the two-biome study](verification.md#repeat-the-layout-study).
 - **Zero-fork game-local `world/` plugins & `grove craft` / `verify-asset.mjs`**: planned in [ROADMAP.md — Phase 3](plans/ROADMAP.md#phase-3-zero-fork-game-local-extensions--generalized-asset-studio).
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).
 - **Towns & cities**: covered in [VISION.md](plans/VISION.md); urban/architectural asset pipelines are explicitly parked for now.

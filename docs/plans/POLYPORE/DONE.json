@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Red-belted bracket fungus (Fomitopsis pinicola) to AAA mycological craft",
-      "status": "not_started",
+      "status": "in_progress",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -29,16 +29,16 @@
             "factory/scripts/grove/verify-species.mjs"
           ],
           "target": "species-macro",
-          "builder_result": "open",
-          "evidence": ""
+          "builder_result": "pass",
+          "evidence": ".orchestrate/evidence/polypore/polypore-report.json; .orchestrate/evidence/POLYPORE/WP1/proof-summary.md"
         },
         {
           "id": "WP1.2",
           "statement": "Red-belted bracket fungus (Fomitopsis pinicola) reads as real perennial deadwood hoof conks at play scale and across whole-specimen angles when compared beside the gold references.",
           "inspect": "Open .orchestrate/evidence/polypore/polypore-v0.png and .orchestrate/evidence/polypore/polypore-v1.png at full resolution beside docs/references/gold-salmonberry.png and docs/references/gold-salal.png. First say in one sentence whether the tiered bracket clusters read as real Pacific Northwest red-belted conks (Fomitopsis pinicola) across the side/front, elevated 3/4, and low/underside views at the 3D sculptural and photographic texture craft bar of the gold references, and if not, what gives them away. Then answer yes or no: 1. brackets have thick, rounded hoof-shaped (ungulate-applanate) 3D silhouettes with concentric annual growth furrows and organic radial lobing rather than paper-thin flat discs or pinched pizza wedges; 2. the concentric zonation \u2014 dark weathered charcoal-mahogany inner crust, vivid lacquer-red-orange sub-marginal belt, and plump creamy-white growing rim \u2014 reads naturally without neon cartoon banding; 3. v0 (compact cluster) and v1 (tiered imbricate colony) read cohesive and solid from front/side, elevated 3/4, and low/underside views.",
           "target": "species-macro",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": ".orchestrate/evidence/polypore/polypore-v0.png; .orchestrate/evidence/polypore/polypore-v1.png; .orchestrate/evidence/POLYPORE/WP1/proof-summary.md",
           "verdict": "",
           "review": ""
         },
@@ -47,8 +47,8 @@
           "statement": "Every close-up anatomical zone of Red-belted bracket fungus (Fomitopsis pinicola) on the macro sheets and cutout atlas uses MIT photographic fungal/bark grain, sculpted 3D concentric ridges, a micro-pored hymenium underside, and a sealed rear deadwood attachment heel.",
           "inspect": "Open the 3 close-up panels (crust-and-belt, pored-hymenium, substrate-heel) in .orchestrate/evidence/polypore/polypore-v0.png and .orchestrate/evidence/polypore/polypore-v1.png alongside .orchestrate/evidence/polypore/polypore-atlas.png at full resolution beside docs/references/gold-salmonberry.png and docs/references/gold-salal.png. First say in one sentence whether the close-up conk surfaces and raw cutout atlas match the 3D sculptural and photographic surface fidelity of the gold references, and if not, what gives them away. Then answer yes or no: 1. crust-and-belt and polypore-atlas.png show genuine MIT-derived photographic surface grain across the weathered dark mahogany-charcoal crust, resinous lacquer-red-orange marginal belt, and rounded ivory growing margin alongside real 3D concentric growth-ridge geometry (not smooth procedural Math.sin bullseye rings); 2. pored-hymenium and polypore-atlas.png show a distinct creamy-buff micro-pored hymenium underside wrapping smoothly out of the rolled white lip with subtle natural bruising/mottling; 3. substrate-heel shows overlapping imbricate shelves fused cleanly into a closed woody attachment callus near z \u2248 0 with zero floating brackets or open back-face holes.",
           "target": "species-macro",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": ".orchestrate/evidence/polypore/polypore-v0.png; .orchestrate/evidence/polypore/polypore-v1.png; .orchestrate/evidence/polypore/polypore-atlas.png; .orchestrate/evidence/POLYPORE/WP1/proof-summary.md",
           "verdict": "",
           "review": ""
         },
@@ -57,8 +57,8 @@
           "statement": "POLYPORE stays strictly MIT-sourced, confined exclusively to factory/scripts/grove/species/polypore.mjs, and within its POT cutout atlas (blockMips <= 349525, windGrid: 0) and 280 KiB total serialized glTF mesh caps.",
           "ask": "Reading the diff for POLYPORE: 1. are all texture inputs in polypore's atlas group derived strictly from bare MIT source keys declared in factory/environments/grove/sources/inputs.json (with no .png suffix)? 2. are all edits strictly confined to factory/scripts/grove/species/polypore.mjs, with zero edits to sibling species/*.mjs files, shared grove pipeline files, examples/, or ../thrum-engine? 3. does polypore move off pnw-forbs onto a dedicated 512x512 or 256x256 POT cutout atlas group (polypore.cutout.png, blockMips <= 349525, windGrid: 0) at spec.atlas[0] while keeping total serialized glTF mesh across all 6 variant-LOD models <= 280 KiB and spec.estMeshKiB <= 280?",
           "target": "species-macro",
-          "builder_result": "open",
-          "evidence": "",
+          "builder_result": "pass",
+          "evidence": ".orchestrate/evidence/POLYPORE/WP1/proof-summary.md",
           "verdict": "",
           "review": ""
         }

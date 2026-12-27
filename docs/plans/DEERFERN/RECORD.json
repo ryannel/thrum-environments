@@ -1,6 +1,25 @@
 {
   "module": "DEERFERN",
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/DEERFERN/design-review.md",
+    "commit": "c13765352c60e48cb9701facf7bb72e605a15999",
+    "hash": "eb685cca3509a5838b84860813b75c4a011c040fec4162493776471282fe7a1a",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 7318671,
+      "output": 79502,
+      "turns": 1
+    },
+    "at": "2026-12-27T08:49:53Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "d063166c770063a24bb37dcb33c3522539ef904cfd359f8662004b4b2d6d5a5b",

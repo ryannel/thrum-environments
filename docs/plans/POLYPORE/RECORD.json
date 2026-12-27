@@ -1,6 +1,25 @@
 {
   "module": "POLYPORE",
-  "design": null,
+  "design": {
+    "verdict": "ok",
+    "review": ".orchestrate/evidence/POLYPORE/design-review.md",
+    "commit": "c13765352c60e48cb9701facf7bb72e605a15999",
+    "hash": "4fb388d152dad3fa3a947163eedc897fdf05688163c3406607815af897e69c25",
+    "by": "review",
+    "host": "antigravity",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "observed": {},
+    "cli": null,
+    "path": "headless",
+    "usage": {
+      "input": 0,
+      "cached": 4490005,
+      "output": 71576,
+      "turns": 1
+    },
+    "at": "2026-12-27T08:47:39Z"
+  },
   "work_packages": {
     "WP1": {
       "definitions": "af118719c15cdb39540f332870631b5cc352eb766fffd2157c9068ea531e1aff",

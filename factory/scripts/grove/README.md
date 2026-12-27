@@ -639,6 +639,29 @@ The whole reach shares one surface at `river.datum - z * river.fall`. Datum defa
 
 Read `water.profiles` on the map report, then `waterProfiles` on the finished check. These measure the pond centre and every triangle crossing along the stream axis. A dry crossing fails delivery. The current model follows channels connected upstream and downstream along +Z. A closed pool keeps its water without taking river discharge. Keep both junctions and a dry margin around isolated ponds inside custom water bounds. Check `water.velocity.disconnectedSamples` and `water.flow` in the projection. Surface waves and reflections come from the engine.
 
+### See the survey from the ground
+
+Use `blueprint WORLD --perspective` to check a bend, a horizon or a door before planting. It adds 1024 × 576 PNGs to the usual map and requires no engine. In a Thrum game it reads `projection.views` from `world/<id>.thrum.json` when present. Otherwise it uses the terrain's `views`. A later host opening can use a different shot or a generated landmark.
+
+`--settings FILE` selects a Thrum settings file with `projection.views` or a JSON camera array. For example, save this array as `camp-views.json` in the game folder.
+
+```json
+[
+  {"name":"Clearing","x":35,"z":22,"yaw":0,"pitch":-45,"height":7,"fov":58}
+]
+```
+
+```sh
+node tools/grove.mjs blueprint river-bend --perspective --settings camp-views.json
+node tools/grove.mjs edit river-bend carve camp 35 15 5 --dry-run --perspective --settings camp-views.json
+```
+
+Compare `perspective.images[0].file` in the two results. The draft includes the map and leaves the layout unchanged. The camera stands on the surveyed surface, including treads. Set `eyeY` instead of `height` for a fixed absolute elevation. Yaw turns from −Z toward +X. Positive pitch looks up. Enter angles and vertical field of view in degrees. The default field of view is 58°. `--bounds` changes the map inset only.
+
+The lines mark a 10 m grid. Blue shows water, ochre marks paths, red marks footprints and brown shows fitted meshes. Pale green indicates openings and the dark green line traces a density or maturity zone. Inspect the map and recipe for the exact zone and strength. The survey uses the one-metre terrain triangles and a fixed light. It omits generated vegetation, animated water and terrain outside the grid. Check the finished level for fine ground changes, actual materials and occlusion by plants.
+
+The ordinary map can outline proposed structures without their assets. A perspective loads and fits the game's GLBs, including walls, raked rails and assembled boardwalks. The result gives visible placement IDs and covered pixel centres after depth testing. A zone count measures the outline. Edge smoothing can reveal thinner features between pixel centres. `blueprint.json` stores the camera poses and relative image names. The CLI returns absolute paths. All images are covered by the same product receipt.
+
 ### Review the layout
 
 Footpaths wear fastest along the centre. Roads at least 2.4 m wide develop two compacted tracks. The ground recipe's `sweep` controls pockets of gravel and litter beside the tread. Set it to zero to disable the sweep. Open paths default to 0.74 when the recipe omits it. The game must already allow those families and floor densities. The procedure uses world coordinates so crossing paths share a single deposit.

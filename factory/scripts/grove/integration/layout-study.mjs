@@ -12,10 +12,11 @@ import {landscape} from '../build.mjs'
 import {sample,survey} from '../survey.mjs'
 import {addCrossing} from './crossing.mjs'
 import {localGarden} from './local-garden.mjs'
+import {perspectiveStudy} from './perspective.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local','--craft','--edit'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft] [--edit]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local','--craft','--edit','--perspective'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft] [--edit] [--perspective]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -45,7 +46,7 @@ const craft=flags.includes('--craft')
 assert(!planning||!craft,'Inspect finished assets in a separate run from --plan')
 const extensions=flags.includes('--local')||craft
 const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines||extensions
-if(embed&&(!planning||editing)){
+if(embed&&(!planning||editing||flags.includes('--perspective'))){
   const {catalog}=await import('../catalog.mjs')
   const {makeShelter,makeRails,makeWalls,makeWalkwayTimbers}=await import('./refuge.mjs')
   const [plan]=gamePlan(game,'river-bend')
@@ -264,10 +265,13 @@ for(const id of ['river-bend','cinder']){
     retain(settings,id+'.thrum.json')
   }
   const start=performance.now()
-  const [preview]=cli('blueprint',id,crossing?'--bounds=-30,-34,-9,-10':lines?'--bounds=8,-49,48,-1':'--bounds=-36,-48,48,8')
+  const bounds=crossing?'--bounds=-30,-34,-9,-10':lines?'--bounds=8,-49,48,-1':'--bounds=-36,-48,48,8'
+  const [preview]=cli('blueprint',id,bounds)
   const study=report[id]={previewMs:Math.round(performance.now()-start),map:retain(preview.map,id+'.png'),
     summary:retain(preview.summary,id+'.json'),terrain:retain(terrain,id+'-terrain.json')}
   if(c)retain(preview.schema,'blueprint.schema.json')
+  if(flags.includes('--perspective'))study.perspective=perspectiveStudy(game,proof,preview,
+    ()=>cli('blueprint',id,bounds,'--perspective')[0])
   const chart=json(preview.summary)
   if(edited){
     study.edit=edited

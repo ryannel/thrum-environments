@@ -10,7 +10,7 @@ import {measurePads} from './support.mjs'
 import {lineConflict} from './line-clearance.mjs'
 import {checkWalkway} from './walkway-check.mjs'
 import {clamp,rounded} from './math.mjs'
-import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
+import {sha,save,stamp,fileHash,publish,tools,json} from './files.mjs'
 import {drawBlueprint} from './blueprint-draw.mjs'
 
 function detailWindow(bounds,views,window){
@@ -129,21 +129,27 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
   return {summary,profiles,data,world,track:works?.track}
 }
 
-export async function publishBlueprint(out,land,player,bounds){
-  return publishChart(out,land,blueprint(land,player,bounds))
+export async function publishBlueprint(out,land,player,bounds,options){
+  return publishChart(out,land,blueprint(land,player,bounds),options)
 }
-export async function publishChart(out,land,chart){
+export async function publishChart(out,land,chart,options){
   const {summary}=chart
+  const views=options?await (await import('./blueprint-views.mjs')).planViews(chart,land,options):null
   const key=stamp([summary,blueprintSchema,land.world,land.spec.construction,sharp.versions,process.platform,
+    ...(views?[views.key]:[]),
     ...['blueprint-draw','blueprint','path-profile','walkway','../world/deck'].map(name=>fileHash(join(tools,name+'.mjs')))])
   const dir=join(out,'blueprints',summary.id+'-'+key)
   await publish(dir,async folder=>{
-    save(join(folder,'blueprint.json'),summary)
+    const perspective=await views?.draw(folder)
+    save(join(folder,'blueprint.json'),perspective?{...summary,perspective}:summary)
     save(join(folder,'blueprint.schema.json'),blueprintSchema)
     await drawBlueprint(chart,join(folder,'blueprint.png'))
-    return {key,files:Object.fromEntries(['blueprint.json','blueprint.png','blueprint.schema.json'].map(f=>[f,fileHash(join(folder,f))]))}
+    const files=['blueprint.json','blueprint.png','blueprint.schema.json',...perspective?.images.map(v=>v.file)??[]]
+    return {key,files:Object.fromEntries(files.map(f=>[f,fileHash(join(folder,f))]))}
   })
+  const perspective=views?json(join(dir,'blueprint.json')).perspective:null
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
+    ...(perspective?{perspective:{...perspective,images:perspective.images.map(v=>({...v,file:join(dir,v.file)}))}}:{}),
     elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
     ...(summary.pads?{pads:summary.pads}:{}),
     ...(summary.incision?{incision:summary.incision}:{}),

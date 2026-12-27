@@ -61,6 +61,8 @@ Extend `SPECIES-PIPELINE`'s dynamic discovery from built-in `factory/scripts/gro
 
 [Spatial edits](../../factory/scripts/grove/README.md#edit-a-world-without-rewriting-its-survey) support carving, linking, embedding, canopy thinning, batch application and removal with a reviewed revision. [The editor tests](../../factory/scripts/grove/edit.test.mjs) cover conflicting writers, dry runs, choice preservation, cross-biome canopy selection and failure before commit. The layout study accepts `--edit` for a full installed run.
 
+[Perspective previews](../../factory/scripts/grove/README.md#see-the-survey-from-the-ground) show the same camera before and after a draft edit. The blueprint includes fitted game geometry, surface coverage and visible placement IDs. [The installed study](../verification.md#compare-survey-views) checks that the original map and measurements survive the extra pass.
+
 Remove tribal knowledge so a fresh agent can inspect capabilities and edit worlds accurately in one turn:
 - **Self-describing introspection (`grove describe [command|schema|biomes|species|assets]`)**: Machine-readable JSON Schemas, minimal valid examples, live `../thrum-assets` catalogue hits, and detected local tools (`thrum-cook`, `blender`, `godot`, `nano-banana`).
 - **Structured actionable errors**: Validation, grade, contact, and budget failures return `{code, path, actual, limit, suggestion}` JSON alongside exit codes.

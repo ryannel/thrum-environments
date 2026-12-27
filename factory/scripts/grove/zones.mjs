@@ -61,14 +61,23 @@ function segments(points,r){
   }
   return result
 }
-function weight(zone,x,z){
-  const {radius,edge,spans}=zone
-  let d=radius*radius
+function distanceSquared(spans,x,z){
+  let d=Infinity
   for(const s of spans){
     if(x<s.minX||x>s.maxX||z<s.minZ||z>s.maxZ)continue
     const a=x-s.x,b=z-s.z,t=clamp((a*s.dx+b*s.dz)*s.den)
     d=Math.min(d,(a-s.dx*t)**2+(b-s.dz*t)**2)
   }
+  return d
+}
+// Return the signed distance within one metre of a zone. Coincident knots
+// and a circle both reduce to the same point-to-segment case.
+export function zoneEdge({points,center,radius}){
+  const spans=segments(points??[center,center],radius+1)
+  return (x,z)=>Math.sqrt(distanceSquared(spans,x,z))-radius
+}
+function weight({radius,edge,spans},x,z){
+  const d=distanceSquared(spans,x,z)
   if(d>=radius*radius)return 0
   if(d<=edge*edge)return 1
   const t=(radius-Math.sqrt(d))/(radius-edge)

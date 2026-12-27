@@ -30,7 +30,8 @@ import {driveWater} from './wake.mjs'
 import {makeScatter,patchContacts} from './scatter.mjs'
 import {plannedCoverBytes} from './bank-grain.mjs'
 import {nav,support} from './walk.mjs'
-import {walkingSurface} from './layout.mjs'
+import {shot} from './survey-camera.mjs'
+export {shot}
 import assert from 'node:assert/strict'
 import {requireValue} from './problems.mjs'
 import sharp from 'sharp'
@@ -77,7 +78,6 @@ export function foliageTransmissions(){
 }
 
 const fileHead=dir=>execFileSync(resolve(process.env.THRUM_COOK),['read-publication',dir],{encoding:'utf8'}).trim().split(/\s+/)[1]
-const DEG=Math.PI/180
 export function surfaceNormals(positions,indices){
   const n=positions.length,N=new Float32Array(n)
   for(let i=0;i<indices.length;i+=3){
@@ -121,13 +121,6 @@ function grid(name,dir,[a,b,c,d],step,height,repeat,gutter=0){
     if(i&&j){idx.set([t-nx-1,t-1,t,t-nx-1,t,t-nx],k);k+=6}
   }
   return mesh(name,dir,pos,idx,uv,normals)
-}
-export function shot(view,source){
-  const {name,x,z,height,yaw,pitch}=view
-  const y=view.eyeY??(walkingSurface(source.scene?.world,source.ground)(x,z)+height)
-  assert([x,y,z,yaw,pitch].every(Number.isFinite),'Specify a finite camera for '+name)
-  const az=yaw*DEG,el=pitch*DEG
-  return {name,eye:[x,y,z],at:[x+Math.sin(az)*Math.cos(el),y+Math.sin(el),z-Math.cos(az)*Math.cos(el)],fov:view.fov??58}
 }
 function tone(model,id,material){
   const c=model.parts.find(q=>q.material===material).attributes.COLOR_0
@@ -253,7 +246,7 @@ export async function projection(products,delivery,dest,settings={}){
   const textureMiB=Math.min(profiles[device].textureMiB,settings.textureMiB??Infinity)
   assert(Number.isFinite(textureMiB)&&textureMiB>0)
   const key=stamp([delivery.descriptor,limits,selected,options,textureMiB,bindings.hashes,fileHash(resolve(process.env.THRUM_COOK)),
-    fileHash(join(tools,'plant-contact.mjs')),fileHash(join(tools,'bank-grain.mjs')),
+    fileHash(join(tools,'plant-contact.mjs')),fileHash(join(tools,'bank-grain.mjs')),fileHash(join(tools,'survey-camera.mjs')),
     ...(bindings.embeds?[bindings.embeds]:[]),
     ...(settings.uplands!==undefined?['uplands.mjs','mountain-chart.mjs'].map(k=>fileHash(join(tools,k))):[]),
     ...[...(settings.surround?['surround.mjs']:[]),...(settings.escarpment?['escarpment.mjs','jointing.mjs','bedrock.mjs','plate-plan.mjs','mesh-contact.mjs']:[]),...(settings.inSitu?['in-situ.mjs']:[]),'exhibit.mjs','projection-store.mjs','mineral.mjs','scatter.mjs','meadow.mjs','stone-hull.mjs','land.mjs','formation.mjs','mineral-footing.mjs','neighbours.mjs','zones.mjs','reach.mjs','math.mjs','../world/terrain.mjs','impostor.mjs','crown-tiles.mjs','woodline.mjs','cohorts.mjs','plates.mjs','walk.mjs','banks.mjs','balance.mjs','twig-batches.mjs','cane-contact.mjs','slope-batches.mjs','ecology.mjs','holdfast.mjs','mesh.mjs','substrate.mjs','inclination.mjs','lens.mjs','integration/root-clearance.mjs','rigid.mjs','surface-tier.mjs','scarp-tier.mjs','burial.mjs','hills.mjs','apron.mjs','drape.mjs','litter-support.mjs','clast.mjs','spatial-batches.mjs','shed.mjs','wind.mjs','throat.mjs','pigment.mjs','cuticle.mjs','current.mjs','wake.mjs','wood.mjs','buttress.mjs','materials.mjs','fracture.mjs','joint-face.mjs','portable.mjs','occlusion.mjs','contact-rim.mjs','aperture.mjs','aperture-mask.mjs','light-banks.mjs','grounding.mjs','emergence.mjs','foot.mjs','../../viewers/grove/ridges.js','read.mjs','thrum.mjs'].map(k=>fileHash(join(tools,k)))])

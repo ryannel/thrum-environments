@@ -32,7 +32,7 @@ const help=`Grove • asset families and game worlds
 
 With grove.json in the game root
   route world               Check handling and export a road, districts and survey
-  blueprint [world|all]     Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
+  blueprint [world|all]     Map relief, routes and sightlines. Add --perspective to see the survey from game cameras
   edit world show           Read game additions and their revision
   edit world carve id x z radius  Open a clearing without moving chosen trees
   edit world link id width x z x z ...  Connect points with a graded footpath
@@ -88,6 +88,7 @@ With grove.json in the game root
 
 --game DIR   --out DIR   --trial or --wild   --port N   --reverse   --dry-run (attach, activate, edit)
 Use edit --dry-run --map for a survey. Replacing or removing an addition needs --expect REVISION.
+For blueprint and edit, --bounds=x0,z0,x1,z1 sets map detail and --perspective accepts --settings FILE.
 --video FPS   --duration SECONDS   --benchmark N   --roam
 Thrum physics, measure, window and pace accept --walk for walking speed.
 Mac window uses a bounded background surface. Add --record for sampled pictures, or --diagnose for timing.
@@ -108,6 +109,7 @@ function switches(){
   options.expect={type:'string'}
   options.frames={type:'string'}
   options.site={type:'string'}
+  options.perspective={type:'boolean'}
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
   return options
 }
@@ -129,6 +131,12 @@ export function optionsFor(args){
   if(f.as!=null)assert(cmd==='material','Use --as with material')
   if(f.size!=null)assert(cmd==='craft','Use --size with craft')
   if(f.expect!=null)assert(cmd==='edit','Use --expect with edit')
+  if(f.perspective)requireValue(cmd==='blueprint'||cmd==='edit'&&pos[1]!=='show',
+    'Use --perspective with blueprint or an edit operation.','INVALID_ARGUMENT','--perspective',cmd,null,
+    'Use blueprint to inspect a saved layout or edit --dry-run to see a draft.')
+  if(f.settings!=null&&['blueprint','edit'].includes(cmd))requireValue(f.perspective&&f.settings.trim(),
+    'Survey camera settings need --perspective and a file.','INVALID_ARGUMENT','--settings',f.settings,null,
+    'Pass --perspective --settings FILE with a camera array or Thrum settings.')
   if(f.frames!=null)requireValue(cmd==='continuity','Use --frames with continuity',
     'INVALID_ARGUMENT','--frames',cmd,'continuity','Give one source frame or an inclusive range to continuity.')
   if(f.site!=null)requireValue(cmd==='continuity'&&f.pixels,'Use --site with continuity --pixels',
@@ -498,7 +506,8 @@ async function dispatch(root,cmd,pos,f){
       const {publishBlueprint}=await import('./blueprint.mjs')
       assert(f.bounds==null||typeof f.bounds==='string','Use --bounds=x0,z0,x1,z1')
       const bounds=f.bounds?.split(',').map(s=>s.trim()?Number(s):NaN)
-      log(await publishBlueprint(base,landscape(file,plan),profile.player,bounds))
+      const options=f.perspective?{root,file,profile,settings:f.settings}:null
+      log(await publishBlueprint(base,landscape(file,plan),profile.player,bounds,options))
       return
     }
     if(cmd==='terrain'){

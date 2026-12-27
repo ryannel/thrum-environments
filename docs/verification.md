@@ -96,6 +96,14 @@ The default pace is a sprint. Use `--walk` with a larger callback count for the 
 
 In the Kestrel Tarn sprint on Chrome 159 and Thrum 822bd8f, the player travelled 75.53 m. Each of six pairings matched all 917 fixed steps through arrival. Some quarters of the old recordings had no common submissions at all. The new [comparison tests](../factory/scripts/grove/browser-compare.test.mjs) cover disjoint submissions, altered cameras between submissions, missing steps and lost contact. Only submitted frames contribute to measured throughput. Inspect `paired` and repeat variation before drawing conclusions about performance.
 
+## Compare survey views
+
+Use `--plan --all --perspective` in the starter study and `--plan --edit --crossing --perspective` in the layout study. Each run times the ordinary blueprint separately. The [perspective study](../factory/scripts/grove/integration/perspective.mjs) compares the map bytes and all non-camera measurements, checks the specified camera order, reconciles the pixel counts and verifies the retained files in `proof/<world>-survey`.
+
+The four installed starters yielded 4, 5, 9 and 8 views respectively. River Bend uses its four terrain cameras at this stage. The game can select additional landmarks after population. Both crossing layouts had 37 survey cameras each. Every fitted placement appeared in at least one view, including the assembled walkway in each game (66 placements at River Bend, 63 at Cinder Reach).
+
+`visible` counts a placement when it owns a pixel centre after depth testing. A single visible fragment doesn't establish access or prove that the entire structure is clear. Review a player's approach and the ground contacts, then repeat in the host. For a small edit, supply just the affected cameras in [a settings file](../factory/scripts/grove/README.md#see-the-survey-from-the-ground).
+
 ## Repeat the layout study
 
 The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with River Bend and Cinder Reach. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.

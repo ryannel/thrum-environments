@@ -168,8 +168,10 @@ function focus({grid:{origin:[x,z],width,length},paths=[]},changes){
 
 export async function edit(root,[id,verb,...args],flags={}){
   expect(id&&id!=='all'&&verb,'Choose a single world and an edit operation')
-  expect(Object.keys(flags).every(k=>['game','dry-run','expect','out','map','bounds'].includes(k)),
-    'Edit only the main revision. Use --dry-run, --expect, --map, --bounds or --out.')
+  expect(Object.keys(flags).every(k=>['game','dry-run','expect','out','map','bounds','perspective','settings'].includes(k)),
+    'Edit only the main revision. Use --dry-run, --expect, --map, --perspective, --settings, --bounds or --out.')
+  expect(!flags.settings||flags.perspective,'Use --settings with --perspective')
+  expect(!flags.perspective||verb!=='show','Use blueprint to see a saved layout')
   root=resolve(root)
   const [plan]=gamePlan(root,id)
   const file=layoutFile(plan.file,id,root),before=currentHash(file)
@@ -203,17 +205,22 @@ export async function edit(root,[id,verb,...args],flags={}){
   const result={id,file,dryRun,before,after:changes.length?sha(bytes):before,changes,
     survey:{heights:summary.heights,earthwork:summary.earthwork,paths:paths.map(({id,maxGrade,gradeLimit,maxDepth})=>
       ({id,maxGrade,gradeLimit,maxDepth})),choices:summary.choices.length}}
-  if(flags.map){
+  if(flags.map||flags.perspective){
     const out=flags.out?resolve(flags.out):join(root,'build/grove')
-    const map=await publishChart(out,land,chart)
+    const options=flags.perspective?{root,file:plan.file,profile:plan.profile,settings:flags.settings}:null
+    const map=await publishChart(out,land,chart,options)
     result.map=map.map
     result.summary=map.summary
+    if(map.perspective){
+      result.perspective=map.perspective
+      result.survey.placements=map.perspective.placements
+    }
   }
   if(conflicts.length){
     const [first,...more]=conflicts
     throw failure('Resolve layout conflicts before saving '+id,{...first,...(result.map?{map:result.map}:{})},...more)
   }
-  if(world.features?.some(f=>['embed','line','walkway'].includes(f.kind))){
+  if(!result.perspective&&world.features?.some(f=>['embed','line','walkway'].includes(f.kind))){
     const {planEmbeds,seatEmbeds}=await import('./embed-plan.mjs')
     const fit=await planEmbeds(resolve(dirname(plan.file),spec.terrain),root,world,player,delivery.devices)
     const manifest=seatEmbeds(fit,world,(x,z)=>sample(data,world,x,z))

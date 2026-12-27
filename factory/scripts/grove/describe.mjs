@@ -18,7 +18,7 @@ const examples={
   init:[['preview','both'],['thrum','canyon'],['godot','alpine'],['thrum','all']],list:[['rock']],reference:[['art/reference.png']],
   craft:[['family','rock'],['species','cedar'],['prop','shelter'],['material','rust','gravel'],['leaves','summer','art/study.png']],
   material:[['gravel','art/bed.png','--as','rust']],asset:[['fir']],adopt:[['brief.json']],
-  review:[['rock','rock-6']],outlines:[['fir']],blueprint:[['all'],['river-bend','--bounds=-40,-60,40,40']],
+  review:[['rock','rock-6']],outlines:[['fir']],blueprint:[['all'],['river-bend','--bounds=-40,-60,40,40'],['river-bend','--perspective']],
   embed:[['all']],terrain:[['all']],build:[['river-bend']],check:[['river-bend']],deliver:[['all']],
   edit:[['river-bend','show'],['river-bend','carve','camp','35','15','5','--dry-run','--map'],
     ['river-bend','link','spur','2','25','18','32','14'],['cinder','embed','refuge','../props/shelter.glb','36','10','6','5'],
@@ -52,8 +52,8 @@ const world=new Set('route blueprint embed terrain build check preview evidence 
 const generation=new Set('build check preview evidence surfaces appearance portable stage attach deliver'.split(' '))
 const playback='settings light views duration benchmark record walk against still-air no-flow-bands'
 const switches={
-  edit:'dry-run expect map bounds',
-  material:'crop as tileable flip-y',craft:'size',review:'world',outlines:'world',blueprint:'bounds',place:'bounds map',
+  edit:'dry-run expect map bounds perspective settings',
+  material:'crop as tileable flip-y',craft:'size',review:'world',outlines:'world',blueprint:'bounds perspective settings',place:'bounds map',
   footing:'settings',field:'bounds history',preview:'port',evidence:'video duration benchmark roam',
   surfaces:'against',appearance:'against',activate:'dry-run',attach:'dry-run',deliver:'final',workload:'against edition',
   trace:'candidate',continuity:'pixels frames site against edition',browser:playback+' port cases fallback',native:playback+' diagnose no-timing'

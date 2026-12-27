@@ -7,10 +7,11 @@ import {join,resolve} from 'node:path'
 import {tools,json,save} from '../files.mjs'
 import {init,doctor} from '../project.mjs'
 import {selectStarters} from '../starters.mjs'
+import {perspectiveStudy} from './perspective.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--all','--metal','--browser','--godot'].includes(f)),
-  'node integration/starter-study.mjs <new directory> [--all] [--plan | --metal --browser | --godot]')
+assert(folder&&flags.every(f=>['--plan','--all','--metal','--browser','--godot','--perspective'].includes(f)),
+  'node integration/starter-study.mjs <new directory> [--all] [--perspective] [--plan | --metal --browser | --godot]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove'),proof=join(root,'proof')
 const plan=flags.includes('--plan'),metal=flags.includes('--metal')
 const browser=flags.includes('--browser'),godot=flags.includes('--godot')
@@ -85,6 +86,8 @@ for(const id of flags.includes('--all')?selectStarters('all'):Object.keys(names)
   const start=performance.now(),preview=cli('blueprint',id)
   const study=report[id]={previewMs:Math.round(performance.now()-start),
     map:retain(preview.map,id+'-map.png'),plan:retain(preview.summary,id+'-map.json')}
+  if(flags.includes('--perspective'))study.perspective=perspectiveStudy(game,proof,preview,
+    ()=>cli('blueprint',id,'--perspective'))
   const layout=join(game,'world/grove',id+'.layout.json')
   if(names[id]){
     assert.deepEqual(preview.conflicts,[])

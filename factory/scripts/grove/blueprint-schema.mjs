@@ -32,6 +32,12 @@ const line=record({id:text,radius:positive,length:positive,spans:list({...list({
   posts:list(record({id:text,center:point,station:number,yaw:number,level:number}))})
 const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},
   shallowest:point,minDepth:number,maxDepth:number,wet:{type:'boolean'}})
+const count={type:'integer',minimum:0}
+const perspective=record({mode:{const:'survey'},width:{const:1024},height:{const:576},gridM:{const:10},placements:count,
+  images:{...list(record({name:text,file:{type:'string',pattern:'^view-[0-9]{3,}\\.png$'},
+    eye:tuple(3),at:tuple(3),fov:{type:'number',exclusiveMinimum:0,exclusiveMaximum:180},
+    counts:record({sky:count,ground:count,water:count,path:count,footprint:count,opening:count,zoneEdge:count,structures:count}),
+    visible:list(record({id:text,pixels:{type:'integer',minimum:1}}))})),minItems:1}})
 export const blueprintSchema={
   $schema:'http://json-schema.org/draft-07/schema#',
   title:'Grove world blueprint',
@@ -53,5 +59,7 @@ export const blueprintSchema={
       samples:{type:'integer',minimum:3},maxError:{type:'number',minimum:0,maximum:.001}}))})),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),
     choices:list({oneOf:[record({action:{const:'keep'},id:text,center:point}),record({action:{const:'omit'},id:text})]}),
-    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines','terraces','walkways','pads','incision'])
+    perspective,
+    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},
+    ['lines','terraces','walkways','pads','incision','perspective'])
 }

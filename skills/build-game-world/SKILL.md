@@ -15,6 +15,8 @@ In a new game without a Grove profile, `init` can start from `river-bend`, `cind
 
 Start layout work with `blueprint <world>`. Check sightlines, route warnings and `pads`. Inspect the companion layout and the terrain recipe before editing `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
 
+For a ground view, use `blueprint <world> --perspective` or add `--perspective` to `edit … --dry-run`. Pass the same `--settings FILE` camera array to compare the saved layout and the draft. Inspect `perspective.images` for visible placement IDs and pixel counts. These views fit actual GLBs on the one-metre survey. Check vegetation, materials, player contact and motion in the finished game.
+
 For gullies on a generated slope, try `strata.incision` with `{"depth":6,"span":18}` in the world recipe. Compare `incision.peak` and `removedM3` before settling with the separate `earthwork` for layout grading. Keep imported surveys intact.
 
 Use `edit <world> show` to find existing additions. Preview a clearing, path, structure or thinning zone with `--dry-run --map`. Combine related changes in one `edit <world> apply FILE`. Read the proposed diff before using `--expect` to replace any existing addition. Preserve designer choices when resolving a conflict.

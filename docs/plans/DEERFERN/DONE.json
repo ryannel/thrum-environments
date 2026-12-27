@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Deer fern (Struthiopteris spicant) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -30,7 +30,9 @@
           ],
           "target": "species-macro",
           "builder_result": "pass",
-          "evidence": ".orchestrate/evidence/deerfern/deerfern-report.json, .orchestrate/evidence/deerfern/deerfern-atlas.png, .orchestrate/evidence/DEERFERN/WP1/proof.md"
+          "evidence": ".orchestrate/evidence/deerfern/deerfern-report.json, .orchestrate/evidence/deerfern/deerfern-atlas.png, .orchestrate/evidence/DEERFERN/WP1/proof.md",
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DEERFERN/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -39,8 +41,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/deerfern/deerfern-v0.png, .orchestrate/evidence/deerfern/deerfern-v1.png, .orchestrate/evidence/DEERFERN/WP1/proof.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DEERFERN/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -49,8 +51,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/deerfern/deerfern-v0.png, .orchestrate/evidence/deerfern/deerfern-v1.png, .orchestrate/evidence/deerfern/deerfern-atlas.png, .orchestrate/evidence/DEERFERN/WP1/proof.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DEERFERN/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -59,8 +61,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": ".orchestrate/evidence/DEERFERN/WP1/proof.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/DEERFERN/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

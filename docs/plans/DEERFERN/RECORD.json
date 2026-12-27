@@ -23,7 +23,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "d063166c770063a24bb37dcb33c3522539ef904cfd359f8662004b4b2d6d5a5b",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "0bce3edeeb3c4b773356a7d302cfd338a8cab393",
+          "review": ".orchestrate/evidence/DEERFERN/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes (`WP1.1`, `WP1.2`, `WP1.3`, and `WP1.4` all `pass` with zero Must Fix findings): [deerfern.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/deerfern.mjs) upgrades Deer fern (*Struthiopteris spicant*) to a self-contained **species module** on a dedicated `512\u00d7512` POT MIT photographic cutout **atlas group** (`deerfern-leaves`, `deerfern.cutout.png`, `blockMips: 349,525`), pairing low spreading evergreen rosettes of 3D-cambered ladder-pinnate sterile fronds and grooved 3D rachises with taller erect chestnut-black 3D fertile spikes carrying rust-cinnamon spore-bearing pinnae out of a grounded scaly basal caudex. Independent **species gate** execution (`--max-detached 0`), unscripted `v2` / back-azimuth / below-grade underside / overhead / standing play-scale / LOD `0\u20132` renders, and standalone `catalog()` and `publishSpeciesAsset()` probes confirm `0` glTF or topology errors, `worstDetached === 0` across LOD 0 and LOD 1 on all three variants, `348,844` B (`340.67 KiB <= 360 KiB`) total serialized glTF mesh across all 9 models, strict single-file isolation, and verified MIT source provenance. Side-by-side full-resolution inspection against the [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) and [gold-salmonberry.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salmonberry.png) **gold references** passes every whole-plant and close-up checklist line, with two verified Suggestions noted below.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 10800948,
+            "output": 96582,
+            "turns": 1
+          },
+          "at": "2026-12-27T09:56:34Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The owner added to docs/plans/VISION.md on 2026-12-27: \"Let's get the remaining pnw species in\". Plan the final 4 Pacifi",
@@ -54,6 +80,13 @@
           "output": 127929,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "0bce3edeeb3c4b773356a7d302cfd338a8cab393",
+        "review": ".orchestrate/evidence/DEERFERN/WP1-review.md",
+        "checked": "094ca952a370565e8752af9d376e752f90205fd8",
+        "at": "2026-12-27T09:56:34Z"
       }
     }
   },

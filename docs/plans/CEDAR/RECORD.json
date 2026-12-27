@@ -24,7 +24,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "9a14069e474c169a3a98dab550541d6e50d25712fdfc231bb549fb33a1374b41",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "482e417c967e7d2a8e4db458371b3e31f567672a",
+          "review": ".orchestrate/evidence/CEDAR/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: [cedar.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/cedar.mjs) upgrades Western redcedar (*Thuja plicata*) into a self-contained **species module** with a dedicated `512\u00d7512` MIT-backed photographic 2\u00d72 braided scale-spray cutout **atlas group** (`0.333 MiB` ASTC4x4), a deeply fluted buttressed cinnamon-bark trunk grounded below soil grade, staggered J-sweeping primary boughs and Order-2 sub-boughs joined via normal-blended **collared forks**, cascading curved 3D scale-foliage curtains with hidden bough tips, and sculpted 6-valved **3D organ** rosebud seed cones at LOD 0. Independent **species gate** execution, unscripted walk-up/underside/LOD/bare-wood/cone/sloped-in-situ renders, and MIT/isolation/budget audits from commit `482e417c967e` confirm zero glTF, topology, normal, collar, continuity, or root-wind defects across all four variants and three LODs, strict file isolation, and clean Mac Metal ASTC4x4 (`< 64 MiB`) and mesh (`< 96 MiB`) headroom. Side-by-side inspection against [gold-maple.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-maple.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) passes every whole-look and close-up anatomical criterion with zero Must Fix defects and four Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 5464694,
+            "output": 94777,
+            "turns": 1
+          },
+          "at": "2026-12-27T00:12:49Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "We need the shared grove pipeline to dynamically support per-species photographic leaf atlases and materials so the 8 Pa",
@@ -55,6 +81,13 @@
           "output": 156539,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "482e417c967e7d2a8e4db458371b3e31f567672a",
+        "review": ".orchestrate/evidence/CEDAR/WP1-review.md",
+        "checked": "7f8edcd1d8d225be639057813ff8f14c7a66edd3",
+        "at": "2026-12-27T00:12:49Z"
       }
     }
   },

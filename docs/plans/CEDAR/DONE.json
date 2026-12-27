@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Western redcedar (Thuja plicata) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -24,8 +24,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit a30a078: .orchestrate/evidence/cedar/cedar-report.json, .orchestrate/evidence/CEDAR/WP1/cedar-report.json, .orchestrate/evidence/CEDAR/WP1/verification-summary.md (glTF 0 errors/0 warnings, 0 topology/normal/wind issues, 0 unsupported solids, 76/77/86/41 shoots with 46/47/48/34 collars, 0 unverified, 0 oldOverhangs, worstDetached 0 across v0..v3, monotonic LODs 17246->4158->704 / 17374->4366->720 / 19148->4638->772 / 10484->2432->448, npm test 473/473 pass)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CEDAR/WP1-review.md"
         },
         {
           "id": "WP1.2",
@@ -34,8 +34,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit a30a078: .orchestrate/evidence/cedar/cedar-v0.png, .orchestrate/evidence/cedar/cedar-v1.png, .orchestrate/evidence/CEDAR/WP1/cedar-v2.png, .orchestrate/evidence/CEDAR/WP1/cedar-v3.png, .orchestrate/evidence/CEDAR/WP1/cedar-lods.png, .orchestrate/evidence/CEDAR/WP1/verification-summary.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CEDAR/WP1-review.md"
         },
         {
           "id": "WP1.3",
@@ -44,8 +44,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit a30a078: .orchestrate/evidence/cedar/cedar-v0.png, .orchestrate/evidence/cedar/cedar-v1.png, .orchestrate/evidence/cedar/cedar-atlas.png, .orchestrate/evidence/CEDAR/WP1/cedar-atlas.png, .orchestrate/evidence/CEDAR/WP1/verification-summary.md",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CEDAR/WP1-review.md"
         },
         {
           "id": "WP1.4",
@@ -54,8 +54,8 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit a30a078: .orchestrate/evidence/CEDAR/WP1/verification-summary.md (MIT sources salal/flush/patina/moss/bark/drift in factory/environments/grove/sources/ + shared MIT pnw-bark; isolated strictly to factory/scripts/grove/species/cedar.mjs; cedar-leaves 512x512 POT cutout = 349525 bytes / 0.333 MiB ASTC4x4; planPalette 13 PNW species = 7.17 MiB Metal ASTC4x4 / 7.73 MiB mesh, all LOD-0 trees <= 893 KiB and in-situ hero raw bytes <= 939624 B < 1006632 B treeLimit)",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/CEDAR/WP1-review.md"
         }
       ],
       "failed_reviews": 0,

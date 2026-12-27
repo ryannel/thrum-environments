@@ -77,7 +77,7 @@ func _ready():
     datum = site.world.river.get("datum",0.)
     for path in site.atlas:
         textures[path] = _texture(path)
-    if definition[-1].has("datum"): _sockets()
+    if not definition.is_empty() and definition[-1].has("datum"): _sockets()
     _library()
     if site.has("infrastructure"): _works()
     for p in site.get("embeds",[]):

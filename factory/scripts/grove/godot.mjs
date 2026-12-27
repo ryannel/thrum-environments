@@ -24,7 +24,7 @@ import {ridges} from '../../viewers/grove/ridges.js'
 const template=join(tools,'godot')
 const moduleFiles=['habitat.gd','stream.gd','habitat.tscn','roots.gdshader','flora.gdshader','terrain.gdshader','structure.gdshader','prop.gdshader']
 const exampleFiles=['project.godot','run.tscn','run.gd','pilot.gd','river.gdshader','sky.gdshader','mist.gdshader','spray.gdshader']
-function meshPayload(source,embeds){
+export function meshPayload(source,embeds){
   const blocks=[],models={},materials={}
   let offset=0
   function data(a){
@@ -36,7 +36,8 @@ function meshPayload(source,embeds){
   // Two banks of instanced buttresses. The game seats each vertex on the
   // same terrain triangle used for collision, even across a page boundary.
   const sockets=[],extra={},datum=.26
-  for(let v=0;v<4;v++){
+  // An explicitly treeless world can ship without any bark material.
+  if(source.scene.canopy!=null)for(let v=0;v<4;v++){
     const levels=[0,1].map(level=>{
       const id='rootset-'+v+'-'+level
       const {model}=roots({asset:source.scene.canopy+'-0',id:'native-'+v,x:0,y:0,z:0,radius:datum},()=>0,level)

@@ -4,7 +4,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ## Overview
 
-10 of 10 modules done · 0 in progress · 0 to come
+9 of 14 modules done · 1 in progress · 4 to come
 
 ### Needs you now
 
@@ -18,7 +18,11 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 ### Now and next
 
-- Nothing is under way or ready to start.
+- LADYFERN's design: Design Ready for Review · [design](LADYFERN/DESIGN.md) · [plan](LADYFERN/PLAN.md)
+- DEERFERN's design: Design Ready for Review · [design](DEERFERN/DESIGN.md) · [plan](DEERFERN/PLAN.md)
+- POLYPORE's design: Design Ready for Review · [design](POLYPORE/DESIGN.md) · [plan](POLYPORE/PLAN.md)
+- CUSHIONMOSS's design: Design Ready for Review · [design](CUSHIONMOSS/DESIGN.md) · [plan](CUSHIONMOSS/PLAN.md)
+- PNW-INTEGRATION's design: Design Ready for Review · [design](PNW-INTEGRATION/DESIGN.md) · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
 
@@ -46,4 +50,8 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 7 | BLEEDINGHEART | Pacific bleeding heart reads as arching racemes of real 3D heart-shaped pink blossoms over lacy blue-green divided leaves | SPECIES-PIPELINE | Done 27 Dec |
 | 8 | TRILLIUM | Western trillium reads as crisp three-bract whorls topped by sculpted 3D three-petal white/blush flowers and golden stamens | SPECIES-PIPELINE | Done 26 Dec |
 | 9 | FOAMFLOWER | Three-leaf foamflower reads as scalloped mottled basal rosettes with airy racemes of 3D starry white florets | SPECIES-PIPELINE | Done 26 Dec |
-| 10 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER | Done 27 Dec |
+| 10 | LADYFERN | Lady fern reads as arching bright yellow-green lacy doubly-pinnate fronds on slender 3D stipes from a dark scaly rhizome crown | SPECIES-PIPELINE | Design Ready for Review |
+| 11 | DEERFERN | Deer fern reads as a spreading evergreen rosette of glossy ladder-pinnate sterile fronds surrounding tall erect spore-bearing fertile fronds | SPECIES-PIPELINE | Design Ready for Review |
+| 12 | POLYPORE | Red-belted bracket fungus reads as sculpted 3D tiered hoof shelves with a dark crust, lacquer-red belt, white growing rim, and pored underside | SPECIES-PIPELINE | Design Ready for Review |
+| 13 | CUSHIONMOSS | Forest cushion moss reads as velvety multi-layered bryophyte cushions with 3D feathery gametophyte tufts and upright sporophytes | SPECIES-PIPELINE | Design Ready for Review |
+| 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | Design Ready for Review |

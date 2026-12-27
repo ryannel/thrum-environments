@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Forest cushion moss (Hylocomium splendens) to AAA bryophyte craft",
-      "status": "in_progress",
+      "status": "ready_for_review",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],

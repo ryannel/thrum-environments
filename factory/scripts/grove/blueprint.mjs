@@ -21,9 +21,9 @@ function detailWindow(bounds,views,window){
     return window
   }
   const span=(lo,hi,values,min)=>{
-    const a=values.length?Math.min(...values):(lo+hi)/2
-    const c=values.length?Math.max(...values):a
-    const size=Math.min(hi-lo,Math.max(min,c-a+24))
+    let a=values.length?hi:(lo+hi)/2,c=values.length?lo:a
+    for(const n of values){a=Math.min(a,clamp(n,lo,hi));c=Math.max(c,clamp(n,lo,hi))}
+    const size=Math.min(hi-lo,Math.max(min,Math.ceil(c-a)+24))
     const start=clamp(Math.round((a+c-size)/2),lo,hi-size)
     return [start,start+size]
   }
@@ -32,13 +32,31 @@ function detailWindow(bounds,views,window){
   return [x,z,u,v]
 }
 
+// Frame the layout the designer is working on. A camera at the start of
+// a path shouldn't crop its destination. Broad catchment and planting
+// controls are still visible in the overview and never drive the zoom.
+export function detailBounds(extent,cameras,world,bounds){
+  const focus=cameras.filter(v=>v.height<4)
+  const add=([x,z],r=0)=>{
+    focus.push({x:x-r,z:z-r})
+    if(r)focus.push({x:x+r,z:z+r})
+  }
+  for(const path of world.paths??[])for(const p of path.points)add(p,path.width/2)
+  for(const f of world.features??[]){
+    if(f.kind==='sightline')continue
+    if(f.center)add(f.center,f.size?Math.hypot(...f.size)/2:f.radius??0)
+    if(f.points)for(const p of f.points)add(p,(f.width??0)/2)
+  }
+  return detailWindow(extent,focus,bounds)
+}
+
 export function blueprint({world,spec,views,source,works,study},player,bounds){
   const data=survey(world,source)
   const {grid:{origin:[x,z],width,length}}=world
   const extent=[x,z,x+width,z+length]
   const cameras=views.filter(v=>[v.x,v.z,v.height,v.yaw,v.pitch].every(Number.isFinite)&&
     v.x>=x&&v.x<=x+width&&v.z>=z&&v.z<=z+length)
-  const detail=detailWindow(extent,cameras.filter(v=>v.height<4),bounds)
+  const detail=detailBounds(extent,cameras,world,bounds)
   const profiles=pathProfiles(world,data,player)
   const paths=profiles.map(p=>p.summary)
   const dry=world.river.enabled===false

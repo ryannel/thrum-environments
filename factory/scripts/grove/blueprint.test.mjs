@@ -9,13 +9,33 @@ import sharp from 'sharp'
 import {init} from './project.mjs'
 import {gamePlan} from './game.mjs'
 import {landscape} from './build.mjs'
-import {blueprint,publishBlueprint} from './blueprint.mjs'
+import {blueprint,publishBlueprint,detailBounds} from './blueprint.mjs'
 import {json,save,tools,fileHash} from './files.mjs'
 import {blueprintSchema} from './blueprint-schema.mjs'
-import {relief} from './blueprint-draw.mjs'
+import {relief,chartProfile} from './blueprint-draw.mjs'
 import {addCrossing} from './integration/crossing.mjs'
 
 const validate=new Ajv().compile(blueprintSchema)
+test('detail includes a distant camp and the whole basin, preserves manual bounds and ignores the sky camera',()=>{
+  const frames=[{x:10,z:52,height:1.6},{x:140,z:0,height:81}]
+  const layout={paths:[{points:[[11,48],[-4,-59],[42,-112]],width:3}],
+    features:[{kind:'pond',center:[-38,-88],size:[88,39],yaw:33},
+      {kind:'pad',center:[52,-116],size:[4,6]},{kind:'sightline',points:[[0,-3],[141,0]],width:6}]}
+  const before=structuredClone([frames,layout]),ext=[-160,-256,160,64]
+  const [x,z,r,b]=detailBounds(ext,frames,layout)
+  assert(x<=-82&&z<=-132&&r>=56&&r<140&&b>=52&&b<=64)
+  assert.deepEqual(detailBounds(ext,frames,layout,[2,0,6,6]),[2,0,6,6])
+  assert.deepEqual([frames,layout],before)
+  assert.throws(()=>detailBounds(ext,frames,layout,[1,0,8,66]),/bounds/)
+})
+test('a dangerous spur takes precedence over the longest open path and the through trail',()=>{
+  const make=(length,kind='footpath',issues=[])=>({summary:{length,kind,issues}})
+  const narrow=make(9),trail=make(420,'trail'),wash=make(89),warnings=make(16,'road',[{code:'grade'}])
+  assert.equal(chartProfile([narrow,trail,wash]),wash)
+  assert.equal(chartProfile([narrow,trail,wash,warnings]),warnings)
+  assert.equal(chartProfile([trail]),trail)
+  assert.equal(chartProfile([]),undefined)
+})
 function fresh(t){
   const root=mkdtempSync(join(tmpdir(),'blueprint-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))

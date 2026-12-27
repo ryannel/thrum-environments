@@ -53,6 +53,14 @@ export function relief({data,summary},f,interval){
   return buf
 }
 
+export function chartProfile(profiles){
+  const warning=profiles.find(v=>v.summary.issues.length)
+  if(warning)return warning
+  let longest
+  for(const p of profiles)if(p.summary.kind!=='trail'&&(!longest||p.summary.length>longest.summary.length))longest=p
+  return longest??profiles[0]
+}
+
 export async function drawBlueprint(chart,file){
   const {summary:s,profiles,track}=chart,W=1560,H=1110
   const overview=frame(s.bounds,56,70,650,976)
@@ -74,6 +82,8 @@ export async function drawBlueprint(chart,file){
   const poly=(d,color,width,extra='')=>{
     svg+=`<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
   }
+  const zones=s.features.filter(f=>f.kind==='zone')
+  if(zones.length)svg+='<defs><pattern id="zone" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M-1 1L1 -1M0 12L12 0M11 13L13 11" stroke="#52592b" stroke-width="1.3"/></pattern></defs>'
   const title=(x,y,s)=>label(x,y,s,15,teal,700,'start',2)
   title(56,44,'01   /   TERRAIN')
   label(706,44,'+X east     ·     −Z up',17,quiet,400,'end')
@@ -94,6 +104,18 @@ export async function drawBlueprint(chart,file){
     for(let x=Math.ceil(x0/grid)*grid;x<x1;x+=grid)line(X(x),top,X(x),top+h,ink,1,'opacity=".15"')
     for(let z=Math.ceil(z0/grid)*grid;z<z1;z+=grid)line(left,Y(z),left+w,Y(z),ink,1,'opacity=".15"')
     const project=points=>'M'+points.map(([x,z])=>X(x)+' '+Y(z)).join('L')
+    // Let banks, contours and blocked spans read through the zone. A
+    // solid blue-green stroke can look like a broad branch of the river.
+    for(const zone of zones){
+      const stroke='#565f35',r=Math.max(2,scale*zone.radius)
+      if(zone.center)circle(X(zone.center[0]),Y(zone.center[1]),r,'url(#zone)',stroke,
+        'fill-opacity=".35" stroke-width="1.6" stroke-dasharray="6 4"')
+      else{
+        const d=project(zone.points)
+        poly(d,'url(#zone)',r*2,'opacity=".35"')
+        poly(d,stroke,1.8,'stroke-dasharray="7 5" opacity=".8"')
+      }
+    }
     if(track)poly(project(track.rows.map(q=>[q.x,q.z])),ink,track.width*scale)
     for(const {samples,summary:p} of profiles)
       poly(project(samples.map(q=>[q.x,q.z])),'#6b4c29',Math.max(2.4,p.width*scale)+1.9)
@@ -105,6 +127,7 @@ export async function drawBlueprint(chart,file){
         line(X(samples[j-1].x),Y(samples[j-1].z),X(samples[j].x),Y(samples[j].z),red,width)
     }
     for(const feat of s.features){
+      if(feat.kind==='zone')continue
       const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
       if(feat.kind==='walkway'){
         const {runs,guards}=layoutFor(chart.world).walkways.find(f=>f.id===feat.id)
@@ -283,12 +306,13 @@ export async function drawBlueprint(chart,file){
     }
   }
   const key=[['Water','#247e8c'],['Path',orange],['Over limit',red],['Sightline',ink],['Held tree','#b23956'],['Feature','#92ad89']]
+  if(zones.length)key.push(['Zone','url(#zone)'])
   for(const [i,[name,color]] of key.entries()){
-    const x=770+i*124
-    rect(x,710,15,15,color);label(x+23,723,name,16)
+    const x=770+i*(zones.length?108:124)
+    rect(x,710,15,15,color,name==='Zone'?'#565f35':'none');label(x+22,723,name,zones.length?15:16)
   }
   line(770,753,1510,753,'#9dac9a')
-  const profile=profiles.find(v=>v.summary.issues.length)??profiles.find(v=>v.summary.kind!=='trail')??profiles[0]
+  const profile=chartProfile(profiles)
   if(profile){
     const {summary:p,samples}=profile
     title(770,790,'03   /   PATH PROFILE')

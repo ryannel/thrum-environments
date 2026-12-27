@@ -28,7 +28,7 @@
         {
           "verdict": "fail",
           "commit": "046e28ab363b89eb13cc4d221f0abede79c19b73",
-          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "review": ".orchestrate/evidence/ALDER/WP1-review-1.md",
           "items": {
             "WP1.1": "pass",
             "WP1.2": "fail",
@@ -66,6 +66,39 @@
             "turns": 1
           },
           "at": "2026-12-26T23:36:45Z"
+        },
+        {
+          "verdict": "fail",
+          "commit": "038b52dbb3c33701c5ec1b77283e9eb9b0dbdf35",
+          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "fail",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "findings": [
+            {
+              "name": "Mid-crown trunk division terminates in exposed 16-24 cm sharpened pencil-cone stubs",
+              "item": "WP1.2",
+              "different": "Round 1's 100% H conifer spire, 40-81 cm paddle puffs, and uncollared twin-trunk root slab were fixed, but the new 56% H trunk split attaches crown boughs at 78-88% of trunkTopH and collapses the remaining 16-24 cm trunk cylinder into a single-segment pointed cone stub protruding 51-82 cm into open sky above the fork.",
+              "repeat": false
+            }
+          ],
+          "summary": "WP1 fails (`WP1.1`, `WP1.3`, and `WP1.4` pass; `WP1.2` fails on one new Must Fix defect). Round 2 (`a54205b` / `7d03ee6ea4a3`) resolves all three Round-1 Must Fix findings: `LeafSpace` wood registration (`crossings.mjs:pierce()` cut to `2.5%\u20136.5%`) and `0.60 m` exterior telephoto macro framing (`0` in-frustum near-plane discards, `238/238` outer branch tips cleanly clothed) bring `WP1.3` up to the [gold-maple.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-maple.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) craft bar, while twin-stemmed `v1` and `v3` now fork through a smooth **collared fork** basal stool with halved median leaf sizes (`19.1\u201328.6 cm`) and no `100% H` conifer spire. However, the new mid-crown trunk split in [alder.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/alder.mjs#L674-L694) halts each `16\u201324 cm`-diameter trunk at `56% H`, attaches half-width crown boughs `51\u201382 cm` lower (`78\u201388%` of `trunkTopH`), and collapses the remaining full-width trunk cylinder into a single-segment sharpened pencil-cone stub protruding straight up into open sky in play-scale and whole-tree views (`WP1.2`).",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 8595707,
+            "output": 102290,
+            "turns": 1
+          },
+          "at": "2026-12-27T00:06:08Z"
         }
       ],
       "authorised": {

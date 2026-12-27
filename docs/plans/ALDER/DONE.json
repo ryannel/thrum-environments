@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Red alder (Alnus rubra) to AAA botanical craft",
-      "status": "ready_for_review",
+      "status": "in_progress",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],
@@ -32,8 +32,8 @@
           "statement": "Red alder (Alnus rubra) reads as the real plant at play scale and close up when compared beside the gold references.",
           "inspect": "Open .orchestrate/evidence/alder/alder-v0.png and alder-v1.png beside docs/references/gold-maple.png. First say in one sentence whether it reads as a real Pacific Northwest red alder tree, and if not, what gives it away. Then answer yes or no: 1. the crown reads as layered, airy broadleaf foliage clusters rather than sparse sticks or repetitive puffs; 2. trunk taper, lean, and limb proportions feel natural across variants; 3. foliage covers outer twigs cleanly without floating clusters.",
           "target": "species-macro",
-          "builder_result": "pass",
-          "evidence": "commit dff8b2c: .orchestrate/evidence/alder/alder-v0.png, .orchestrate/evidence/alder/alder-v1.png, .orchestrate/evidence/ALDER/WP1/alder-v2.png, .orchestrate/evidence/ALDER/WP1/alder-v3.png, .orchestrate/evidence/ALDER/WP1/alder-roots-audit.png, .orchestrate/evidence/ALDER/WP1/diagnostics.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (divided broadleaf crown boughs, natural 19.1/23.5/28.6/25.3 cm median leaf sizes across 449-559 leaves, collared twin-stem basal stool with zero root-wall poke-through, worstDetached 0 on v0/v1)",
+          "builder_result": "open",
+          "evidence": "",
           "verdict": "fail",
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         },
@@ -44,7 +44,7 @@
           "target": "species-macro",
           "builder_result": "pass",
           "evidence": "commit dff8b2c: .orchestrate/evidence/alder/alder-v0.png, .orchestrate/evidence/alder/alder-v1.png, .orchestrate/evidence/alder/alder-atlas.png, .orchestrate/evidence/ALDER/WP1/alder-v2.png, .orchestrate/evidence/ALDER/WP1/alder-v3.png, .orchestrate/evidence/ALDER/WP1/diagnostics.json, .orchestrate/evidence/ALDER/WP1/verification-summary.md (LeafSpace wood registration cuts crossings.pierce to 6.5/4.3/3.6/2.5% across v0-v3, exterior telephoto macro cameras achieve 0 near-plane clipped leaf triangles across all 12 inspect cameras on v0-v3, clean petiole-to-twig joins and unobstructed 3D strobiles+catkins with zero bare spikes)",
-          "verdict": "fail",
+          "verdict": "pass",
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         },
         {
@@ -58,22 +58,13 @@
           "review": ".orchestrate/evidence/ALDER/WP1-review.md"
         }
       ],
-      "failed_reviews": 1,
-      "failed_reviews_with_repeat": 0,
+      "failed_reviews": 2,
+      "failed_reviews_with_repeat": 1,
       "findings": [
         {
-          "name": "Conifer-spire crown with oversized leaf puffs and intersecting twin trunks",
+          "name": "Mid-crown trunk division terminates in exposed 16-24 cm sharpened pencil-cone stubs",
           "item": "WP1.2",
-          "repeat": false
-        },
-        {
-          "name": "Twigs pierce leaf blades in leaf-petiole close-ups with zero LeafSpace wood registration",
-          "item": "WP1.3",
-          "repeat": false
-        },
-        {
-          "name": "In-crown strobile close-up cameras near-clip oversized leaves into bare petiole spikes",
-          "item": "WP1.3",
+          "different": "Round 1's 100% H conifer spire, 40-81 cm paddle puffs, and uncollared twin-trunk root slab were fixed, but the new 56% H trunk split attaches crown boughs at 78-88% of trunkTopH and collapses the remaining 16-24 cm trunk cylinder into a single-segment pointed cone stub protruding 51-82 cm into open sky above the fork.",
           "repeat": false
         }
       ]

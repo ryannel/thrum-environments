@@ -4,7 +4,7 @@ import {join,resolve,basename,dirname} from 'node:path'
 import {spawnSync,execFileSync} from 'node:child_process'
 import {mkdirSync,writeFileSync,mkdtempSync,readdirSync,readFileSync,copyFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {requireValue} from './problems.mjs'
+import {nativeBudget,nativeCopyLimit,nativeProfile} from './native-budget.mjs'
 import {projection} from './exhibit.mjs'
 import {scatterLayer} from './bank-grain.mjs'
 import {pebbleChart} from './clast.mjs'
@@ -155,7 +155,9 @@ export function revisit(base,id,capture,views,flags={},film=false){
   const compiler=compile(base,{},flags)
   args.review.reference={manifest:receipt.manifest,consumer:receipt.consumer.binary,revision:receipt.consumer.revision,
     sameBinary:receipt.consumer.binary===compiler.info.binary}
-  return {settings:{},delivery:{descriptor:build},exhibit,dir,store,detail,args,cover,compiler}
+  const scene=json(join(base,'products',build.site,'scene.json'))
+  const profile=nativeProfile(scene.game.delivery.devices,receipt.budget?.device)
+  return {settings:{},delivery:{descriptor:build},exhibit,dir,store,detail,args,cover,compiler,profile}
 }
 export async function nativeScene(root,id,base,mode,flags={}){
   assert(mode==='mount'||modes.includes(mode),'Choose '+modes.join(', '))
@@ -205,20 +207,17 @@ export async function nativeScene(root,id,base,mode,flags={}){
     args.survey={metres,gap,landmarks:settings.visit}
   }
   const cover=detail&&!args.review?.cutaway&&await makeScatter(dir,base,settings.projection?.scatter,scene.world.seed)
+  const profile=nativeProfile(scene.game.delivery.devices,settings.projection?.device)
+  if(detail)args.copyLimit=nativeCopyLimit(profile,cover)
   if(cover){
     args.scatter=await scatterLayer(cover,scene,settings.projection.scatter)
-    const budget=scene.game.delivery.devices.mac
-    args.copyLimit=Math.floor((budget?.uploadMiBPerFrame??8)*1048576)-257*1024
-    requireValue(args.copyLimit>0,'Leave room in the Mac upload budget for close vegetation and stones',
-      'BUDGET_UPLOAD','grove.json#/delivery/devices/mac/uploadMiBPerFrame',257*1024,args.copyLimit+257*1024,
-      'Reduce or disable close vegetation and stones on this device.',{unit:'bytes'})
     assert(exhibit.stats.scatter.version===cover.product.version,'Mismatch between ground and detail')
   }
-  return {settings,delivery,exhibit,dir,store,detail,args,cover,compiler}
+  return {settings,delivery,exhibit,dir,store,detail,args,cover,compiler,profile}
 }
 export async function thrumRun(root,id,base,mode,flags={}){
   assert(modes.includes(mode),'Choose '+modes.join(', '))
-  const {settings,delivery,exhibit,dir,store,detail,args,cover,compiler}=await nativeScene(root,id,base,mode,flags)
+  const {settings,delivery,exhibit,dir,store,detail,args,cover,compiler,profile}=await nativeScene(root,id,base,mode,flags)
   const {bin,info}=compiler
   const scene=mode==='film'||mode==='reach'?json(join(base,'products',delivery.descriptor.site,'scene.json')):null
   const folder=join(base,'native',basename(dir))
@@ -265,6 +264,7 @@ export async function thrumRun(root,id,base,mode,flags={}){
   const measured=mode==='measure'||mode==='pace'
   const source=mode==='play'?logFile:join(out,['physics','reach','window'].includes(mode)?mode+'.json':measured?'measure.json':'thrum.json')
   const receipt=mode==='play'?{}:json(source)
+  const budget=mode==='stills'||mode==='film'?nativeBudget(receipt,exhibit,profile):undefined
   let summary
   if(measured){
     summary=receipt.summary
@@ -305,10 +305,10 @@ export async function thrumRun(root,id,base,mode,flags={}){
     }
     summary={images}
   }else summary=receipt
-  const meta={mode,engine:'Thrum',formation:args.review?.cutaway?undefined:exhibit.stats.formation,scatter:exhibit.stats.scatter,detail:detail?.summary,plantBank:detail?fileHash(bank):undefined,consumer:info,projection:basename(dir),delivery:delivery.descriptor,
+  const meta={mode,engine:'Thrum',budget,formation:args.review?.cutaway?undefined:exhibit.stats.formation,scatter:exhibit.stats.scatter,detail:detail?.summary,plantBank:detail?fileHash(bank):undefined,consumer:info,projection:basename(dir),delivery:delivery.descriptor,
     reference:args.review?.reference,store:exhibit.publication.head,cooker:exhibit.publication.cooker,final:exhibit.publication.final,
     manifest:fileHash(manifest),hash:fileHash(source),...footprint(result.stderr),summary}
   save(join(out,'receipt.json'),meta)
   save(join(folder,mode+'.json'),{directory:basename(out)})
-  return {id,out,mode,cached:exhibit.cached,reference:meta.reference,engineRevision:info.revision,...footprint(result.stderr),summary}
+  return {id,out,mode,cached:exhibit.cached,budget,reference:meta.reference,engineRevision:info.revision,...footprint(result.stderr),summary}
 }

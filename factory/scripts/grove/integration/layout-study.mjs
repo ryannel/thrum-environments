@@ -106,7 +106,7 @@ async function checkShelter(dir,scene,site){
   const {points,metres,gap}=navigate(first,scene.visit)
   const [x,z]=points.at(-1)
   assert(Math.hypot(x-site.center[0],z-site.center[1])<.6)
-  const approach={scanned,metres,gap,astc:textures.payload}
+  const approach={scanned,metres,gap,astc:textures.payload,textureBytes:textures.total}
   if(scene.gate){
     const [u,v]=scene.gate
     approach.gate=Math.min(...points.map(([x,z])=>Math.hypot(x-u,z-v)))
@@ -381,6 +381,7 @@ for(const id of ['river-bend','cinder']){
   if(metal){
     const s=json(join(game,'world',id+'.thrum.json'))
     const [capture]=cli('native',id,'stills',...(c?[]:['--light','golden']))
+    study.budget=capture.budget
     assert(capture.summary.images.every(q=>!q.clipped))
     study.stills=capture.summary.images.map(q=>({name:q.name,flow:q.flow,file:retain(join(capture.out,q.file),id+'-'+q.file)}))
     retain(join(capture.out,'receipt.json'),id+'-receipt.json')

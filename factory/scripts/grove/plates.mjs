@@ -21,7 +21,8 @@ export function blockBytes(w,h){
 }
 export async function allocation(dir,profile,maxPixels=21*1024*1024){
   const limit=profile.textureMiB*1024*1024
-  let reserved=blockBytes(8,8)*2
+  const cover=profile.cover??0
+  let reserved=blockBytes(8,8)*2+cover
   for(const name of readdirSync(dir).filter(name=>/\.(png|jpg)$/.test(name))){
     const {width,height}=await sharp(join(dir,name)).metadata()
     reserved+=blockBytes(width,height)
@@ -31,7 +32,7 @@ export async function allocation(dir,profile,maxPixels=21*1024*1024){
   const pixels=Math.min(maxPixels,Math.floor((limit-reserved-65536)*.75))
   requireValue(pixels>0,'The shared kit exhausts this device texture budget','BUDGET_TEXTURE','delivery/textureMiB',
     reserved+65536,limit,'Reserve space for ground textures by sharing or reducing asset maps.',{unit:'bytes'})
-  return {limit,reserved,pixels}
+  return {limit,reserved,cover,pixels}
 }
 export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
   const [L,T,R,B]=bounds

@@ -28,6 +28,7 @@ import {motionMasks} from './wind.mjs'
 import {harmonise} from './throat.mjs'
 import {driveWater} from './wake.mjs'
 import {makeScatter,patchContacts} from './scatter.mjs'
+import {plannedCoverBytes} from './bank-grain.mjs'
 import {nav,support} from './walk.mjs'
 import {walkingSurface} from './layout.mjs'
 import assert from 'node:assert/strict'
@@ -252,7 +253,7 @@ export async function projection(products,delivery,dest,settings={}){
   const textureMiB=Math.min(profiles[device].textureMiB,settings.textureMiB??Infinity)
   assert(Number.isFinite(textureMiB)&&textureMiB>0)
   const key=stamp([delivery.descriptor,limits,selected,options,textureMiB,bindings.hashes,fileHash(resolve(process.env.THRUM_COOK)),
-    fileHash(join(tools,'plant-contact.mjs')),
+    fileHash(join(tools,'plant-contact.mjs')),fileHash(join(tools,'bank-grain.mjs')),
     ...(bindings.embeds?[bindings.embeds]:[]),
     ...(settings.uplands!==undefined?['uplands.mjs','mountain-chart.mjs'].map(k=>fileHash(join(tools,k))):[]),
     ...[...(settings.surround?['surround.mjs']:[]),...(settings.escarpment?['escarpment.mjs','jointing.mjs','bedrock.mjs','plate-plan.mjs','mesh-contact.mjs']:[]),...(settings.inSitu?['in-situ.mjs']:[]),'exhibit.mjs','projection-store.mjs','mineral.mjs','scatter.mjs','meadow.mjs','stone-hull.mjs','land.mjs','formation.mjs','mineral-footing.mjs','neighbours.mjs','zones.mjs','reach.mjs','math.mjs','../world/terrain.mjs','impostor.mjs','crown-tiles.mjs','woodline.mjs','cohorts.mjs','plates.mjs','walk.mjs','banks.mjs','balance.mjs','twig-batches.mjs','cane-contact.mjs','slope-batches.mjs','ecology.mjs','holdfast.mjs','mesh.mjs','substrate.mjs','inclination.mjs','lens.mjs','integration/root-clearance.mjs','rigid.mjs','surface-tier.mjs','scarp-tier.mjs','burial.mjs','hills.mjs','apron.mjs','drape.mjs','litter-support.mjs','clast.mjs','spatial-batches.mjs','shed.mjs','wind.mjs','throat.mjs','pigment.mjs','cuticle.mjs','current.mjs','wake.mjs','wood.mjs','buttress.mjs','materials.mjs','fracture.mjs','joint-face.mjs','portable.mjs','occlusion.mjs','contact-rim.mjs','aperture.mjs','aperture-mask.mjs','light-banks.mjs','grounding.mjs','emergence.mjs','foot.mjs','../../viewers/grove/ridges.js','read.mjs','thrum.mjs'].map(k=>fileHash(join(tools,k)))])
@@ -466,7 +467,7 @@ export async function projection(products,delivery,dest,settings={}){
         stats.crowns={species:types.length,views:tables[types[0]].views.length,extent:tables[types[0]].atlas_extent_px}
       }
     }
-    const textures=await allocation(now,{textureMiB},settings.pixels)
+    const textures=await allocation(now,{textureMiB,cover:plannedCoverBytes(cover,settings.scatter)},settings.pixels)
     const surface=await groundTiles({source,dir:now,centres,relief,grid,bounds,pixels:textures.pixels,limits,packed:!!fine,stone:fine?.stone})
     triangles+=surface.triangles
     floor.push(...surface.draws)
@@ -488,8 +489,9 @@ export async function projection(products,delivery,dest,settings={}){
     const args={dir,expected,textureCount,meshCount}
     const publication=cook(args,resolve(process.env.THRUM_COOK),!!settings.final,join(dest,'..'))
     textures.payload=publication.profiles.ASTC4x4.payload
-    requireValue(textures.payload<=textures.limit,'Expanded study exceeds the receiving game texture budget','BUDGET_TEXTURE',
-      'projection/textureMiB',textures.payload,textures.limit,'Reduce texture sizes or narrow the projected area.',{unit:'bytes'})
+    textures.total=textures.payload+textures.cover
+    requireValue(textures.total<=textures.limit,'Expanded study exceeds the receiving game texture budget','BUDGET_TEXTURE',
+      'projection/textureMiB',textures.total,textures.limit,'Reduce texture sizes or narrow the projected area.',{unit:'bytes'})
     const config={crowns,fineSoil:!!fine,construction:scene.construction,extent:[1280,720],fps:30,settle:20,interval:12,
       temporal:'taau',sun:[(scene.sky.azimuth+360)%360,scene.sky.altitude],exposure:.17,shots,draws:[...floor,...draws],water}
     if(landscape)config.uplands={bands:landscape.bands}

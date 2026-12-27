@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict'
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {tmpdir} from 'node:os'
 import {parseArgs} from 'node:util'
 import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
@@ -128,11 +129,12 @@ export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=51
   }
 }
 
-if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).pathname)){
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {values,positionals}=parseArgs({
     allowPositionals:true,
     options:{
       out:{type:'string'},
+      game:{type:'string'},
       'max-detached':{type:'string'},
       size:{type:'string'}
     }
@@ -142,10 +144,11 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(new URL(import.meta.url).
     console.error('Usage: node factory/scripts/grove/verify-species.mjs <species-id> [--out DIR] [--max-detached 0.05]')
     process.exit(2)
   }
-  const summary=await verifySpecies(id,{
+  const {withGameSpecies}=await import('./game-species.mjs')
+  const summary=await withGameSpecies(values.game&&resolve(values.game),[id],()=>verifySpecies(id,{
     outDir:values.out??null,
     maxDetached:values['max-detached']?Number(values['max-detached']):.05,
     panelSize:values.size?Number(values.size):512
-  })
+  }))
   console.log(JSON.stringify(summary,null,2))
 }

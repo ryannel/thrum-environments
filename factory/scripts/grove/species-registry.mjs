@@ -5,15 +5,16 @@
 import assert from 'node:assert/strict'
 import {clamp,ramp,mix} from './math.mjs'
 import {SPECIES_MODULES} from './species/index.mjs'
+import {registry} from './registry-scope.mjs'
 
 // Shared procedural/packed atlas budgets (RGBA8 + mips estimates for Chrome,
 // ASTC4x4/BC7 ~1/4 of RGBA8 for Metal). New biome packs or species modules
 // declare atlasGroups or call registerAtlasGroup().
-export const ATLAS_GROUPS={
+export const ATLAS_GROUPS=registry({
   'pnw-leaves':{file:'pnw-leaves.cutout.png',width:1024,height:1024,rgba8Mips:5592405,blockMips:1398101,cutout:true},
   'pnw-forbs':{file:'pnw-forbs.cutout.png',width:1024,height:1024,rgba8Mips:5592405,blockMips:1398101,cutout:true},
   'pnw-bark':{file:'pnw-bark.jpg',width:1024,height:1024,rgba8Mips:Math.round(5592405*1.625),blockMips:Math.round(1398101*1.625),cutout:false}
-}
+})
 for(const mod of SPECIES_MODULES){
   if(mod.atlasGroups)Object.assign(ATLAS_GROUPS,mod.atlasGroups)
 }
@@ -27,7 +28,7 @@ export const ARCHETYPES=[
 ]
 
 // Declarative world biome profiles with climate defaults and target archetypes.
-export const BIOMES={
+export const BIOMES=registry({
   temperate:{
     id:'temperate',label:'Temperate Rainforest / River Valley',
     climate:{moisture:.68,temperature:.52,sun:.48,canopyCover:.82},
@@ -73,15 +74,15 @@ export const BIOMES={
     climate:{moisture:.44,temperature:.68,sun:.64,canopyCover:.46},
     archetypes:['fungi','succulent','graminoid','bryophyte']
   }
-}
+})
 
 // Species loaded from per-species modules under ./species/<id>.mjs so each
 // species can be crafted, upgraded, and reviewed independently without merge
 // conflicts. Additional biome species can register via registerSpecies().
-export const SPECIES=Object.fromEntries(SPECIES_MODULES.map(mod=>[
+export const SPECIES=registry(Object.fromEntries(SPECIES_MODULES.map(mod=>[
   mod.spec.id,
   {...mod.spec,...(typeof mod.grow==='function'?{grow:mod.grow}:{})}
-]))
+])))
 
 export function registerAtlasGroup(id,meta){
   assert(typeof id==='string'&&id.length>0,'Atlas group id required')

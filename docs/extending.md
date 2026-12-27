@@ -8,6 +8,8 @@ See [VISION.md](plans/VISION.md) for the long-term direction and [ROADMAP.md](pl
 
 ## 1. Add a new botanical species
 
+For a game-owned species, follow [Grow a game-local species](../factory/scripts/grove/README.md#grow-a-game-local-species). [The loader](../factory/scripts/grove/game-species.mjs) imports only requested modules into a registry scoped to the current asynchronous build. Run `node factory/scripts/grove/verify-species.mjs <id> --game <game-root> --out <review-dir>` for a local model. Keep the source in the game. A template can share stock art and geometry. Game-owned images need their own provenance before any public release.
+
 Every species owns one self-contained module under `factory/scripts/grove/species/<id>.mjs` and is exported from `factory/scripts/grove/species/index.mjs`. Use [salmonberry.mjs](../factory/scripts/grove/species/salmonberry.mjs) as the reference example.
 
 1. **Create `factory/scripts/grove/species/<id>.mjs`** exporting:
@@ -83,6 +85,6 @@ The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's exis
 
 ## 6. Upcoming extension surfaces
 
-- **Zero-fork game-local `world/` plugins & `grove craft` / `verify-asset.mjs`**: planned in [ROADMAP.md — Phase 3](plans/ROADMAP.md#phase-3-zero-fork-game-local-extensions--generalized-asset-studio).
+- **Asset studio**. Follow [Phase 3](plans/ROADMAP.md#phase-3-zero-fork-game-local-extensions--generalized-asset-studio) for the shared verification and publishing path.
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).
 - **Towns & cities**: covered in [VISION.md](plans/VISION.md); urban/architectural asset pipelines are explicitly parked for now.

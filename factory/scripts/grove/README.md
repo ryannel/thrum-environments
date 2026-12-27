@@ -132,6 +132,36 @@ Put the following defaults in `world/biomes/estuary.json`. On a copy of River Be
 - `climate.moisture` offsets the local moisture field, `sun` is the direction in degrees used to sample exposure, and `cover` scales canopy shade. The game still owns its terrain, seed, zones, cameras, placements, deliberate edits and device budgets.
 - `paletteBudget` can limit registered botanical families with `remainingMeshMiB`, `remainingMetalTextureMiB`, `remainingChromeTextureMiB` and `maxNewDraws`. Omitted limits are open. This conservative plan counts all variants of each requested species and charges shared atlases once. An excess stops the build and identifies the families. Use `check` for the measured cost of the selected variants, canopy, materials, game props and terrain.
 
+### Grow a game-local species
+
+Put a self-contained JavaScript module in `world/species`. Only use modules you trust. Selected modules run as Node code when building the family or world. `list`, `doctor` and `blueprint` do not import species code. A delivered kit records its own metadata for replay.
+
+Try this small fixture in `world/species/ashmat.mjs`. It reuses the geometry rules, inspection cameras and retained atlas of the built-in cushion moss. It is a test of the pipeline. Choose art, dimensions and a habitat for your game before populating it at scale.
+
+```js
+export const spec = {
+  id: 'ashmat', template: 'cushionmoss', biome: 'badlands',
+  label: 'Cinder cushion', scientific: 'Caldera mat',
+  variants: [0, 1], pitch: 0.79,
+  forms: [
+    {lobes: 6, radius: 0.28, height: 0.09},
+    {lobes: 9, radius: 0.39, height: 0.13}
+  ],
+  niche: {dy:[0.15,32], slope:[0,0.94], moisture:[0.12,0.94], sun:[0.13,0.97], shade:[0,0.9], trail:0.15}
+}
+```
+
+```sh
+node tools/grove.mjs list ashmat
+node tools/grove.mjs asset ashmat
+node tools/grove.mjs review ashmat ashmat-0
+```
+
+- The filename and `spec.id` must agree. Use 2–63 lower-case letters or digits, starting with a letter. Hyphens separate family, variant and detail level in the output. Choose a new ID so the game never shadows a stock family.
+- With a stock `template`, each property overrides the corresponding default. Individual `niche` ranges can be overridden. Provide the full array when changing `forms`. Without a template export a complete species definition as in [the extending guide](../../../docs/extending.md). Use one of the ten archetypes or export `grow(species, variant, lod, environment, helpers)`. The helpers include `Model` and `math`. Keep the module self-contained. Relative imports into the installer are unavailable.
+- A module can export `atlasGroups` with a named cutout, for example `{lichen: {source: {file: 'art/lichen.png', sha256: '…'}, windGrid: 2}}`. Use the actual 64-character lowercase SHA-256. Set `spec.atlas` to `['lichen']` and `foliageMat` to `'lichen'`. Keep any other required groups, such as a bark atlas. Use a square RGBA PNG of 16–4096 pixels per side, a power of two. Optional `traceGrid` and `windGrid` give cells per side.
+- Add `"ashmat":[0,1]` to `understory` and `"ashmat":0.075` to `floor.density` or a local biome’s `density`. Run `check` and inspect `counts`, the admitted `palette`, actual device bytes and saved choices. The family and world caches include the module hash. Niche or spacing changes must also invalidate placements. The game retains its own module and images.
+
 ## What belongs to the project
 
 `grove.json` records the engine, intent, player dimensions, speed, stepping and wading limits, target device budgets and world paths. Each world's recipe names its terrain and species. The engine-specific files under `world` control camera, route, weather and runtime presentation. A route is a review of a finished world. It never increases detail, smooths terrain or plants extra flowers near a camera.

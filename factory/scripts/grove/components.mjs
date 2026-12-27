@@ -23,7 +23,7 @@ const recipes={
   flower:['flowers','curve','flower-disc','specimen-sheet','tier-choice'],
   litter:['wood','cone','buttress','petiole','maple','shoot-junction','willow','leaf-space','leaf-fit','posture','blade-reduce','blade-transfer']
 }
-const speciesBase=['species-registry','species/index','botanical-atlas','archetypes']
+const speciesBase=['species-registry','registry-scope','species/index','botanical-atlas','archetypes']
 export function catalogFiles(kinds){
   const files=new Set(common)
   for(const kind of kinds){
@@ -31,6 +31,11 @@ export function catalogFiles(kinds){
       for(const file of recipes[kind])files.add(file)
     }else if(Object.hasOwn(SPECIES,kind)){
       for(const file of speciesBase)files.add(file)
+      const local=SPECIES[kind].gameModule
+      if(local){
+        files.add('game-species')
+        if(local.template)files.add('species/'+local.template)
+      }
       if(existsSync(join(tools,'species',kind+'.mjs')))files.add('species/'+kind)
     }else{
       assert.fail('Unregistered family '+kind)

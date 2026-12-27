@@ -9,7 +9,7 @@
 //     and matching the species fingerprint, thrum-environments reuses it as a
 //     fast pre-built cache; otherwise it falls back to procedural generation.
 import assert from 'node:assert/strict'
-import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {copyFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {dirname,join,relative,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import sharp from 'sharp'
@@ -41,10 +41,10 @@ export function speciesFingerprint(id){
   assert(sp,'Unknown botanical species '+id)
   const files=catalogFiles([id])
   const entries=Object.fromEntries(files.map(f=>[f,fileHash(join(tools,f))]))
-  return sha(JSON.stringify({id,variants:sp.variants,ranges:sp.ranges,files:entries,dependencies:dependencyHash})).slice(0,24)
+  return sha(JSON.stringify({id,variants:sp.variants,ranges:sp.ranges,module:sp.gameModule,files:entries,dependencies:dependencyHash})).slice(0,24)
 }
 
-async function optimizeLosslessPng(file){
+export async function optimizeLosslessPng(file){
   const orig=readFileSync(file)
   const origRaw=await sharp(orig).raw().toBuffer()
   const opt=await sharp(orig).png({compressionLevel:9,adaptiveFiltering:true}).toBuffer()
@@ -55,23 +55,26 @@ async function optimizeLosslessPng(file){
 
 // Reconstruct Model instances from a verified glTF kit in thrum-assets so
 // catalog.mjs can consume pre-built assets identically to procedurally grown ones.
-function modelFromRead(entry){
+export function modelFromRead(entry){
   const model=new Model(entry.name)
   model.tags=entry.tags??{}
   for(const part of entry.parts){
     const surf=model.part(part.material)
     const {POSITION:p,NORMAL:n,TEXCOORD_0:uv,COLOR_0:c,_WIND:w}=part.attributes
     const count=p.length/3
-    for(let i=0;i<count;i++){
-      surf.p.push(p[3*i],p[3*i+1],p[3*i+2])
-      surf.n.push(n[3*i],n[3*i+1],n[3*i+2])
-      surf.uv.push(uv[2*i],uv[2*i+1])
-      if(c)surf.c.push(Math.round(c[4*i]*255),Math.round(c[4*i+1]*255),Math.round(c[4*i+2]*255),Math.round((c[4*i+3]??1)*255))
-      else surf.c.push(255,255,255,255)
-      if(w)surf.wind.push(w[4*i],w[4*i+1],w[4*i+2],w[4*i+3])
-      else surf.wind.push(0,0,0,0)
+    assert(!surf.count&&n.length===p.length&&uv.length===2*count,'Invalid surface in '+entry.name)
+    // library() exposes the stored accessor bytes. glTF's normalized flag
+    // applies at draw time. Multiplying an existing byte by 255 wraps it.
+    function bytes(attr,initial){
+      if(!attr)return new Array(count*4).fill(initial)
+      assert.equal(attr.length,count*4)
+      if(attr instanceof Uint8Array)return Array.from(attr)
+      const factor=attr instanceof Uint16Array?255/65535:255
+      return Array.from(attr,v=>Math.round(Math.max(0,Math.min(255,v*factor))))
     }
-    for(let i=0;i<part.indices.length;i++)surf.i.push(part.indices[i])
+    surf.p=Array.from(p);surf.n=Array.from(n);surf.uv=Array.from(uv)
+    surf.c=bytes(c,255);surf.wind=bytes(w,0)
+    surf.i=Array.from(part.indices)
   }
   return model
 }
@@ -88,30 +91,45 @@ export function loadPrebuiltSpecies(id,variantIds,targetDir,{assetsRoot=defaultA
   if(!existsSync(manifestPath))return null
   let manifest
   try{manifest=json(manifestPath)}catch{return null}
-  if(manifest.schema!==1||manifest.id!==id)return null
+  if(manifest?.schema!==1||manifest.id!==id||manifest.biome!==sp.biome||manifest.license!=='MIT'||
+    !Array.isArray(manifest.variants)||!manifest.files)return null
   if(!allowStale&&manifest.fingerprint!==speciesFingerprint(id))return null
   for(const v of variantIds)if(!manifest.variants.includes(v))return null
-  // Verify every file hash in manifest before trusting the cache
-  for(const [rel,expected] of Object.entries(manifest.files??{})){
-    const full=join(assetDir,rel)
-    if(!existsSync(full)||fileHash(full)!==expected)return null
-  }
-  const lib=library(assetDir,id)
+  // Reject partial packs too. A missing manifest entry would otherwise
+  // skip verification and leave a broken kit in the content-addressed cache.
   const byVariant=new Map()
-  for(const v of variantIds){
-    const levels=[]
-    for(const lod of [0,1,2]){
-      const entry=lib[`${id}-${v}-${lod}`]
-      if(!entry)return null
-      levels.push(modelFromRead(entry))
+  const textures=[]
+  try{
+    const files=manifest.files,required=[id+'.gltf',id+'.bin','preview.png']
+    if(!required.every(k=>Object.hasOwn(files,k)))return null
+    for(const [rel,expected] of Object.entries(files)){
+      if(!required.includes(rel)){
+        if(!/^textures\/[\w.-]+\.(?:png|jpe?g)$/.test(rel))return null
+        textures.push(rel)
+      }
+      const full=join(assetDir,rel)
+      if(!lstatSync(full).isFile()||fileHash(full)!==expected)return null
     }
-    byVariant.set(v,levels)
-  }
+    if(textures.length&&!lstatSync(join(assetDir,'textures')).isDirectory())return null
+    const doc=json(join(assetDir,id+'.gltf'))
+    if(doc.buffers?.length!==1||doc.buffers[0].uri!==id+'.bin'||
+      !doc.images?.every(image=>textures.includes(image.uri))||
+      textures.some(name=>!doc.images.some(image=>image.uri===name)))return null
+    const lib=library(assetDir,id)
+    for(const v of variantIds){
+      const levels=[]
+      for(const lod of [0,1,2]){
+        const entry=lib[`${id}-${v}-${lod}`]
+        if(!entry)return null
+        levels.push(modelFromRead(entry))
+      }
+      byVariant.set(v,levels)
+    }
+  }catch{return null}
   // Copy referenced textures into targetDir if not already present
   if(targetDir){
     mkdirSync(targetDir,{recursive:true})
-    for(const rel of Object.keys(manifest.files??{})){
-      if(!rel.startsWith('textures/'))continue
+    for(const rel of textures){
       const dst=join(targetDir,rel.slice('textures/'.length))
       if(!existsSync(dst))copyFileSync(join(assetDir,rel),dst)
     }
@@ -230,7 +248,8 @@ export async function publishSpeciesAsset(id,assetsRoot,{panelSize=512,maxDetach
     for(const tex of [...usedTextures].sort()){
       const src=join(workDir,tex),dst=join(texDir,tex)
       copyFileSync(src,dst)
-      if(tex.endsWith('.png'))await optimizeLosslessPng(dst)
+      const original=sp.atlas.some(id=>ATLAS_GROUPS[id].file===tex&&ATLAS_GROUPS[id].source)
+      if(tex.endsWith('.png')&&!original)await optimizeLosslessPng(dst)
     }
 
     // Validate the final published glTF with its textures/ URIs!

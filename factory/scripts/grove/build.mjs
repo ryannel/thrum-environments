@@ -27,12 +27,21 @@ import {choices} from './choices.mjs'
 import {previous} from './regions.mjs'
 import {zonesFor} from './zones.mjs'
 import {worldData,planWorldPalette} from './game-data.mjs'
+import {SPECIES} from './species-registry.mjs'
 
 // A colour edit or a new camera must not regenerate millions of placements.
 export function geography(spec,world,study,kit,stepHeight=.23){
   const {name,views,...survey}=world
   const {seed,canopy,understory,forest,floor,anchors,reserved,ground,climate}=spec
   const recipe={seed,canopy,understory,forest,floor,anchors,reserved,ground,climate,stepHeight,surface:spec.surface?.sha256,decisions:spec.decisions,zones:spec.zones,corridor:spec.corridor}
+  // Site selection depends on the niche and spacing even if mesh bounds
+  // stay byte-identical. An atlas repaint alone must leave pages reusable.
+  for(const id of Object.keys(understory??{})){
+    const sp=SPECIES[id]
+    if(!sp?.gameModule)continue
+    const {archetype,layer,pitch,crownRadius,stemRadius,soilDepth,niche}=sp
+    ;(recipe.species??={})[id]={archetype,layer,pitch,crownRadius,stemRadius,soilDepth,niche}
+  }
   if(spec.shallows)recipe.shallows=spec.shallows.edits
   if(spec.strata)recipe.strata={...spec.strata,heights:spec.geology.result}
   // Page culling only depends on the maximum reach. A new intermediate
@@ -149,6 +158,10 @@ export function landscape(config,{wild=false,trial=false,profile,root}={}){
   return {spec,world,views,study,source,works}
 }
 export async function make(config,out,options={}){
+  const {withWorldSpecies}=await import('./game-species.mjs')
+  return withWorldSpecies(options.root,config,()=>buildWorld(config,out,options))
+}
+export async function buildWorld(config,out,options={}){
   const {spec,world,study,views,source,works}=landscape(config,options)
   const palette=planWorldPalette(spec)
   assert(/^[a-z][a-z0-9-]+$/.test(spec.id))
@@ -223,7 +236,7 @@ export async function make(config,out,options={}){
   const descriptor={id:spec.id,kit:kit.key,site:key,area:region}
   const temp=join(out,'.'+spec.id+'-'+process.pid+'.json')
   save(temp,descriptor);renameSync(temp,join(out,spec.id+'.json'))
-  return {descriptor,dir,report,kit,...(spec.biome||spec.paletteBudget?{palette}:{})}
+  return {descriptor,dir,report,kit,...(spec.biome||spec.paletteBudget||palette.admitted.length?{palette}:{})}
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   assert(process.argv.length>=4,'Usage: node build.mjs <world/stand.json> <output>')

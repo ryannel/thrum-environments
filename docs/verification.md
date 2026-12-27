@@ -103,6 +103,18 @@ Godot 4.5.1 cast 105 rays at the physical treads per world and drove a capsule f
 
 Reversing the page build order in a fresh offline install reproduced all checked files byte for byte. The pond edit reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. All 74 Metal views were clear of clipping. Shared meshes used 56,392,200 and 24,713,540 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes. Both standalone WebGPU exports passed 35 captures each after unpacking, including two manual movement checks apiece. The browser chose RGBA8 on Apple silicon. These texture sizes apply to ASTC only.
 
+### Load extensions in the receiving game
+
+Run the layout study with `--local --crossing --cold --metal` and in a new directory with `--local --crossing --godot`. [The fixture](../factory/scripts/grove/integration/local-garden.mjs) moves the inline climate, family selection, density and a material into game-owned files. It adds two forms of a local ground plant, an unfinished module that throws if executed, and the same game-provided structures and bridge. `--local --plan` exercises discovery and both surveys without loading the species or a mesh.
+
+Look for `local` in `layout.json`. The build must admit the requested family, use the SHA-256 of the selected module in the final kit and place the plant in both games. `game-species.test.mjs` covers concurrent games with different definitions of the same name, failed builds, cache invalidation, image pins and replay with unavailable source code.
+
+### Compare published kits with procedural builds
+
+Run the [cache study](../factory/scripts/grove/integration/cache-study.mjs) with `node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/cache-study.mjs "$THRUM_RUN/kits"'`. Append species IDs inside the quotes for a subset. This publishes into the temporary run only. It checks every requested level, forces an empty library and a verified cache hit in separate output directories and compares the SHA-256 of every resulting kit file.
+
+The first full comparison matched 288 files across 13 registered species, 37 variants and 111 levels. A colour regression test also compares the stored attributes and indices after reloading every level of salmonberry. Stored normalized byte colours must remain bytes, and generated atlases must use the same lossless PNG encoding on either path. Missing file entries, changed contents and missing packs must fall back to procedural generation.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

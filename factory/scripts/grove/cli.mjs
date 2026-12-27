@@ -119,6 +119,24 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   if(operation==='stage')f.stage=true
   if(!cmd||cmd==='help'||f.help)return console.log(help)
   root=resolve(f.game??root)
+  if(['asset','review','outlines','adopt'].includes(cmd)&&pos[0]&&!f.world&&existsSync(join(root,'world/species'))){
+    const request=cmd==='adopt'?json(resolve(pos[0])):requestFor(root,pos[0])
+    const {withGameSpecies}=await import('./game-species.mjs')
+    return withGameSpecies(root,[typeof request==='string'?request:request.kind],()=>dispatch(root,cmd,pos,f))
+  }
+  if(cmd==='move'&&pos[0]&&pos[0]!=='all'&&existsSync(join(root,'world/species'))){
+    const {withWorldSpecies}=await import('./game-species.mjs')
+    return withWorldSpecies(root,gamePlan(root,pos[0],f)[0].file,()=>dispatch(root,cmd,pos,f))
+  }
+  const delivered=f.world??(['native','browser'].includes(cmd)?pos[0]:null)
+  if(delivered&&delivered!=='all'&&!f.against){
+    const {withDeliveredSpecies}=await import('./game-species.mjs')
+    const products=join(f.out?resolve(f.out):join(root,'build/grove'),'products')
+    return withDeliveredSpecies(products,gamePlan(root,delivered,f)[0].id,()=>dispatch(root,cmd,pos,f))
+  }
+  return dispatch(root,cmd,pos,f)
+}
+async function dispatch(root,cmd,pos,f){
   if(cmd==='revisions'){
     assert(pos.length>=2&&pos.length<=3,'Supply two shared kit directories and optional family or ids')
     const {revisions}=await import('./outline.mjs')
@@ -421,41 +439,42 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   // label a loaded exporter with the revision of an edit made mid-build.
   const validation=['check','deliver','attach'].includes(cmd)?await import('./reuse.mjs'):null
   const revision=validation?.rules()
-  const {make,landscape}=await import('./build.mjs')
-  for(const plan of plans){
+  const {buildWorld,landscape}=await import('./build.mjs')
+  const {withWorldSpecies}=await import('./game-species.mjs')
+  async function processWorld(plan){
     const {file,id,profile}=plan
     if(cmd==='embed'){
       const {previewEmbeds}=await import('./embed-plan.mjs')
       log(await previewEmbeds(base,root,file,landscape(file,plan),profile.player))
-      continue
+      return
     }
     if(cmd==='blueprint'){
       const {publishBlueprint}=await import('./blueprint.mjs')
       assert(f.bounds==null||typeof f.bounds==='string','Use --bounds=x0,z0,x1,z1')
       const bounds=f.bounds?.split(',').map(s=>s.trim()?Number(s):NaN)
       log(await publishBlueprint(base,landscape(file,plan),profile.player,bounds))
-      continue
+      return
     }
     if(cmd==='terrain'){
       const {publishSurvey}=await import('./survey.mjs')
       const {world,source}=landscape(file,plan)
       const {dir,report}=await publishSurvey(join(base,'surveys'),world,source)
       log({id,terrain:dir,heights:report.heights})
-      continue
+      return
     }
     const cache={reusedPages:0,newPages:0}
     const onRegion=({keys,reused})=>cache[reused?'reusedPages':'newPages']+=keys.length
-    const {report,descriptor,dir,kit,palette}=await make(file,out,{...plan,root,reverse:f.reverse,onRegion})
+    const {report,descriptor,dir,kit,palette}=await buildWorld(file,out,{...plan,root,reverse:f.reverse,onRegion})
     cache.families=kit.cache
     cache.wholeArea=!cache.reusedPages&&!cache.newPages
     assert.equal(id,descriptor.id)
     log({game:profile.name,engine,id,site:dir,area:descriptor.area,kit:descriptor.kit,production:join(out,descriptor.kit,'production.md'),instances:report.instances,cache,palette})
-    if(cmd==='build'||cmd==='preview')continue
+    if(cmd==='build'||cmd==='preview')return
     if(cmd==='evidence'){
       const {collect}=await import('./evidence.mjs')
       await collect(out,id,join(base,'evidence',descriptor.site),{
         video:f.video,duration:f.duration,benchmark:f.benchmark,mode:f.roam?'roam':'route'})
-      continue
+      return
     }
     const {read}=await import('./read.mjs')
     if(cmd==='surfaces'||cmd==='appearance'){
@@ -477,12 +496,12 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
         const {auditSurfaces}=await import('./surface-audit.mjs')
         log({id,profiles:await auditSurfaces(dir,f.against,join(base,'surface-checks'),profile.delivery.devices,process.env.THRUM_COOK)})
       }
-      continue
+      return
     }
     if(cmd==='portable'){
       const {portable}=await import('./portable.mjs')
       log(await portable(read(out,id),join(base,'portable')))
-      continue
+      return
     }
     const {preflight}=await import('./check.mjs')
     const rgba=engine==='godot'&&(profile.delivery.textureFormat??(process.env.GODOT_BIN?'bc7':'rgba8'))==='rgba8'
@@ -497,7 +516,7 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,pathIssues:stats.paths?.flatMap(p=>p.issues),
       waterIssues:stats.waterProfiles?.filter(p=>!p.wet),contact:stats.fits,stand:stats.stand})
     if(!stats.ok)throw Error('The game checks failed for '+id+'. See the report before packaging.')
-    if(cmd!=='deliver'&&cmd!=='attach')continue
+    if(cmd!=='deliver'&&cmd!=='attach')return
     const dest=join(base,engine)
     if(engine==='thrum'){
       const {makeThrum,cook}=await import('./thrum.mjs')
@@ -522,6 +541,10 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
         log(await prepare(root,base,plan,f,stats,{dir,report}))
       }
     }
+  }
+  for(const plan of plans){
+    if(['blueprint','terrain','embed'].includes(cmd))await processWorld(plan)
+    else await withWorldSpecies(root,plan.file,()=>processWorld(plan))
   }
   if(cmd==='preview'){
     const {serve}=await import('./serve.mjs')

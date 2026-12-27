@@ -11,10 +11,11 @@ import {gamePlan} from '../game.mjs'
 import {landscape} from '../build.mjs'
 import {sample,survey} from '../survey.mjs'
 import {addCrossing} from './crossing.mjs'
+import {localGarden} from './local-garden.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -40,7 +41,8 @@ function cli(...args){
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
 const crossing=flags.includes('--crossing'),terraces=crossing||flags.includes('--terraces')
-const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines
+const extensions=flags.includes('--local')
+const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines||extensions
 if(embed&&!planning){
   const {catalog}=await import('../catalog.mjs')
   const {makeShelter,makeRails,makeWalls,makeWalkwayTimbers}=await import('./refuge.mjs')
@@ -62,6 +64,12 @@ if(embed&&!planning){
     makeWalkwayTimbers(props)
     for(const name of ['board-0','board-1','board-2','board-3','board-4','pile'])retain(join(props,name+'.glb'),name+'.glb')
   }
+}
+if(extensions){
+  localGarden(game)
+  const [{inventory}]=cli('doctor')
+  for(const kind of ['species','material','biome',...planning?[]:['prop']])
+    assert(inventory.extensions.some(row=>row.kind===kind),'Missing local '+kind)
 }
 async function checkShelter(dir,scene,site){
   const {foundationDistance}=await import('../foundation.mjs')
@@ -245,6 +253,14 @@ for(const id of ['river-bend','cinder']){
   const [built,checked]=cli(metal||godot?'deliver':'check',id)
   const result=json(checked.report)
   assert(result.ok&&result.budget.ok&&result.verifiedAllKeys)
+  if(extensions){
+    const {palette}=built
+    assert.deepEqual(palette.admitted,['ashmat'])
+    assert(result.counts.ashmat>0)
+    const [entry]=json(join(base,'products',built.kit,'inputs.json')).modules
+    assert.equal(fileHash(join(game,entry.path)),entry.sha256)
+    study.local={palette,plants:result.counts.ashmat,module:entry.sha256}
+  }
   assert.equal(result.heights,chart.heights)
   assert.deepEqual(result.earthwork,chart.earthwork)
   assert(result.waterProfiles.length===2&&result.waterProfiles.every(p=>p.wet))

@@ -48,7 +48,7 @@ import {dependencyHash} from './deps.mjs'
 import {SPECIES,ATLAS_GROUPS} from './species-registry.mjs'
 import {compilePnwAtlases} from './botanical-atlas.mjs'
 import {growSpecies} from './archetypes.mjs'
-import {loadPrebuiltSpecies} from './thrum-assets.mjs'
+import {loadPrebuiltSpecies,optimizeLosslessPng} from './thrum-assets.mjs'
 
 export function fingerprint(names){
   return {...Object.fromEntries([...names,'../world/terrain.mjs'].map(f=>[f,fileHash(join(tools,f))])),dependencies:dependencyHash}
@@ -125,7 +125,10 @@ async function compile(out,spec,root,worldLayers){
     else local[role]=localLayer(root,source)
   }
   const files=fingerprint(catalogFiles(jobs.map(q=>q.kind)))
+  if(jobs.some(q=>Object.hasOwn(SPECIES,q.kind)))files['thrum-assets.mjs']=fileHash(join(tools,'thrum-assets.mjs'))
   const input={scope,canopy,understory,profile,selected,sources,layers,files,node:process.version,sharp:sharp.versions.sharp,vips:sharp.versions.vips}
+  const modules=jobs.map(q=>SPECIES[q.kind]?.gameModule).filter(Boolean)
+  if(modules.length)input.modules=modules
   const key='kit-'+stamp(input),dir=join(out,key)
   const cache={hit:true,built:[],reused:[]}
   const report=await publish(dir,async dir=>{
@@ -210,6 +213,12 @@ async function compile(out,spec,root,worldLayers){
       if(missingPnw.length){
         const atlases=[...new Set(missingPnw.flatMap(k=>SPECIES[k].atlas))]
         await compilePnwAtlases(dir,atlases)
+        // A shared image may arrive from a cached and a procedural family
+        // in the same kit. Their encoded bytes must agree, not just pixels.
+        for(const key of atlases){
+          const group=ATLAS_GROUPS[key]
+          if(!group.source&&group.file.endsWith('.png'))await optimizeLosslessPng(join(dir,group.file))
+        }
         let traceLeafAtlas=null
         for(const k of missingPnw){
           const sp=SPECIES[k]

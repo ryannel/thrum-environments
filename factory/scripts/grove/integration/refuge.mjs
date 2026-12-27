@@ -1,0 +1,158 @@
+// Original game-side import fixture for the two-biome layout study.
+// The offset overhang, thin bevels, open windows and narrow entrance
+// exercise bearing, UVs, per-primitive materials and jamb clearance.
+// Only the test game knows this building. No generator recognises it.
+import {join} from 'node:path'
+import {mkdirSync} from 'node:fs'
+import {BoxGeometry,Vector3,Quaternion,CylinderGeometry} from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import sharp from 'sharp'
+import {Document} from '../gltf.mjs'
+import {asModel} from '../read.mjs'
+import {basis} from '../basis.mjs'
+
+export async function makeShelter(root,kit){
+  mkdirSync(root,{recursive:true})
+  for(const [id,res] of [['drift',512],['gneiss',384],['drift.normal',256]])
+    await sharp(join(kit,id+'.jpg')).resize(res,res).png().toFile(join(root,id+'.png'))
+  const doc=new Document({wind:false,processPart:part=>{
+    if(!doc.g.materials[doc.materials.get(part.material)].normalTexture)return part
+    part.attributes.TANGENT=new Float32Array(part.attributes.POSITION.length/3*4)
+    return basis(part)
+  }})
+  const bins=new Map()
+  function paint(id,texture,tint,rough=.86,metal=0){
+    const pbr={baseColorFactor:[...tint,1],roughnessFactor:rough,metallicFactor:metal}
+    if(texture)pbr.baseColorTexture=doc.texture(texture+'.png')
+    const m={name:id,pbrMetallicRoughness:pbr}
+    if(texture==='drift')m.normalTexture={...doc.texture('drift.normal.png'),scale:.36}
+    doc.materials.set(id,doc.g.materials.push(m)-1)
+    bins.set(id,{p:[],n:[],uv:[],i:[]})
+  }
+  paint('timber','drift',[.58,.36,.19]);paint('heart','drift',[.47,.29,.145]);paint('pale','drift',[.64,.45,.28])
+  paint('structural','drift',[.31,.17,.095]);paint('eaves','drift',[.18,.108,.073])
+  paint('masonry','gneiss',[.59,.66,.68]);paint('coping','gneiss',[.87,.88,.85])
+  paint('roof','gneiss',[.068,.165,.174],.58,.38);paint('seam','gneiss',[.14,.28,.27],.5,.48)
+  paint('oxide','drift',[.72,.123,.064],.65);paint('iron',null,[.044,.041,.039],.5,.47);paint('brass',null,[.78,.44,.155],.43,.57)
+  let seed=6
+  const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  function add(id,g,[x,y,z],rotation,axis){
+    const a=bins.get(id),b=a.p.length/3,dx=r(),dy=r()
+    const t=g.attributes.position
+    for(let i=0;i<t.count;i++){
+      const u=t.getX(i),v=t.getY(i),w=t.getZ(i)
+      a.uv.push(dx+(axis===0?v+w:u+(axis===2?v:w))*.89,dy+[u,v,w][axis]*.61)
+    }
+    if(rotation)g.applyQuaternion(rotation)
+    g.translate(x,y,z)
+    a.p.push(...t.array);a.n.push(...g.attributes.normal.array)
+    for(let i=0;i<(g.index?.count??t.count);i++)a.i.push(b+(g.index?.getX(i)??i))
+  }
+  function box(id,x,y,z,w,h,d,bevel=.007,angle=0){
+    const g=bevel?new RoundedBoxGeometry(w,h,d,1,bevel):new BoxGeometry(w,h,d)
+    const rot=angle?new Quaternion().setFromAxisAngle(new Vector3(0,0,1),angle):null
+    add(id,g,[x,y,z],rot,w>h&&w>d?0:h>d?1:2)
+  }
+  const wood=()=>['heart','timber','pale','timber'][Math.floor(r()*4)]
+  function nail(x,y,z,sign=1,axis='z',s=.018,id='iron'){
+    const mesh=new CylinderGeometry(s*.76,s,.018,6)
+    add(id,mesh,[x,y,z],new Quaternion().setFromUnitVectors(new Vector3(0,1,0),new Vector3(axis==='x'?sign:0,0,axis==='z'?sign:0)),1)
+  }
+  function course(side,a,b,sign,window=false){
+    const front=side==='z'
+    function block(mat,u,y,h,w,d,offset=0,bevel=.007){
+      const c=sign*((front?1.856:2.556)+offset)
+      box(mat,front?u:c,y,front?c:u,front?w:d,h,front?d:w,bevel)
+    }
+    const span=b-a,mid=(b+a)/2
+    block('eaves',mid,.172,.34,span,.194)
+    for(let j=0;j<2;j++){
+      const n=Math.ceil(span/.62)
+      for(let i=0;i<n;i++){
+        const lo=a+span*Math.max(0,i-(j?.4:0))/n,hi=a+span*(i+1===n?1:(i+1-(j?.4:0))/n)
+        block('masonry',(lo+hi)/2,.087+j*.168,.174,hi-lo-.007,.258,r()*.008,.019)
+      }
+    }
+    block('coping',mid,.367,.09,span+.016,.282,0,.012)
+    block('structural',mid,.469,.121,span,.208)
+    const n=Math.round(span/.17)
+    const low=window?1.054:2.383
+    block('eaves',mid,(low+.518)/2,low-.518,span,.047,-.034)
+    for(let i=0;i<n;i++){
+      const u=a+(i+.5)*span/n
+      block(wood(),u,(low+.518)/2,low-.518,span/n-.003,.089,.031+r()*.006)
+      for(const y of [.57,low-.063])nail(front?u:sign*2.636,y,front?sign*1.936:u,sign,side,.011)
+    }
+    if(window){
+      block('structural',mid,1.076,.103,span,.238)
+      block('oxide',mid,1.136,.032,span,.259)
+      for(const u of [a+.044,b-.044])block('structural',u,1.74,1.25,.086,.165)
+      if(span>2.2)block('heart',mid,1.74,1.25,.111,.156)
+    }else{
+      block('heart',mid,.638,.065,span,.059,.086)
+      block('heart',mid,2.214,.065,span,.059,.086)
+    }
+    block('structural',mid,2.378,.189,span+.035,.228)
+  }
+  for(const s of [-1,1]){
+    for(const z of [-1.858,1.858]){
+      box('masonry',s*2.559,.207,z,.28,.414,.28,.016)
+      box('structural',s*2.559,1.437,z,.24,2.16,.24)
+      for(const y of [.454,2.238]){
+        box('iron',s*2.559,y,z,.259,.097,.259,.004)
+        nail(s*2.559,y,z+Math.sign(z)*.13,Math.sign(z),'z',.021,'brass')
+      }
+    }
+    course('z',s<0?-2.45:.985,s<0?-.985:2.45,-1)
+    course('z',s<0?-2.45:.093,s<0?-.093:2.45,1,true)
+    course('x',-1.752,1.752,s,true)
+    box('structural',.956*s,1.244,-1.859,.209,2.488,.247)
+    box('iron',.956*s,.143,-1.859,.228,.286,.26)
+    box('oxide',1.045*s,1.321,-1.989,.042,2.33,.034,.003)
+    for(const y of [.23,.52,2.15,2.32])nail(.951*s,y,-1.987,-1,'z',.021,'brass')
+    box('heart',2.564*s,2.516,0,.229,.141,5.08)
+  }
+  box('structural',0,1.251,1.854,.21,2.502,.235)
+  box('structural',0,2.374,-1.86,2.137,.209,.266)
+  for(const s of [-1,1]){
+    for(let k=-15;k<=15;k++){
+      const x=k*.16,h=.965-Math.abs(x)*.37
+      box(wood(),x,2.468+h/2,s*1.858,.16,h,.109,.004)
+    }
+    box('eaves',0,2.479,s*1.858,5.72,.129,.277)
+    box('structural',0,2.508,s*2.33,5.84,.137,.188)
+    box('oxide',0,2.582,s*2.429,5.8,.047,.036,.004)
+    for(const d of [-1,1]){
+      box('structural',d*.761,2.792,s*2.34,1.484,.087,.12,.005,d*.364)
+      box('timber',d*2.194,2.128,s*2.019,1.064,.132,.138,.008,d*-.698)
+      for(const t of [-1,1])nail(d*(2.194+t*.327),2.128-t*.274,s*2.097,s,'z',.021,'brass')
+    }
+  }
+  box('structural',0,3.319,0,.18,.221,5.385)
+  for(const s of [-1,1]){
+    const tilt=-s*Math.atan(.373),slope=Math.hypot(3.117,1.163)
+    for(let i=-5;i<=5;i++)
+      box('structural',s*1.518,2.852,i*.501,slope,.147,.117,.009,tilt)
+    box('eaves',s*1.558,2.95,0,slope,.106,5.353,.005,tilt)
+    box('roof',s*1.558,3.02,0,slope+.013,.055,5.414,.004,tilt)
+    for(let i=-7;i<=7;i++)
+      box('seam',s*1.56,3.066,i*.38,slope+.033,.055,.024,.004,tilt)
+    box('seam',s*3.13,2.414,0,.041,.125,5.426,.005)
+    for(const z of [-2.661,2.661]){
+      box('structural',s*1.548,2.875,z,slope+.043,.16,.135,.009,tilt)
+      box('oxide',s*1.54,2.853,z+Math.sign(z)*.071,slope+.033,.057,.024,.004,tilt)
+    }
+  }
+  box('seam',0,3.629,0,.153,.102,5.487,.02)
+  // diamond trail marker with inset enamel ridge
+  box('brass',0,2.828,-2.445,.458,.458,.044,.008,Math.PI/4)
+  box('oxide',0,2.828,-2.471,.408,.408,.028,.009,Math.PI/4)
+  for(const s of [-1,1])box('brass',s*.074,2.83,-2.49,.222,.031,.023,.003,-s*.85)
+  box('brass',0,2.784,-2.49,.024,.15,.022,.004)
+  const parts=[...bins].map(([material,{p,n,uv,i}])=>({material,indices:Uint32Array.from(i),attributes:{
+    POSITION:Float32Array.from(p),NORMAL:Float32Array.from(n),TEXCOORD_0:Float32Array.from(uv)}}))
+  const info=doc.add(asModel({name:'refuge',parts}))
+  doc.place('refuge')
+  doc.glb(join(root,'shelter.glb'),root)
+  return info
+}

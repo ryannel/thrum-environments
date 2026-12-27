@@ -32,6 +32,19 @@ At [72bf816](https://github.com/ryannel/thrum-environments/commit/72bf816) with 
 | River Bend | 1.43 s | 366 | 18 | Byte-identical | 0.672 m |
 | Cinder Reach | 1.24 s | 250 | 30 | Byte-identical | 0.667 m |
 
+### Check a game-owned structure
+
+Add `--embed` to replace the pad with a [test shelter](../factory/scripts/grove/integration/refuge.mjs). The study builds one textured GLB from local ingredients, saves it under the game, and runs `embed` and `check` for both worlds. The 5.4 × 4 m wall line leaves a 1.6 m door. Try moving the path end through a jamb or lowering the lintel across the opening to exercise rejection. The GLB and placement manifests are retained with the proof.
+
+With `--embed --metal`, inspect the approach, footings, threshold, interior and back wall. The study also plans a path ending inside and checks packed grass, gravel and fallen needle records against the footprint and apron. The first paired run with Thrum 822bd8f had zero clipped pixels across 32 views. Each model had 788 distinct contact positions within 1 mm of the delivered ground. The texture column counts the actual Metal projection. The mesh column is the shared preflight estimate. Each game retains its own budget.
+
+| World | Shared mesh bytes | ASTC4x4 bytes | Wall-side plants and debris | Fine placements crossing the footprint or entry |
+|---|---:|---:|---:|---:|
+| River Bend | 44,355,512 | 67,019,088 | 189 | 0 of 195,814 |
+| Cinder Reach | 15,010,596 | 67,042,480 | 178 | 0 of 59,835 |
+
+One view in each game kept the water simulation idle with the water offscreen. The camera check found no missed visible water. On Godot 4.5.1 headless, nine rays crossed the opening and twelve stopped on the jambs and walls in each map. This tests physics separately from visual review.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

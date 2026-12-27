@@ -60,7 +60,8 @@ export function checkWalkway(f,world,ground,player={},resolution=1){
     return step
   })
   const guards=f.guards?{guardPosts:f.guards.posts.length,rails:f.guards.bodies.length*f.guard.rail.heights.length}:{}
-  return {id,boards,flights,length,grade,maxStep,entries,minClearance,depth,samples,freeWidth,...guards}
+  const drainage=f.boardGap?{boardGap:f.boardGap,joints:runs.reduce((n,r)=>n+(r.rise?0:r.count-1),0)}:{}
+  return {id,boards,flights,length,grade,maxStep,entries,minClearance,depth,samples,freeWidth,...guards,...drainage}
 }
 
 export function checkPiles(id,piles,grid,ground,resolution=1){

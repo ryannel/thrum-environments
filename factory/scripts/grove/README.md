@@ -661,7 +661,7 @@ Choose the two landings first. Use `blueprint` to read the bank heights, water l
   "kind": "walkway", "id": "crossing",
   "points": [[-24.5,-22],[-22.55,-22.25],[-16.55,-21.55],[-14,-22]],
   "levels": [0.72,1.31,1.31,0.45],
-  "width": 1.76, "tread": 0.32,
+  "width": 1.76, "tread": 0.32, "boardGap": 0.008,
   "asset": ["../props/board-0.glb","../props/board-1.glb","../props/board-2.glb"],
   "support": {"asset":"../props/pile.glb","spacing":2.08,"inset":0.24,"braces":true},
   "guard": {
@@ -673,6 +673,7 @@ Choose the two landings first. Use `blueprint` to read the bank heights, water l
 
 - Give `points` or reference a named `path`. A named route follows the deck for its full length and leaves the ground underneath intact. Use separate paths to approach the ends. For a level dock replace `levels` with a single absolute `elevation`. Both ends must be walkable from the ground, so a dock needs a landing at its far end as well.
 - Each change of level becomes a flight of stairs with a horizontal board at each end. `tread` gives the maximum centreline depth in metres. The fitter divides each run into equal intervals and mitres the boards at a bend. Allow at least 0.15 m per board on the inside and enough room for both post bases. Open a tight turn or add length to reduce the grade.
+- For drainage, set `boardGap` to 0.001–0.012 m. Zero or omission keeps boards flush. The example cuts 18 openings of 8 mm measured along the level span. Turns, landings and stair flights stay closed. The 0.15 m minimum applies after trimming. The guard posts move to whole boards and the walking surface remains continuous. Compare `boardGap` and `joints` in the blueprint and the delivered check.
 - Model a flat board in metres with X along the path, Z across the deck and +Y up. The fitter scales Z to `width` (0.7–12 m), scales thickness in proportion, and fits X to each interval. Use one GLB or a repeating sequence of the same fitted thickness, at least 25 mm. Model piles as upright timbers long enough to reach 1 cm into the bed on the lowest side. The same timber forms the sloping beams and optional cross ties and knee braces. `support.inset` measures inward from either edge. `spacing` limits the distance between supports to 0.5–8 m. `support.scale` defaults to 1.
 - Omit `guard` for an open deck. For `left`, `right` or `both` use an upright post and a rail along X. Looking along the path, right is positive local Z. Keep the entire scaled post inside `radius`. Give rail centre heights above the walking surface. The guard follows the support spacing limit, seats on whole treads and blocks the player. Leave the player radius plus 0.11 m clear on each side of the centreline.
 - Run `blueprint` for footprint, steps and landing heights. Run `embed` to fit the meshes and `check` to measure the final terrain. Read `walkways[]` for `grade`, `maxStep`, `entries`, `freeWidth`, `minClearance` above soil, `minSeat` below soil and `maxError` at the assembled tread tops. Each crossing ships as one GLB. Inspect both approaches, the underside, the turns and the view back across the water.

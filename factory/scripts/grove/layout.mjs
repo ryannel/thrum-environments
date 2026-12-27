@@ -112,7 +112,7 @@ export function compileLayout(world){
       return dresser(f,routes,inside)
     }
     if(kind==='walkway'){
-      check(f,['points','path','width','tread','asset','support','levels','elevation','guard'])
+      check(f,['points','path','width','tread','boardGap','asset','support','levels','elevation','guard'])
       return walkway(f,routes,inside)
     }
     if(kind==='boulders'){

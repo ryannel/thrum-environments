@@ -1,6 +1,6 @@
 // A game-side crossing of the layout study's side channel. The kept fir
 // at River Bend needs its whole wind envelope, including its distant tier.
-export function addCrossing(world,cinder,boards=[0,1,2,3,4,0,3,2,1,4,3]){
+export function addCrossing(world,cinder,boards=[0,1,2,3,4,0,3,2,1,4,3],boardGap=0){
   const z=cinder?-22:-19.4
   const path={id:'braid-path',width:1.76,points:[[-24.5,z],[-22.55,z-.25],[-16.55,z+.45],[-14,z]]}
   world.paths.push(path)
@@ -9,7 +9,7 @@ export function addCrossing(world,cinder,boards=[0,1,2,3,4,0,3,2,1,4,3]){
     // between the two channels. Keep its full width across the boards.
     {kind:'pad',id:'east-landing',center:[-13.5,z],size:[cinder?2.5:1,2.5],elevation:.32,feather:1.8},
     {kind:'walkway',id:'crossing',path:path.id,width:path.width,tread:.32,levels:[.72,1.31,1.31,.45],
-      asset:boards.map(i=>'../props/board-'+i+'.glb'),
+      asset:boards.map(i=>'../props/board-'+i+'.glb'),...(boardGap?{boardGap}:{}),
       support:{asset:'../props/pile.glb',spacing:2.08,inset:.24,braces:true},
       guard:{side:'both',inset:.19,radius:.115,asset:'../props/post.glb',scale:.82,
         rail:{asset:'../props/rail.glb',scale:.78,heights:[.43,.963]}}})

@@ -248,13 +248,15 @@ test('a deck survey measures the water under the route and shows the steps witho
   w.paths=[]
   w.features=[{kind:'stream',id:'braid',points:[[-2,-34],[-10,-31],[-17,-28],[-20,-21],[-16,-16],[-6,-12]],
     width:4.7,depth:.74,feather:3.5}]
-  addCrossing(w,true)
+  addCrossing(w,true,undefined,.008)
   save(file,w)
   const land=landscape(plan.file,plan)
   const {summary:s,profiles}=blueprint(land,plan.profile.player)
   assert(validate(s),JSON.stringify(validate.errors))
   const [q]=s.walkways
   assert.equal(q.boards,35)
+  assert.equal(q.joints,18)
+  assert.equal(q.boardGap,.008)
   assert.equal(q.guardPosts,14)
   assert.equal(q.rails,24)
   assert.equal(q.freeWidth,1.15)

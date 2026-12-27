@@ -59,6 +59,43 @@ test('a change in elevation makes stairs and the two edges meet on a skew cut at
   assert.equal(cover(-3,-1).floor,0)
 })
 
+test('only level joints drain and every guard station retains a full bearing',()=>{
+  const f=plan({guard,boardGap:.008,path:path.id,points:undefined})
+  const s=checkWalkway(f,world,ground),r=f.runs[1]
+  assert.equal(s.boardGap,.008)
+  assert.equal(s.joints,r.count-1)
+  assert.deepEqual(f.runs,plan().runs)
+  const height=deckSurface(f.runs,ground)
+  for(let i=1;i<r.count;i++)near(height(...deckPoint(r,i/r.count,0)),r.level)
+  let interior=0
+  for(const p of f.guards.posts){
+    const t=station(r,p.x,p.z)
+    if(t>1e-6&&t<1-1e-6){
+      near(t*r.count%1,.5)
+      interior++
+    }
+  }
+  assert(interior>=4)
+  assert(f.guards.bodies.every(b=>Math.hypot(b.x-b.endX,b.z-b.endZ)<=f.support.spacing+1e-6))
+  assert.deepEqual(checkWalkway(plan({boardGap:0}),world,ground),checkWalkway(plan(),world,ground))
+})
+
+test('the 150 mm tread minimum applies to the actual wood remaining at the inside edge',()=>{
+  for(const boardGap of [-.01,.0001,.013,null,NaN,'0.008']){
+    assert.throws(()=>plan({boardGap}),e=>e.diagnostic?.code==='WALKWAY_GAP'&&
+      e.diagnostic.path==='features/crossing/boardGap'&&e.diagnostic.unit==='m')
+  }
+  const deck=(length,boardGap)=>plan({points:[[0,0],[length,0]],tread:.2,levels:[.6,.6],boardGap})
+  assert.equal(deck(.15,.012).boards,1)
+  assert.equal(deck(.312,.012).boards,2)
+  assert.equal(deck(.486,.012).boards,3)
+  for(const n of [.31,.483])assert.throws(()=>deck(n,.012),e=>e.diagnostic?.code==='WALKWAY_TREAD'&&
+    e.diagnostic.actual<.15&&e.diagnostic.limit===.15&&e.diagnostic.run===0)
+  const turn={points:[[0,0],[1,0],[2,.5]],levels:[.6,.6,.6],tread:.2}
+  assert.equal(plan(turn).runs[0].count,5)
+  assert.throws(()=>plan({...turn,boardGap:.011}),/tread below/)
+})
+
 test('the crossing checks the interior and both edges of every tread and each support',()=>{
   const f=plan(),g=checkWalkway(f,world,ground,{},4)
   assert.equal(g.flights,2)
@@ -196,6 +233,35 @@ test('one assembled GLB fits both bends and treads, sharing paint and leaving no
   assert.equal(model.warnings,0)
   assert.deepEqual(q.matrix[3],[-9,0,-1,1])
   assert.equal(p.key,(await importPlan()).key)
+  const shut=await makeWalkway(plan({boardGap:0}),[a,b],post)
+  assert.equal(shut.model.hash,model.hash)
+  const gap=.008,open=await makeWalkway(plan({boardGap:gap}),[a,b],post)
+  assert.notEqual(open.model.hash,model.hash)
+  assert.equal(open.model.triangles,model.triangles)
+  assert.equal(open.model.meshBytes,model.meshBytes)
+  assert.deepEqual(open.piles,shut.piles)
+  // Measure the exported edges independently in the frame of the
+  // middle run. The two sides of the skew joint must open equally.
+  const flat=f.runs[1],[ox,oy,oz]=open.at
+  for(let i=0;i<=flat.count;i++)for(const sign of [-1,1]){
+    const [x,z]=deckPoint(flat,i/flat.count,sign*flat.half)
+    const cuts=new Set()
+    for(const {attributes:{POSITION:p}} of open.model.geometry)for(let k=0;k<p.length;k+=3){
+      const dx=p[k]+ox-x,dz=p[k+2]+oz-z
+      if(Math.hypot(dx,dz)<.05&&Math.abs(p[k+1]+oy-flat.level)<1e-5)
+        cuts.add(Math.round((flat.u*dx+flat.v*dz)*1e5))
+    }
+    assert.deepEqual(cuts,new Set(i&&i<flat.count?[-400,400]:[0]))
+  }
+  const lights=await makeWalkway(plan({boardGap:gap}),[a],post)
+  let j=0
+  for(const r of f.runs)for(let i=0;i<r.count;i++){
+    const [x,,z]=lights.model.lights[j++].position
+    const [px,pz]=deckPoint(r,(i+.5)/r.count,0)
+    const shift=r.rise?0:(Number(i>0)-Number(i+1<r.count))*gap/4
+    near(x+lights.at[0],px+r.u*shift)
+    near(z+lights.at[2],pz+r.v*shift)
+  }
   await assert.rejects(makeWalkway(f,[a],post,1000),/mesh bytes/)
   const warped=await box('warped',.3,.09,1.7,.1)
   await assert.rejects(makeWalkway(f,[warped],post),/flat board/)

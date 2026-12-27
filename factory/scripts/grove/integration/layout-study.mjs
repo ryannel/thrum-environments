@@ -193,7 +193,7 @@ for(const id of ['river-bend','cinder']){
       wall:{asset:['../props/panel.glb','../props/returns.glb','../props/bond.glb'],height:.31,step:.27,cap:.08,
         ...(terraces?{height:c?.81:.58,maxCourseChange:1}:{})}})
   }
-  const traverse=crossing?addCrossing(world,c,stock?[0,1,2,0,2,1,0,1,2,1,0,2,1]:undefined):null
+  const traverse=crossing?addCrossing(world,c,stock?[0,1,2,0,2,1,0,1,2,1,0,2,1]:undefined,stock ? .008 : 0):null
   const original=fileHash(terrain)
   let edited
   function apply(){
@@ -329,6 +329,7 @@ for(const id of ['river-bend','cinder']){
   if(crossing){
     const [f]=chart.walkways
     assert(f.depth>.7&&f.boards===35&&f.flights===2&&f.rails===24&&f.guardPosts===14)
+    if(stock)assert(f.boardGap===.008&&f.joints===18)
     assert.equal(chart.paths.find(p=>p.id==='braid-path').maxDepth,0)
   }
   assert(chart.paths.every(p=>!p.issues.length)&&chart.water.profiles.every(p=>p.wet))
@@ -353,6 +354,7 @@ for(const id of ['river-bend','cinder']){
   if(crossing){
     const [f]=result.walkways
     assert(f.posts===14&&f.minSeat>1&&f.depth>.7&&f.maxError<=.001)
+    if(stock)assert(f.boardGap===.008&&f.joints===18)
     assert(f.samples>chart.walkways[0].samples&&f.minClearance>.09)
     study.walkway=f
   }

@@ -32,6 +32,8 @@ For [stepped walls](../../../factory/scripts/grove/README.md#fit-a-stepped-mason
 
 For a [boardwalk or stairs](../../../factory/scripts/grove/README.md#cross-water-with-a-boardwalk-and-stairs), use `kind: "walkway"`. Reference a `path` to follow its points without grading the channel. Give `levels` for absolute tread heights at each turn or `elevation` for one level. A `guard` needs posts and rails. Read `walkways[]` in the finished check, including both `entries`, `maxStep`, `freeWidth` and `minSeat`. Test the crossing from both banks and inspect the support timbers at water level.
 
+Try `"boardGap": 0.008` for drainage on level spans. Inspect the 8 mm openings from above and check `joints`. Keep at least 150 mm of wood at the inside of a turn. Omit the field for flush boards. The collision surface stays continuous.
+
 `terrain` can stand alone. `build` places assets across it. `check` tests the whole map. `attach` brings the result into a Thrum or Godot game that keeps its player and camera. `stage` prepares an edition without changing the game. Compare with `changes` and switch or restore with `activate`. In Thrum, `contacts` checks the staged ground and `continuity --pixels --edition` replays an earlier walk to find visible detail changes. `browser … export` includes a Thrum WebGPU module for your own canvas. Prove rendering in the game. `preview` uses Three.js. In Thrum, `explore` uses `native … reach` and recordings to find terrain past playtests missed.
 
 Use `continuity TAKE --pixels --frames 144 --site KEY` to recheck the change into one recorded frame. Choose the frame and placement key from `switches.json`. For a stretch of motion use `--frames 120-167`. Keep the same recording and add `--against NEW_TAKE` for a comparison.

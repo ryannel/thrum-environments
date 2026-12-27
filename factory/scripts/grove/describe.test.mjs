@@ -124,6 +124,8 @@ test('invalid layouts, source pins, grades and device profiles are rejected befo
   assert(!feature({...get('pond'),radius:8}))
   assert(!feature({...get('line'),path:'test'}))
   assert(!feature({...get('walkway'),levels:[1,2]}))
+  for(const boardGap of [0,.001,.012])assert(feature({...get('walkway'),boardGap}))
+  for(const boardGap of [null,'0.004',-.001,.0005,.013])assert(!feature({...get('walkway'),boardGap}))
   assert(!feature({...get('embed'),entry:{side:'north',width:1,depth:2}}))
   assert(!feature({...get('pad'),elevaton:3}))
   assert(!path({...schemas.path.examples[0],maxGrade:0}))

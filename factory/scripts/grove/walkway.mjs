@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {deckPoint,deckCorners,topOf} from '../world/deck.mjs'
 import {mix} from './math.mjs'
 import {crossingSpan} from './line-clearance.mjs'
+import {requireValue} from './problems.mjs'
 
 const finite=Number.isFinite
 const glb=s=>typeof s==='string'&&/\.glb$/i.test(s)
@@ -26,7 +27,7 @@ function miter(a,b,u,v){
 }
 
 export function walkway(f,routes,inside){
-  const {id,width,tread,asset,support:s,elevation,levels}=f
+  const {id,width,tread,boardGap=0,asset,support:s,elevation,levels}=f
   const path=routes.find(p=>p.id===f.path)
   assert((f.points!==undefined)!==(f.path!==undefined)&&(!f.path||path),
     id+' needs points or a known path ID')
@@ -34,6 +35,9 @@ export function walkway(f,routes,inside){
   assert(Array.isArray(points)&&points.length>=2&&points.every(inside),id+' needs at least two points in the survey')
   assert(finite(width)&&width>=.7&&width<=12&&finite(tread)&&tread>=.15&&tread<=4,
     id+' needs width 0.7–12 m and tread 0.15–4 m')
+  requireValue(boardGap===0||finite(boardGap)&&boardGap>=.001&&boardGap<=.012,
+    id+' needs closed joints or a board gap of 1–12 mm','WALKWAY_GAP','features/'+id+'/boardGap',
+    boardGap,{closed:0,min:.001,max:.012},'Omit boardGap or enter the opening in metres, e.g. 0.008.',{unit:'m'})
   assert(glb(asset)||Array.isArray(asset)&&asset.length&&asset.every(glb),id+' needs a board GLB or sequence')
   assert(s&&Object.keys(s).every(k=>['asset','spacing','inset','scale','braces'].includes(k))&&glb(s.asset)&&
     finite(s.spacing)&&s.spacing>=.5&&s.spacing<=8&&finite(s.inset)&&s.inset>0&&s.inset<width/2&&
@@ -57,7 +61,12 @@ export function walkway(f,routes,inside){
     r.enter=miter(runs[i-1],r,u,v)
     r.leave=miter(r,runs[i+1],u,v)
     const short=length-half*Math.abs(r.leave-r.enter)
-    assert(short/count>=.15-eps,id+' has a tread below 0.15 m at run '+i+'. Open the bend or adjust the tread.')
+    // At a turn and at a landing the end of the run stays flush.
+    // Two boards lose half a gap each. An interior board loses a full gap.
+    const trim=r.rise||count===1?0:count===2?boardGap/2:boardGap
+    requireValue(short/count-trim>=.15-eps,id+' has a tread below 0.15 m at run '+i,
+      'WALKWAY_TREAD','features/'+id+'/tread',short/count-trim,.15,
+      'Open the bend, increase the tread or reduce the board gap.',{run:i,unit:'m'})
     const face=deckCorners(r)
     assert(face.every(inside),id+' extends outside the survey on run '+i)
     for(let j=0;j<i-1;j++)assert(separate(face,corners[j])||separate(corners[j],face),
@@ -102,10 +111,10 @@ function stairStops(id,a,b,count,short,long,spacing,diameter){
   return stops.reverse()
 }
 
-// Keep posts over solid wood. A flat run can space them evenly, but a
-// stair flight needs a full tread under each post. At a shared cut the
+// Keep posts over solid wood. A deck with drainage gaps needs the same
+// full treads under posts as a flight of stairs. At a shared cut the
 // two adjacent treads are level and the pair of runs shares one post.
-function guards({id,guard:g,runs,width,support}){
+function guards({id,guard:g,runs,width,support,boardGap=0}){
   const valid=k=>k===undefined||finite(k)&&k>0
   assert(g&&Object.keys(g).every(k=>['side','inset','radius','asset','scale','rail'].includes(k))&&
     ['left','right','both'].includes(g.side)&&glb(g.asset)&&valid(g.scale)&&
@@ -128,11 +137,12 @@ function guards({id,guard:g,runs,width,support}){
       const a=index?0:.5/count,b=index===runs.length-1?1-.5/count:1
       assert(b>a,id+' guard needs two or more boards')
       const pitch=Math.hypot(1,Math.max(Math.abs(r.enter),Math.abs(r.leave)))
-      if(r.rise||!index||index===runs.length-1)assert(short/count>=2*radius*pitch-1e-6,
+      const gap=r.rise||count===1?0:boardGap
+      if(r.rise||gap||!index||index===runs.length-1)assert(short/count-gap>=2*radius*pitch-1e-6,
         id+' guard overhangs its board. Use a smaller post or a deeper tread.')
       const stops=[]
       if(!index)stops.push(a)
-      if(!r.rise){
+      if(!r.rise&&!gap){
         const n=Math.ceil((b-a)*long/spacing)
         for(let i=1;i<=n;i++)stops.push(mix(a,b,i/n))
       }else stops.push(...stairStops(id,a,b,count,short,long,spacing,2*radius))

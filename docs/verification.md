@@ -212,6 +212,8 @@ node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/prop-study.mj
 
 Supply `--against DIR` after the study directory for a read-only check of an existing asset library. Look in `proof/props.json` and the individual review folders. Pass `--stock --edit --cold --metal` to the layout study to fit the guard posts, rails, marker, piles and three treads to both biomes. Repeat with `--stock --edit --lamps --godot` for ground and light checks. The layout study retains the standalone receipts alongside the assembled GLBs.
 
+The stock crossing adds 18 drainage joints between the 19 boards of the level span. Check for `boardGap: 0.008` and `joints: 18` on the survey and in `walkways[]` after delivery. Each assembly checks the 105 board heights and casts 162 additional rays into the openings. Inspect the joint, landing and stringer cameras. Check both player journeys with a continuous collision surface. The [fitting tests](../factory/scripts/grove/walkway.test.mjs) measure both edges of a skew joint on the exported mesh and check for byte equality when gaps are disabled.
+
 ### Check a lantern line
 
 Run the layout study with `--lamps --crossing --edit --cold --metal` and repeat in a fresh directory with `--lamps --crossing --edit --godot`. Add `--craft` for the local plant, material and prop reviews. [The lantern](../factory/scripts/grove/props/waylamp.mjs) uses a wood post, a metal boot, a raised enamel marker, a fluted luminous lens and a folded copper cap. Each of the three posts carries two 20 cd sources with 6.4 m range on the trail side. The three supplied levels use 3,944, 896 and 484 triangles. The study seats the nearest level.

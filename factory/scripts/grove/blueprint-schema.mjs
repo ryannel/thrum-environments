@@ -5,6 +5,7 @@ const list=items=>({type:'array',items})
 const tuple=n=>({...list(number),minItems:n,maxItems:n})
 const point=tuple(2)
 const modules={anyOf:[text,{...list(text),minItems:1}]}
+const boardGap={oneOf:[{const:0},{type:'number',minimum:.001,maximum:.012}]}
 const record=(properties,optional=[])=>({type:'object',properties,
   required:Object.keys(properties).filter(k=>!optional.includes(k)),additionalProperties:false})
 const issue=record({code:{enum:['grade','depth','width','bounds','footing']},path:text,at:point,limit:number,actual:number})
@@ -13,7 +14,7 @@ const path=record({id:text,kind:{enum:['trail','footpath','road']},width:positiv
   maxDepth:number,issues:list(issue)})
 const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline','boulders','ledge',
   'embed','line','walkway','pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
-  tread:positive,levels:list(number),support:record({asset:text,spacing:positive,inset:positive,scale:positive,
+  tread:positive,boardGap,levels:list(number),support:record({asset:text,spacing:positive,inset:positive,scale:positive,
     braces:{type:'boolean'}},['scale','braces']),
   guard:record({side:{enum:['left','right','both']},radius:positive,inset:positive,asset:text,scale:positive,
     rail:record({asset:text,heights:list(positive),scale:positive},['scale'])},['scale']),
@@ -27,7 +28,7 @@ const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','mead
     rise:{type:'number',not:{exclusiveMinimum:-.01,exclusiveMaximum:.01}},count:{type:'integer',minimum:1}},['count']),
   entry:record({side:{enum:['+x','-x','+z','-z']},width:positive,depth:positive,offset:number},['offset'])},
   ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth','entry','talus',
-    'path','spacing','start','end','offset','gaps','rail','wall','terraces','tread','levels','support','guard'])
+    'path','spacing','start','end','offset','gaps','rail','wall','terraces','tread','boardGap','levels','support','guard'])
 const line=record({id:text,radius:positive,length:positive,spans:list({...list({type:'integer',minimum:0}),minItems:2,maxItems:2}),
   posts:list(record({id:text,center:point,station:number,yaw:number,level:number}))})
 const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},
@@ -54,7 +55,8 @@ export const blueprintSchema={
       maxError:{type:'number',minimum:0}})),
     walkways:list(record({id:text,boards:{type:'integer',minimum:1},flights:{type:'integer',minimum:0},
       length:positive,grade:number,maxStep:number,entries:point,minClearance:positive,depth:number,samples:{type:'integer',minimum:4},
-      freeWidth:positive,guardPosts:{type:'integer',minimum:2},rails:{type:'integer',minimum:1}},['guardPosts','rails'])),
+      freeWidth:positive,guardPosts:{type:'integer',minimum:2},rails:{type:'integer',minimum:1},boardGap,joints:count},
+      ['guardPosts','rails','boardGap','joints'])),
     terraces:list(record({id:text,tiers:list(record({level:number,areaM2:positive,
       samples:{type:'integer',minimum:3},maxError:{type:'number',minimum:0,maximum:.001}}))})),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),

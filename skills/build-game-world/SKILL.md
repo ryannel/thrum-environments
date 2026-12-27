@@ -33,7 +33,7 @@ On steep banks, use `line.wall` for level masonry between piers. Set the step to
 
 To step a pad, put `terraces` on a side away from the door. Check how much flat ground survives on each tier in `blueprint` and compare it with `embeds[].terraces` after delivery. Keep the tread and the apron clear.
 
-For water crossings, survey both landings first. Use `walkway` with game boards, support timber and optional guards. Check every change of level and the shortest inside tread. Compare `walkways[]` against the player's limits and walk both ways. Keep other routes clear of the underside.
+For water crossings, survey both landings first. Use `walkway` with game boards, support timber and optional guards. Check every change of level and the shortest inside tread after any `boardGap` cut. Compare `walkways[]` against the player's limits and walk both ways. Keep other routes clear of the underside.
 
 For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
 

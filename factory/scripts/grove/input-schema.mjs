@@ -66,7 +66,8 @@ const feature=oneOf(
   shape('line',{...along,radius:postRadius,spacing:{...positive,maximum:16},offset:number,yaw:number,scale:positive,
     start:nonnegative,end:positive,rail:rail(modules),wall,gaps:list(tuple(2,nonnegative))},['asset','radius','spacing'],
     {...either('points','path'),not:fields('rail','wall')}),
-  shape('walkway',{...along,width:range(.7,12),tread:range(.15,4),support,guard,levels:list(number,2),elevation:number},
+  shape('walkway',{...along,width:range(.7,12),tread:range(.15,4),boardGap:oneOf({const:0},range(.001,.012)),
+    support,guard,levels:list(number,2),elevation:number},
     ['asset','width','tread','support'],{allOf:[either('points','path'),either('levels','elevation')]})
 )
 
@@ -201,7 +202,7 @@ export function inputSchemas(){
       {id:'vista',kind:'sightline',points:[[25,10],[0,-25]],width:3},
       {id:'scree',kind:'boulders',center:[32,-14],radius:5,count:7},
       {id:'fence',kind:'line',points:[[24,8],[32,10]],asset:'../props/post.glb',spacing:2,radius:.1},
-      {id:'pier',kind:'walkway',points:[[24,8],[32,8]],asset:'../props/board.glb',tread:.35,width:1.8,elevation:2,
+      {id:'pier',kind:'walkway',points:[[24,8],[32,8]],asset:'../props/board.glb',tread:.35,boardGap:.008,width:1.8,elevation:2,
         support:{asset:'../props/post.glb',spacing:2,inset:.2}}),
     zone:sample('Local density and age controls',zone,{id:'glade',center:[32,12],radius:8,density:{fir:.35}}),
     brief:sample('Family brief',brief,{id:'young-fir',kind:'fir',variants:['young']},json(join(family,'recipes/windswept.json')),

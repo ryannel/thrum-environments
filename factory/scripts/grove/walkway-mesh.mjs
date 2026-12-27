@@ -63,8 +63,7 @@ function batch(id,[ox,oz]){
 // Vertical ray through an authored board. A prop with a tall nail,
 // a missing centre or an upside-down top cannot carry an invisible floor.
 function elevations(model,rays){
-  // Bin the queries, not the triangles. A long deck needs three samples
-  // per board but intersects only a few of them with each triangle.
+  // Bin the queries. Each triangle intersects only a few samples.
   const cells=new Map()
   for(const ray of rays){
     const key=Math.floor(ray.x)+'/'+Math.floor(ray.z)
@@ -174,13 +173,18 @@ export async function makeWalkway(f,boards,timber,maxBytes=Infinity,guards){
   let board=0
   for(const [index,r] of runs.entries()){
     const {u,v,level,count,rise,enter,leave,length}=r
+    const gap=rise?0:f.boardGap??0
     for(let i=0;i<count;i++){
       const {model,w,h,k,cx,cz}=stock[board++%stock.length]
+      const start=i?gap/2:0,trim=start+(i+1<count?gap/2:0)
       add(model,r,(x,y,z,a,b,c)=>{
         const t=(i+.5+(x-cx)/w)/count,s=(z-cz)*k
         const [px,pz]=deckPoint(r,t,s)
-        const nx=a*w*count/(length+s*(leave-enter))
-        return [px,level+rise*i+(y-h)*k,pz,nx,b/k,c/k-mix(enter,leave,t)*nx]
+        // Cut a constant distance along the run on both sides of the
+        // skew board. Only the longitudinal derivative changes.
+        const shift=start-(.5+(x-cx)/w)*trim
+        const nx=a*w*count/(length+s*(leave-enter)-count*trim)
+        return [trim?px+u*shift:px,level+rise*i+(y-h)*k,trim?pz+v*shift:pz,nx,b/k,c/k-mix(enter,leave,t)*nx]
       })
     }
     // Turn the pile on its side. On stairs it meets the underside of
@@ -234,12 +238,25 @@ export async function makeWalkway(f,boards,timber,maxBytes=Infinity,guards){
   // Independently raycast the assembled triangles. This includes the
   // changes of local frame at bends and the final float32 conversion.
   const rays=[],lane=f.guard?width-2*(f.guard.inset+f.guard.radius):width
-  for(const r of runs)for(let i=0;i<r.count;i++)for(const side of [-.4,0,.4]){
+  for(const [run,r] of runs.entries())for(let i=0;i<r.count;i++)for(const side of [-.4,0,.4]){
     const [a,b]=deckPoint(r,(i+.5)/r.count,side*lane)
     rays.push({x:a-at[0],z:b-at[2],top:r.level+i*r.rise})
+    if(f.boardGap&&!r.rise&&i){
+      const [x,z]=deckPoint(r,i/r.count,side*lane)
+      for(const q of [-.3,0,.3]){
+        const d=q*f.boardGap
+        rays.push({x:x-at[0]+r.u*d,z:z-at[2]+r.v*d,top:r.level,run,joint:i})
+      }
+    }
   }
   let maxError=0
-  for(const q of elevations(model,rays))maxError=Math.max(maxError,Math.abs(q.y+at[1]-q.top))
+  for(const q of elevations(model,rays)){
+    const y=q.y+at[1]
+    if(q.joint)requireValue(y<q.top-thick/2,id+' has a blocked drainage gap at joint '+q.joint,
+      'WALKWAY_JOINT','features/'+id+'/boardGap',q.top-y,thick/2,
+      'Inspect the board edges and the timbers below this joint.',{run:q.run,joint:q.joint,unit:'m'})
+    else maxError=Math.max(maxError,Math.abs(y-q.top))
+  }
   assert(maxError<=.001,id+' assembled board height differs by '+maxError+' m')
   return {model,piles,at,maxError,thickness:thick,braces,ties}
 }

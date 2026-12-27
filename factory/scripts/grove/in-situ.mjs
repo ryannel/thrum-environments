@@ -987,7 +987,14 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
   const hasCane=!alien&&existsSync(join(root,'cane.png'))
   const hasStipe=alien&&existsSync(join(root,'stipe.jpg'))
   const hasWax=alien&&existsSync(join(root,'wax.jpg'))
-  const hasPnwForbs=!alien&&existsSync(join(root,'pnw-forbs.cutout.png'))
+  const hasSpeciesAtlas=id=>{
+    const sp=SPECIES[id]
+    if(!sp)return false
+    const primary=ATLAS_GROUPS[sp.atlas?.[0]]
+    return !!(primary&&existsSync(join(root,primary.file)))
+  }
+  const hasPolypore=!alien&&hasSpeciesAtlas('polypore')
+  const hasCushionMoss=!alien&&hasSpeciesAtlas('cushionmoss')
   const hasPnwBark=!alien&&existsSync(join(root,'pnw-bark.jpg'))
   const swordSpan=hasSword?await loadSwordSpan(join(root,'sword.cutout.png')):null
   const leafForms=hasSalal?await traceLeafAtlas(join(root,'salal.cutout.png'),2):null
@@ -1050,7 +1057,7 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
 
   // Candidate deadwood polypore & cushion moss sites on 3D logs, stumps, roots & boulders
   const nurseCandidates=[]
-  if(hasPnwForbs){
+  if(hasPolypore||hasCushionMoss){
     const step=2.1
     for(let gx=Math.floor(limits[0]/step);gx*step<limits[2];gx++){
       for(let gz=Math.floor(limits[1]/step);gz*step<limits[3];gz++){
@@ -1064,7 +1071,9 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
         const nSurf=env.surfaceNormal(x,z)
         const hab=env.habitatAt(x,z)
         // Polypores colonize vertical/sloped faces of dead wood; cushion moss hugs tops of logs & mossy stones
-        const kind=hit.kind==='wood'&&nSurf.y<.86&&r()<.62?'polypore':'cushionmoss'
+        const wantsPolypore=hit.kind==='wood'&&nSurf.y<.86&&r()<.62
+        const kind=wantsPolypore?(hasPolypore?'polypore':null):(hasCushionMoss?'cushionmoss':null)
+        if(!kind)continue
         const score=rise*(hit.kind==='wood'?1.8:1.1)*(.4+.6*hab.moisture)
         nurseCandidates.push({key:instanceKey(id),id,x,z,kind,score})
       }
@@ -1157,7 +1166,7 @@ export async function growInSitu({source,dir,floor,draws,ground,openings,limits,
   for(const site of nurseCandidates.slice(0,maxNurse)){
     const parts={}
     const res=growInSituNurseFlora(site,env,parts)
-    if(!addParts(parts,nurseLimit,nurseUsed))break
+    if(!addParts(parts,nurseLimit,nurseUsed))continue
     report.nurse.grown++
     report.nurse[res.kind]++
   }

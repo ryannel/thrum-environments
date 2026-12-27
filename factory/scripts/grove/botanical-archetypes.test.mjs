@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import sharp from 'sharp'
@@ -12,7 +12,8 @@ import {topology} from './topology.mjs'
 import {bearing,growthEvidence} from './production.mjs'
 import {Document} from './gltf.mjs'
 import {inspect} from './catalog.mjs'
-import {growInSituHeroTree,growInSituNurseFlora} from './in-situ.mjs'
+import {growInSitu,growInSituHeroTree,growInSituNurseFlora} from './in-situ.mjs'
+import {mesh as writeGlb} from './exhibit.mjs'
 import {verifySpecies} from './verify-species.mjs'
 import {publishSpeciesAsset,loadPrebuiltSpecies} from './thrum-assets.mjs'
 import {library as exportedKit} from './read.mjs'
@@ -231,6 +232,65 @@ test('in-situ hero tree adapts boughs to nearby trunks and nurse flora conforms 
   const moss=growInSituNurseFlora({x:2.0,z:3.2,kind:'cushionmoss',key:'3'},env,nurseParts)
   assert(poly.verts>50&&moss.verts>50)
   assert((nurseParts[polyMat]?.i.length??0)>50&&(nurseParts[mossMat]?.i.length??0)>50)
+})
+
+test('in-situ nurse flora gates per species atlas and continues past oversized candidates',async()=>{
+  const runCase=async(textures,options={})=>{
+    const dir=mkdtempSync(join(tmpdir(),'insitu-nurse-'))
+    try{
+      const srcDir=join(dir,'source')
+      mkdirSync(srcDir,{recursive:true})
+      writeFileSync(join(dir,'plants.bin'),Buffer.alloc(0))
+      for(const f of textures)writeFileSync(join(srcDir,f),'stub')
+      // Build a real steep-flanked wooden ridge mesh (slope 0.85 -> n.y ~0.76 for polypore + flat crest for cushionmoss)
+      const pos=new Float32Array([
+        -5,0,-6,  -2,2.55,-6,  2,2.55,-6,  5,0,-6,
+        -5,0, 6,  -2,2.55, 6,  2,2.55, 6,  5,0, 6
+      ])
+      const idx=new Uint32Array([
+        0,4,5, 0,5,1,  1,5,6, 1,6,2,  2,6,7, 2,7,3
+      ])
+      writeGlb('joint-log',srcDir,pos,idx)
+      const floor=[{mesh:'joint-log',color:'bark'}]
+      const draws=[]
+      const source={area:dir,scene:{canopy:'fir',world:{seed:42,trail:{enabled:false},river:{enabled:false}},solids:[]}}
+      const res=await growInSitu({
+        source,dir,floor,draws,ground:()=>0,openings:null,limits:[-8,-8,8,8],
+        saveMesh:(name,out,p,i)=>i.length/3,
+        material:(mesh,color,tint,rough)=>({mesh,color,tint,rough}),
+        options:{maxTrees:0,maxFern:0,maxShrub:0,maxCreeper:0,nurseShare:1,...options}
+      })
+      return {res,draws}
+    }finally{
+      rmSync(dir,{recursive:true,force:true})
+    }
+  }
+
+  // Only pnw-forbs present -> zero nurse flora emitted (never references missing polypore/cushionmoss atlases)
+  const forbsOnly=await runCase(['pnw-forbs.cutout.png'])
+  assert.equal(forbsOnly.res.nurse.candidates,0)
+  assert.equal(forbsOnly.res.nurse.grown,0)
+  assert.equal(forbsOnly.draws.length,0)
+
+  // Only polypore atlas present (no pnw-forbs) -> grows only polypore
+  const polyOnly=await runCase([ATLAS_GROUPS[SPECIES.polypore.atlas[0]].file])
+  assert(polyOnly.res.nurse.polypore>0,'Expected in-situ polypore without pnw-forbs')
+  assert.equal(polyOnly.res.nurse.cushionmoss,0)
+  assert(polyOnly.draws.every(d=>d.color===SPECIES.polypore.foliageMat))
+
+  // Only cushionmoss atlas present (no pnw-forbs) -> grows only cushionmoss
+  const mossOnly=await runCase([ATLAS_GROUPS[SPECIES.cushionmoss.atlas[0]].file])
+  assert(mossOnly.res.nurse.cushionmoss>0,'Expected in-situ cushionmoss without pnw-forbs')
+  assert.equal(mossOnly.res.nurse.polypore,0)
+  assert(mossOnly.draws.every(d=>d.color===SPECIES.cushionmoss.foliageMat))
+
+  // Tight budget where larger specimens (~90 KiB) exceed leftover room after 1 specimen,
+  // while smaller (~66 KiB) specimens still fit via continue instead of break
+  const tight=await runCase(
+    [ATLAS_GROUPS[SPECIES.polypore.atlas[0]].file,ATLAS_GROUPS[SPECIES.cushionmoss.atlas[0]].file],
+    {maxMeshMiB:165/1024,maxNurse:36}
+  )
+  assert(tight.res.nurse.grown>=2,'Expected continue to fit a smaller second nurse specimen within 165 KiB')
 })
 
 test('per-species modules and verify-species gate validate salmonberry end-to-end',async()=>{

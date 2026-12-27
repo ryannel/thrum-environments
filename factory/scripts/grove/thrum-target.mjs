@@ -6,6 +6,7 @@ import {readFileSync,readdirSync,writeFileSync,mkdirSync,renameSync,existsSync,l
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {nativeScene} from './thrum-run.mjs'
+import {cargoPatches} from './thrum-cargo.mjs'
 import {local,names} from './project.mjs'
 import {tools,sha,fileHash,publish,stamp,verify} from './files.mjs'
 const text=p=>readFileSync(p,'utf8')
@@ -39,7 +40,7 @@ function change(path,value,protect,write){
 function manifest(dir,engine,version){
   const source=text(join(tools,'thrum-game/Cargo.in'))
   const prefix=JSON.stringify(pathFrom(dir,engine)||'.').slice(1,-1)
-  const [deps]=source.split('[dependencies]\n')[1].split('[patch.crates-io]')
+  const deps=source.split('[dependencies]\n')[1]
   const lines=deps.trim().split('\n')
   const core=lines.filter(line=>!/^(thrum-app|wgpu|pollster|png) = /.test(line))
   const app=lines.find(line=>line.startsWith('thrum-app = '))
@@ -142,6 +143,7 @@ const encode=b=>JSON.stringify({...b,digest:sha(JSON.stringify(b))},null,2)+'\n'
 function details(root,binding,bridge,file,changed,dry){
   return {id:binding.id,dry,unchanged:!changed&&!bridge.changed,binding:file,version:binding.version,
     bridge,publication:binding.publication,inputs:basename(dirname(binding.floor.path)),
+    cargoPatches:cargoPatches(process.env.THRUM_ROOT,root),
     dependency:'grove-worlds = { path = '+JSON.stringify(pathFrom(root,bridge.dir))+' }'}
 }
 export function mountedThrum(base,id){

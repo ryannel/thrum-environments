@@ -6,6 +6,7 @@ import {mkdirSync,readFileSync,writeFileSync,existsSync,copyFileSync} from 'node
 import {spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {json,fileHash,stamp,save} from '../files.mjs'
+import {cargoPatches} from '../thrum-cargo.mjs'
 const args=process.argv.slice(2)
 assert(args.length===3&&/^[a-z][a-z0-9-]*$/.test(args[1])&&process.env.THRUM_ROOT,'Give build root, world, layer and THRUM_ROOT')
 const [build,id,layer]=[resolve(args[0]),args[1],resolve(args[2])]
@@ -44,10 +45,7 @@ grove-worlds = { path = ${dep(bridge)}, features = ["npc"] }
 thrum-core = { path = ${crate("thrum-core")} }
 thrum-npc = { path = ${crate("thrum-npc")} }
 serde_json = "=1.0.154"
-[patch.crates-io]
-wgpu-core = { path = ${dep(join(engine,'vendor/wgpu-core-30.0.1'))} }
-wgpu-hal = { path = ${dep(join(engine,'vendor/wgpu-hal-30.0.1'))} }
-`
+`+cargoPatches(engine)
 const src=fileURLToPath(new URL('./spots.rs',import.meta.url)),lock=join(engine,'Cargo.lock')
 const target=resolve(process.env.GROVE_CARGO_TARGET||join(build,'native','cargo'))
 const base=join(build,'native','sites',stamp([manifest,fileHash(src),fileHash(lock),fileHash(join(bridge,'Cargo.toml'))]))

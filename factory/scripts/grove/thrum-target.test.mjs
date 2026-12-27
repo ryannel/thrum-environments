@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os'
 import {mkdtempSync,existsSync,mkdirSync,readFileSync,rmSync,writeFileSync,symlinkSync} from 'node:fs'
 import {join,relative} from 'node:path'
 import {publishBridge} from './thrum-target.mjs'
+import {cargoPatches} from './thrum-cargo.mjs'
 import {json,fileHash,save} from './files.mjs'
 function fixture(t){
   const game=mkdtempSync(join(tmpdir(),'field station '))
@@ -11,6 +12,27 @@ function fixture(t){
   const engine=join(game,'vendor/Thrum SDK'),base=join(game,'build/grove')
   return {game,engine,base}
 }
+test('host and standalone patches follow the SDK without leaking build paths into the game',t=>{
+  const {game,engine}=fixture(t)
+  assert.equal(cargoPatches(engine,game),'')
+  const add=crate=>{
+    const dir=join(engine,'vendor',crate)
+    mkdirSync(dir,{recursive:true})
+    writeFileSync(join(dir,'Cargo.toml'),'[package]\n')
+  }
+  add('wgpu-core-30.0.1')
+  add('wgpu-hal-30.0.1')
+  const old=cargoPatches(engine,game)
+  assert(!old.includes(game)&&!old.includes('wgpu ='))
+  assert.match(old,/^wgpu-core = .*"vendor\/Thrum SDK\/vendor\/wgpu-core-30.0.1"/m)
+  add('raw-window-metal-1.1.0')
+  add('wgpu-30.0.1')
+  const complete=cargoPatches(engine,game)
+  assert(complete.startsWith(old))
+  assert.match(complete,/^raw-window-metal = .*"vendor\/Thrum SDK\/vendor\/raw-window-metal-1.1.0"/m)
+  assert.match(complete,/^wgpu = .*"vendor\/Thrum SDK\/vendor\/wgpu-30.0.1"/m)
+  assert.equal(cargoPatches(engine).replaceAll(game.replaceAll('\\','/')+'/',''),complete)
+})
 test('a game-local library can move with the project and has no playtest executable',async t=>{
   const {engine,base}=fixture(t)
   const plan=await publishBridge(base,engine,true)

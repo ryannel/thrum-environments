@@ -18,7 +18,7 @@ A planner or the lead chose each of these where your words left it open. Each st
 
 ### Now and next
 
-- Re-verify 21-species River Bend and Cinder Reach on Thrum Metal with all 13 upgraded species (PNW-INTEGRATION WP2): Not Started · [plan](PNW-INTEGRATION/PLAN.md)
+- Re-verify 21-species River Bend and Cinder Reach on Thrum Metal with all 13 upgraded species (PNW-INTEGRATION WP2): Ready for Review · [plan](PNW-INTEGRATION/PLAN.md)
 
 ### Recently done
 
@@ -54,4 +54,4 @@ A planner or the lead chose each of these where your words left it open. Each st
 | 11 | DEERFERN | Deer fern reads as a spreading evergreen rosette of glossy ladder-pinnate sterile fronds surrounding tall erect spore-bearing fertile fronds | SPECIES-PIPELINE | Done 27 Dec |
 | 12 | POLYPORE | Red-belted bracket fungus reads as sculpted 3D tiered hoof shelves with a dark crust, lacquer-red belt, white growing rim, and pored underside | SPECIES-PIPELINE | Done 27 Dec |
 | 13 | CUSHIONMOSS | Forest cushion moss reads as velvety multi-layered bryophyte cushions with 3D feathery gametophyte tufts and upright sporophytes | SPECIES-PIPELINE | Done 27 Dec |
-| 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | WP2 of 2 · Not Started |
+| 14 | PNW-INTEGRATION | Full 21-species River Bend and Cinder Reach build, deliver, and render on Thrum Metal within 64 MiB ASTC4x4 and 96 MiB mesh budgets | HUCKLEBERRY, DOGWOOD, ALDER, CEDAR, HEMLOCK, BLEEDINGHEART, TRILLIUM, FOAMFLOWER, LADYFERN, DEERFERN, POLYPORE, CUSHIONMOSS | WP2 of 2 · Ready for Review |

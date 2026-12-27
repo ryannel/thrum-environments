@@ -90,6 +90,6 @@ npm test
 npm run bundle
 ```
 
-The [source lock](assets.lock.json) selects the asset pack. The [starter templates](examples) work independently of the showcase. To use a local copy of the pack, run `npm run assets -- --from /path/to/thrum-assets` before setup. Packaging uses Python 3 and writes to `dist/`.
+The [source lock](assets.lock.json) pins the local MIT ingredients. Install Git LFS before cloning. If GitHub cannot serve the LFS objects, use a full clone with `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/ryannel/thrum-environments.git`, enter the checkout and run `npm run setup -- --recover`. [Recovery](docs/development.md#recover-a-checkout-without-lfs-downloads) verifies every file against the current commit. Packaging uses Python 3 and writes to `dist/`.
 
 [Development map](docs/development.md) · [Full command guide](factory/scripts/grove/README.md) · [Thrum engine](https://github.com/ryannel/Thrum)

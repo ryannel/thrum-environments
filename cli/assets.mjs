@@ -8,7 +8,9 @@ import {parseArgs} from 'node:util'
 import assert from 'node:assert/strict'
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)))
-const {values:{from}}=parseArgs({options:{from:{type:'string'}}})
+const {values:{from,recover,archive}}=parseArgs({options:{from:{type:'string'},recover:{type:'boolean'},archive:{type:'string'}}})
+assert(!recover||!from,'Choose --recover or --from')
+assert(!archive||recover,'Use --archive with --recover')
 const lock=JSON.parse(readFileSync(join(root,'assets.lock.json')))
 assert.equal(lock.license,'MIT','Only reviewed MIT packs can be installed')
 for(const key of ['sources/LICENSE','sources/rights.json','sources/inputs.json','sources/windbreak.json'])
@@ -17,6 +19,11 @@ const cache=join(root,'.cache')
 const dest=join(root,'factory/environments/grove')
 const target=k=>join(dest,k==='families.json'?'recipes/'+k:k)
 const info=Object.entries(lock.sha256)
+if(recover){
+  assert.equal(lock.repository,'local','Recovery is only available for the local LFS pack')
+  const {recover:restore}=await import('./recover.mjs')
+  console.log('Recovered',await restore(root,archive),'verified Git LFS files')
+}
 function verify(get){
   function check(k,h){
     const file=get(k)
@@ -37,7 +44,7 @@ function verify(get){
 let cached=false
 if(!from){
   try{verify(target);cached=true}catch(err){
-    if(lock.repository==='local')throw Error('Local procedural source verification failed (run `git lfs pull` if LFS pointers are not materialized): '+err.message)
+    if(lock.repository==='local')throw Error('Local source verification failed. For LFS pointers use git lfs pull or npm run setup -- --recover. '+err.message)
     if(!['ENOENT','ERR_ASSERTION'].includes(err.code))throw err
   }
 }

@@ -11,7 +11,7 @@ import {families} from './recipe.mjs'
 import {localLayer,validateLayer} from './layers.mjs'
 import {scoped} from './registry-scope.mjs'
 import {SPECIES,ATLAS_GROUPS,registerSpecies,registerAtlasGroup} from './species-registry.mjs'
-import {describe} from './gltf.mjs'
+import {describe,findMaterial} from './gltf.mjs'
 
 const isObject=v=>v&&typeof v==='object'&&!Array.isArray(v)
 const positive=v=>Number.isFinite(v)&&v>0
@@ -22,29 +22,39 @@ const channels=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite)
 // when both the kit and the component are cache hits.
 async function atlas(root,id,definition){
   assert(extensionName(id)&&isObject(definition)&&!Object.hasOwn(ATLAS_GROUPS,id),'Invalid or duplicate atlas '+id)
-  const {source,material=id,windGrid,traceGrid,transmission}=definition
+  const {source,material=id,windGrid,traceGrid,transmission,cutout=true,side}=definition
   for(const name of Object.keys(definition))
-    assert(['source','material','windGrid','traceGrid','transmission'].includes(name),'Unexpected '+id+'.'+name)
-  assert(extensionName(material)&&isObject(source)&&Object.keys(source).length===2,'Pin a cutout PNG for '+id)
+    assert(['source','material','windGrid','traceGrid','transmission','cutout','side'].includes(name),'Unexpected '+id+'.'+name)
+  assert(extensionName(material)&&isObject(source)&&Object.keys(source).length===2,'Pin a PNG for '+id)
+  assert(typeof cutout==='boolean','Choose true or false for cutout')
+  assert(cutout||traceGrid===undefined,'Only cutouts support traceGrid')
   validateLayer('duff',{source})
   local(root,source.file)
   const {base}=localLayer(root,source)
-  const {width,height,hasAlpha,format}=await sharp(base,{limitInputPixels:4096**2}).metadata()
-  assert(format==='png'&&width===height&&width>=16&&width<=4096&&!(width&(width-1))&&hasAlpha,
-    id+' needs a square RGBA PNG with power-of-two dimensions from 16 to 4096')
+  const image=sharp(base,{limitInputPixels:4096**2})
+  const {width:input,height:rows,hasAlpha,format,pages}=await image.metadata()
+  assert(format==='png'&&input===rows&&input>=16&&input<=4096&&(!pages||pages===1),
+    id+' needs a single square PNG with sides from 16 to 4096')
+  if(cutout)assert(hasAlpha,id+' needs a square RGBA PNG for a cutout')
+  else assert(!hasAlpha||(await image.stats()).isOpaque,id+' has transparent pixels in a solid atlas')
+  const width=side??input,height=width
+  assert(side!==null&&Number.isInteger(width)&&width>=16&&width<=input&&!(width&(width-1)),
+    id+' needs a power-of-two side from 16 up to the source width')
   for(const cells of [windGrid,traceGrid])if(cells!==undefined)
     assert(Number.isSafeInteger(cells)&&cells>0&&cells<=16&&width%cells===0,id+' atlas grid must divide the image')
   if(transmission!==undefined)assert(channels(transmission,4),id+' needs four transmission values')
-  const file=material+'.cutout.png'
+  const file=material+(cutout?'.cutout.png':'.png')
   assert(!Object.values(ATLAS_GROUPS).some(g=>g.file===file||g.material===material),'Atlas name already used '+material)
+  assert(!findMaterial(material),'Material name already used '+material)
   let rgba8Mips=0,blockMips=0
   for(let n=width;n>=1;n/=2){
     rgba8Mips+=n*n*4
     blockMips+=Math.ceil(n/4)**2*16
   }
-  const info={file,material,width,height,cutout:true,windGrid,traceGrid,transmission,rgba8Mips,blockMips,source}
+  const info={file,material,width,height,cutout,windGrid,traceGrid,transmission,rgba8Mips,blockMips,source}
   registerAtlasGroup(id,{...info,compile:async dir=>{
-    writeFileSync(join(dir,file),base)
+    if(width===input)writeFileSync(join(dir,file),base)
+    else await image.clone().resize(width,width).png().toFile(join(dir,file))
     return {width,height}
   }})
   assert.equal(describe(material).base,file,'Material name already used '+material)

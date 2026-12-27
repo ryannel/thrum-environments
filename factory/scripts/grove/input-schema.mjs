@@ -103,7 +103,10 @@ const species=object({id:{...text,pattern:'^[a-z][a-z0-9]{1,62}$'},template:id,b
   foliageMat:text,niche,transmission:maybe(tuple(4))},['id'],true)
 species.anyOf=[fields('template'),fields(...Object.keys(species.properties).filter(k=>!['template','transmission'].includes(k)))]
 const cells={...count,maximum:16}
-const atlasGroups=map(object({material:id,source:pin,windGrid:cells,traceGrid:cells,transmission:tuple(4)},['source']))
+const group=object({material:id,source:pin,windGrid:cells,traceGrid:cells,transmission:tuple(4),
+  cutout:bool,side:choice(16,32,64,128,256,512,1024,2048,4096)},['source'])
+group.not=object({cutout:{const:false},traceGrid:cells},['cutout','traceGrid'],true)
+const atlasGroups=map(group)
 const prop=object({label:text,front:choice('+x','-x','+z','-z'),closed:bool,
   inspect:{...list(object({name:text,point:tuple(3),eye:tuple(3),width:positive},['name','point','width'])),maxItems:3},
   lods:list(object({id,distance:positive},['id','distance']))})

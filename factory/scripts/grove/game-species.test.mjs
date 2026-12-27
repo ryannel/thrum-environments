@@ -12,6 +12,9 @@ import {catalog} from './catalog.mjs'
 import {geography} from './build.mjs'
 import {growSpecies} from './archetypes.mjs'
 import {speciesFingerprint} from './thrum-assets.mjs'
+import {describe} from './gltf.mjs'
+import {compilePnwAtlases} from './botanical-atlas.mjs'
+import {foliageTransmissions} from './exhibit.mjs'
 import {fileHash,json,save,stamp} from './files.mjs'
 
 const id='ashmat'
@@ -109,6 +112,44 @@ test('a pinned game cutout is counted, exported, checked on a warm kit and resto
   await assert.rejects(scope(root,()=>catalog(out,{...request,scope:'family'},root)),/re-pin lichen.png/)
   withDeliveredSpecies(out,'demo',()=>assert.equal(ATLAS_GROUPS.mats.source.sha256,source.sha256))
   assert(!ATLAS_GROUPS.mats)
+})
+
+test('a solid game atlas can downsample a pinned master and count the exact exported mips',async t=>{
+  const {root,edit,dir}=game(t)
+  const file=join(root,'master.png')
+  const pin=async(opaque=true)=>{
+    await sharp({create:{width:93,height:93,channels:opaque?3:4,background:{r:170,g:153,b:140,alpha:opaque?1:.63}}})
+      .png().toFile(file)
+    return {file:'master.png',sha256:fileHash(file)}
+  }
+  const source=await pin()
+  const options={material:'pad',source,side:64,cutout:false,transmission:[.2,.3,.4,.5]}
+  const define=extra=>edit({atlas:['skin'],foliageMat:'pad'},'export const atlasGroups='+JSON.stringify({skin:{...options,...extra}}))
+  define()
+  await scope(root,async()=>{
+    const meta=ATLAS_GROUPS.skin
+    assert.deepEqual(describe('pad'),{base:'pad.png',sides:true,mask:false,rough:.92})
+    assert.deepEqual(foliageTransmissions().pad,options.transmission)
+    assert.deepEqual([meta.blockMips,meta.rgba8Mips],[5488,21844])
+    const build=async()=>{
+      const {skin}=await compilePnwAtlases(dir,['skin'])
+      assert.deepEqual(skin,{width:64,height:64})
+      const image=join(dir,meta.file)
+      const {width,height,hasAlpha}=await sharp(image).metadata()
+      assert.deepEqual([width,height,hasAlpha],[64,64,false])
+      return fileHash(image)
+    }
+    assert.equal(await build(),await build())
+  })
+  assert.equal(fileHash(file),source.sha256)
+  for(const [change,why] of [[{side:128},/power-of-two/],[{side:24},/power-of-two/],
+    [{cutout:true},/RGBA/],[{cutout:1},/cutout/],[{traceGrid:2},/traceGrid/],[{material:'cone'},/already used/]]){
+    define(change)
+    await assert.rejects(scope(root,()=>{}),why)
+    assert(!ATLAS_GROUPS.skin)
+  }
+  define({source:await pin(false)})
+  await assert.rejects(scope(root,()=>{}),/transparent pixels/)
 })
 
 test('game modules receive the mesh and maths helpers without knowing the installed runtime path',async t=>{

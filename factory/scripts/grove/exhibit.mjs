@@ -60,7 +60,7 @@ export function foliageTransmissions(){
   for(const sp of Object.values(SPECIES)){
     for(const groupId of sp.atlas??[]){
       const group=ATLAS_GROUPS[groupId]
-      if(!group?.cutout)continue
+      if(!group?.cutout&&!group?.source)continue
       const key=identify(group.file)
       if(Object.hasOwn(defaultFoliageTransmission,key))continue
       const tr=group.transmission??sp.transmission
@@ -68,7 +68,7 @@ export function foliageTransmissions(){
     }
   }
   for(const group of Object.values(ATLAS_GROUPS)){
-    if(!group?.cutout||!group.transmission)continue
+    if((!group?.cutout&&!group?.source)||!group.transmission)continue
     const key=identify(group.file)
     if(!Object.hasOwn(map,key))map[key]=group.transmission
   }

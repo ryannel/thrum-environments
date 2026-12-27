@@ -125,6 +125,23 @@ export function getSpecies(id){
   return SPECIES[id]??null
 }
 
+// Find a botanical surface the same way for export and wind. Game
+// modules can supply solid charts as well as silhouette cutouts. The
+// built-in bark maps are separate PBR materials with their own bindings.
+export function botanicalSurface(material){
+  const species=Object.values(SPECIES).find(s=>s.foliageMat===material||s.accentMat===material)
+  const matches=(id,g)=>g?.source?g.material===material:g?.cutout&&
+    (g.material===material||g.file.replace(/\.cutout\.png$/,'')===material||id===material)
+  const keys=species?.atlas??[]
+  for(const key of keys){
+    const group=ATLAS_GROUPS[key]
+    if(matches(key,group))return {species,group}
+  }
+  for(const [key,group] of Object.entries(ATLAS_GROUPS))if(matches(key,group))return {species,group}
+  const primary=ATLAS_GROUPS[keys[0]]
+  if(primary?.cutout&&!primary.source)return {species,group:primary}
+}
+
 // Compute ecological suitability [0..1] for any declarative species at a site.
 export function suitability(species,env){
   const {niche}=species

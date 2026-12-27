@@ -214,10 +214,10 @@ export const spec={
   wind:{stem:.58,branch:.82,flutter:.86,gust:.82,touchRadius:0},
   transmission:[.36,.68,.88,.26],roughness:{foliage:.74,wood:.80},
   forms:[
-    {role:'sapling',height:3.6,radius:.056,reach:1.28,trunks:1,tiers:4,lean:.09,spread:.90,strobiles:0},
-    {role:'bank',height:7.6,radius:.142,reach:2.20,trunks:2,tiers:4,lean:.13,spread:.92,strobiles:4},
-    {role:'canopy',height:12.2,radius:.215,reach:2.90,trunks:1,tiers:5,lean:.06,spread:.90,strobiles:4},
-    {role:'gap',height:9.2,radius:.165,reach:2.55,trunks:2,tiers:4,lean:.11,spread:.94,strobiles:4}
+    {role:'sapling',height:3.6,radius:.056,reach:1.36,trunks:1,tiers:4,lean:.09,spread:.92,strobiles:0},
+    {role:'bank',height:7.6,radius:.142,reach:2.52,trunks:2,tiers:4,lean:.11,spread:.94,strobiles:4},
+    {role:'canopy',height:12.2,radius:.215,reach:3.65,trunks:1,tiers:5,lean:.06,spread:.96,strobiles:4},
+    {role:'gap',height:9.2,radius:.165,reach:2.90,trunks:2,tiers:4,lean:.10,spread:.95,strobiles:4}
   ],
   estMeshKiB:1420
 }
@@ -505,17 +505,14 @@ export function grow(species,variant,lod=0,env=null,helpers){
     }
   }
 
-  const trunkSegs=lod===0?11:lod===1?7:5
-  const trunkSides=lod===0?10:lod===1?6:5
+  const trunkSegs=lod===0?12:lod===1?7:5
+  const trunkSides=lod===0?12:lod===1?6:5
   const limbSides=lod===0?7:lod===1?5:4
   const secSides=lod===0?4:lod===1?4:3
   const twigSides=lod===0?3:3
 
-  // Natural broadleaf alder leaf scale: ~19 cm median on 3.6 m sapling, ~25 cm median
-  // on 7.6 m bank tree, ~29 cm median on 12.2 m canopy (roughly half the giant 41-81 cm
-  // paddles, keeping crisp botanical proportions while filling full broadleaf canopies
-  // strictly under the < 983 KiB single-tree LOD-0 budget!)
-  const treeLeafBase=mix(.195,.295,clamp((H-3.4)/8.8))
+  // Natural broadleaf alder leaf scale (~19-29 cm median across sapling to 12 m canopy)
+  const treeLeafBase=mix(.200,.295,clamp((H-3.4)/8.8))
 
   let sampleCollar=null
   let sampleLeafJoin=null
@@ -660,41 +657,62 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const allStrobileHooks=[]
   const pendingShoots=[]
 
-  // Build one complete broadleaf stem-and-crown leader (either Trunk 0 or collared Trunk 1)
+  // Build one complete broadleaf stem-and-crown leader (either Trunk 0 or collared Trunk 1):
+  // Below splitFrac, the fluted trunk rises with a gentle riparian lean. Above splitFrac,
+  // it curves smoothly off-vertical into one of the co-dominant arching crown boughs,
+  // matching its 2 collared sibling boughs in dome height, spread, secondary branching,
+  // and terminal foliage — tapering continuously to a 3.5 mm leafy shoot tip (ZERO thick
+  // mid-trunk pencil-cone stubs and ZERO bare fishing-rod leader tips!).
   function growStemCrown({ti,tH,tR,tAz,tLean,parentSocket=null,originPt=null,isTwinSecond=false}){
     const trunkPhase=r(.05,.95)
-    // Main trunk divides into co-dominant ascending crown boughs at splitFrac (~56-62% H)
-    // so the upper canopy forms a genuine broad domed deciduous crown (never a flagpole)!
-    const splitFrac=H<5?.62:.56
-    const trunkTopH=tH*splitFrac
+    const splitFrac=H<5?.50:.46
+    const leaderAz=tAz+(isTwinSecond?r(-.32,.32):r(-.46,.46))
+    const crownSweepReach=reach*spread*(isTwinSecond?.60:.80)
     const startY=originPt?originPt.y:-.10
     const basePt=originPt?originPt.clone():point(0,startY,0)
+    const splitY=mix(startY,tH,splitFrac)
+    const domeTopY=tH*.88
+    const upperRemH=Math.max(.6,domeTopY-splitY)
+    const rAtSplit=tR*Math.pow(1-splitFrac*.66,.88)
 
     const tPath=[],tRad=[]
     for(let i=0;i<=trunkSegs;i++){
       const t=i/trunkSegs
-      const y=mix(startY,trunkTopH,t)
-      const sweep=isTwinSecond
-        ?(Math.pow(t,.76)*tH*.16+Math.pow(t,1.25)*tLean*trunkTopH)
-        :Math.pow(t,1.28)*tLean*trunkTopH
-      const wobble=.040*trunkTopH*Math.sin(t*4.2+ti*2.3+variant)
+      const uCrown=clamp((t-splitFrac)/(1-splitFrac),0,1)
+      // Below splitFrac: steady trunk rise. Above splitFrac: broad broadleaf dome arch
+      // curving over to ~0.88 * tH to match the co-dominant collared sibling boughs!
+      const y=t<=splitFrac
+        ?mix(startY,splitY,t/splitFrac)
+        :splitY+upperRemH*(1.28*uCrown-.32*uCrown*uCrown)
+      const baseSweep=isTwinSecond
+        ?(Math.pow(t,.78)*tH*.10+Math.pow(Math.min(t,splitFrac)/splitFrac,1.2)*tLean*tH*.36)
+        :Math.pow(Math.min(t,splitFrac)/splitFrac,1.25)*tLean*tH*.40
+      const crownOut=Math.pow(uCrown,1.28)*crownSweepReach
+      const wobble=.030*tH*Math.sin(t*4.4+ti*2.3+variant)
       tPath.push(point(
-        basePt.x+Math.cos(tAz)*sweep+Math.sin(tAz)*wobble*.38,
+        basePt.x+Math.cos(tAz)*baseSweep+Math.cos(leaderAz)*crownOut+Math.sin(tAz)*wobble*.35,
         y,
-        basePt.z+Math.sin(tAz)*sweep-Math.cos(tAz)*wobble*.38
+        basePt.z+Math.sin(tAz)*baseSweep+Math.sin(leaderAz)*crownOut-Math.cos(tAz)*wobble*.35
       ))
       const flare=parentSocket?1:(i===0?1.52:i===1?1.20:i===2?1.06:1)
-      tRad.push(Math.max(.015,tR*Math.pow(1-t*.56,.82)*flare))
+      // Sturdy trunk taper up to splitFrac, then smooth continuous bough taper all the
+      // way down to a slender 3.5 mm leafy shoot tip at t = 1.0!
+      const rad=t<=splitFrac
+        ?tR*Math.pow(1-t*.66,.88)*flare
+        :mix(rAtSplit,.0035,Math.pow(uCrown,.90))
+      tRad.push(Math.max(.0035,rad))
     }
+
+    function uCrownWind(t){return clamp((t-splitFrac)/(1-splitFrac),0,1)*.52}
 
     const thisTrunkSides=isTwinSecond&&lod===0?8:trunkSides
     const trunkSocket=growWoodStem(wood,tPath,tRad,thisTrunkSides,strip,{
-      pointed:true,aspect:3.7,
+      cap:true,aspect:3.7,
       flute:parentSocket
         ?undefined
         :(t,dir,a)=>1+.12*Math.pow(1-t,3.4)*Math.cos(a*5+variant*1.7+ti),
       color:trunkBarkColor,
-      wind:(t,p)=>pinnedWind(clamp((p.y-startY)/H),parentSocket?.12:0,0,trunkPhase,p)
+      wind:(t,p)=>pinnedWind(clamp((p.y-startY)/H),parentSocket?.14:uCrownWind(t),0,trunkPhase,p)
     },{parent:parentSocket,support:lod<2,detail:lod===0&&!!parentSocket,report:joints})
     reserveWood(tPath,tRad,1.15)
 
@@ -707,16 +725,112 @@ export function grow(species,variant,lod=0,env=null,helpers){
       }
     }
 
+    // Shared helper: Order-2 ascending secondary branch + Order-3 outer twig + foliage
+    // (used identically by primary limbs, sibling crown boughs, and the arching primary leader!)
+    function growSecondaryBranch({base,parentR,parentSock,tang,hNorm,su,sideSign,secLen,bPhase,isLastSec=false,canHoldStrobile=true}){
+      const subAz=Math.atan2(tang.z,tang.x)+sideSign*r(.46,.88)
+      const sdx=Math.cos(subAz),sdz=Math.sin(subAz)
+      const secRise=secLen*r(.34,.58)
+      const sBend=r(-.14,.14)*secLen
+      const sPath=[
+        base.clone(),
+        plus(base,point(sdx*secLen*.50-sdz*sBend,secRise*.58,sdz*secLen*.50+sdx*sBend),1),
+        plus(base,point(sdx*secLen,secRise*.94,sdz*secLen),1)
+      ]
+      const sR0=Math.min(parentR*.44,Math.max(.0024,secLen*.024))
+      const sRad=[sR0,sR0*.68,Math.max(.0016,sR0*.40)]
+
+      let secSock=null
+      if(lod<2||isLastSec){
+        secSock=growWoodStem(wood,sPath,sRad,secSides,strip,{
+          pointed:true,aspect:3.5,
+          color:limbBarkColor,
+          wind:(u,p)=>pinnedWind(clamp(hNorm+su*.25),clamp(su*.80+u*.18),0,bPhase,p)
+        },{parent:lod===0?parentSock:null,support:lod===0&&isLastSec,detail:false,report:lod===0?joints:null})
+        reserveWood(sPath,sRad,1.18)
+      }
+
+      const secLeafCount=lod===0?(trunks===1?7:6):4
+      pendingShoots.push({
+        path:sPath,radii:sRad,hNorm:clamp(hNorm+su*.2),bNorm:clamp(su*.85),phase:bPhase,
+        opt:{count:secLeafCount,sizeScale:mix(1.08,.96,su),isTerminal:true,recordLeafCam:isLastSec}
+      })
+
+      // Order 3: Fine outer leaf-bearing twigs forking off outer secondary branches (LOD 0)
+      if(lod===0&&secSock){
+        const twOrigin=sPath[0].clone().lerp(sPath[1],.54)
+        const twR0=Math.min(sRad[1]*.48,Math.max(.0018,.0028))
+        const twSign=-sideSign
+        const twAz=subAz+twSign*r(.48,.84)
+        const twLen=secLen*r(.44,.58)
+        const tdx=Math.cos(twAz),tdz=Math.sin(twAz)
+        const twBend=r(-.14,.14)*twLen
+        const twPath=[
+          twOrigin.clone(),
+          plus(twOrigin,point(tdx*twLen*.52-tdz*twBend,twLen*.24,tdz*twLen*.52+tdx*twBend),1),
+          plus(twOrigin,point(tdx*twLen,twLen*.34,tdz*twLen),1)
+        ]
+        const twRad=[twR0,twR0*.68,Math.max(.0014,twR0*.44)]
+        growWoodStem(wood,twPath,twRad,twigSides,strip,{
+          pointed:true,aspect:3.5,
+          color:twigBarkColor,
+          wind:(u,p)=>pinnedWind(clamp(hNorm+.25),clamp(su*.86+u*.14),0,bPhase,p)
+        },{parent:secSock,detail:false,report:joints})
+        reserveWood(twPath,twRad,1.20)
+
+        const shootIdx=pendingShoots.length
+        pendingShoots.push({
+          path:twPath,radii:twRad,hNorm:clamp(hNorm+.25),bNorm:clamp(su*.92),phase:bPhase,
+          opt:{count:H>10?7:trunks===1?6:5,sizeScale:.98,isTerminal:true,recordLeafCam:true}
+        })
+
+        const twEnd=twPath[2]
+        const outRad=point(twEnd.x,0,twEnd.z)
+        const rOut=outRad.length()
+        if(canHoldStrobile&&strobiles>0&&rOut>reach*.42){
+          const azSector=Math.floor((((Math.atan2(twEnd.z,twEnd.x)%TAU)+TAU)%TAU)/(TAU/4))
+          const sunScore=twEnd.x*sunDir.x+twEnd.z*sunDir.z+rOut*1.8+(twEnd.y/H)*.4
+          allStrobileHooks.push({
+            score:sunScore,
+            rOut,
+            azSector,
+            pt:twPath[1].clone().lerp(twPath[2],.95),
+            tang:twPath[2].clone().sub(twPath[1]).normalize(),
+            out:outRad.clone().normalize(),
+            wind:windTuple(wProf,clamp(hNorm+.25),clamp(su*.90),.14,bPhase),
+            shootIdx
+          })
+        }
+
+        if(strobiles===0&&hNorm>.42&&rOut>reach*.44){
+          const scScore=(twEnd.x*sunDir.x+twEnd.z*sunDir.z)+hNorm*1.4+rOut*1.1
+          if(scScore>bestShootScore){
+            bestShootScore=scScore
+            const outN=outRad.clone().normalize()
+            const sideN=point(-outN.z,0,outN.x).normalize()
+            const camDir=outN.clone().multiplyScalar(.72).addScaledVector(sideN,.38).addScaledVector(UP,.26).normalize()
+            const focusPt=sPath[1].clone().lerp(twPath[2],.48)
+            heroShootFocus={
+              name:'crown-shoot',
+              point:focusPt.toArray(),
+              eye:plus(focusPt,camDir,1.05).toArray(),
+              width:.88,fov:34
+            }
+          }
+        }
+      }
+    }
+
     // Helper: attach an ascending, layered primary limb (Order 1) with Order-2 ascending
     // secondary branches & Order-3 outer twigs!
-    function growPrimaryLimb({p0,parentR,parentSock,hNorm,az,len,riseSlope,droopTip,limbRadiusScale=.40,secBase=3,isCrownBough=false,canSampleCollar=false}){
+    function growPrimaryLimb({p0,parentR,parentSock,hNorm,az,len,riseSlope,droopTip,limbRadiusScale=.42,secBase=3,isCrownBough=false,canSampleCollar=false}){
       const dx=Math.cos(az),dz=Math.sin(az)
       if(env?.boughScale)len*=env.boughScale(p0.x,p0.y,p0.z,dx,dz,len)
       if(len<.32)return
       const bPhase=r(.04,.96)
       const segs=lod===0?4:lod===1?3:2
       const bPath=[],bRad=[]
-      const r0=Math.min(parentR*limbRadiusScale,Math.max(.006,len*(isCrownBough?.036:.028)))
+      const r0=Math.min(parentR*limbRadiusScale,Math.max(.0055,len*(isCrownBough?.038:.028)))
       const sideWob=r(-.09,.09)*len
       for(let s=0;s<=segs;s++){
         const u=s/segs,dist=u*len
@@ -727,10 +841,10 @@ export function grow(species,variant,lod=0,env=null,helpers){
           Math.max(.35,p0.y+rise),
           p0.z+dz*dist+dx*wob
         ))
-        bRad.push(Math.max(.0042,r0*Math.pow(1-u*.80,.85)))
+        bRad.push(Math.max(.0035,r0*Math.pow(1-u*.94,.88)))
       }
 
-      const thisLimbSides=canSampleCollar&&lod===0?8:limbSides
+      const thisLimbSides=canSampleCollar&&lod===0?10:limbSides
       const limbSock=growWoodStem(wood,bPath,bRad,thisLimbSides,strip,{
         cap:true,aspect:3.6,
         color:limbBarkColor,
@@ -765,7 +879,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         opt:{count:lod===0?(isCrownBough?6:5):3,sizeScale:1.10,isTerminal:false,uStart:.24,uEnd:.88,recordLeafCam:false}
       })
 
-      // Order 2: Ascending, vertically-bridging secondary branches (interlacing tiers!)
+      // Order 2: Ascending, vertically-bridging secondary branches with gentle organic crook
       const secCount=lod===0?secBase:lod===1?Math.max(2,secBase-1):Math.max(1,secBase-2)
       for(let sc=0;sc<secCount;sc++){
         const su=secCount===1?.60:mix(.24,.82,sc/(secCount-1))
@@ -774,95 +888,11 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const limbR=mix(bRad[bsi],bRad[bsi+1],bfu)
         const tang=bPath[bsi+1].clone().sub(bPath[bsi]).normalize()
         const sideSign=(sc+(isCrownBough?1:0))%2?1:-1
-        const subAz=Math.atan2(tang.z,tang.x)+sideSign*r(.46,.88)
-        const sdx=Math.cos(subAz),sdz=Math.sin(subAz)
-        const secLen=len*r(.40,.54)*(1-.16*su)
-        const secRise=secLen*r(.34,.60)
-        const sPath=[
-          base.clone(),
-          plus(base,point(sdx*secLen*.50,secRise*.56,sdz*secLen*.50),1),
-          plus(base,point(sdx*secLen,secRise*.94,sdz*secLen),1)
-        ]
-        const sR0=Math.min(limbR*.48,Math.max(.0024,secLen*.024))
-        const sRad=[sR0,sR0*.68,Math.max(.0016,sR0*.40)]
-
-        let secSock=null
-        if(lod<2||sc===secCount-1){
-          secSock=growWoodStem(wood,sPath,sRad,secSides,strip,{
-            cap:true,aspect:3.5,
-            color:limbBarkColor,
-            wind:(u,p)=>pinnedWind(clamp(hNorm+su*.25),clamp(su*.80+u*.18),0,bPhase,p)
-          },{parent:lod===0?limbSock:null,support:lod===0&&sc>=secCount-2,detail:false,report:lod===0?joints:null})
-          reserveWood(sPath,sRad,1.18)
-        }
-
-        const secLeafCount=lod===0?(trunks===1?7:6):4
-        pendingShoots.push({
-          path:sPath,radii:sRad,hNorm:clamp(hNorm+su*.2),bNorm:clamp(su*.85),phase:bPhase,
-          opt:{count:secLeafCount,sizeScale:mix(1.08,.96,su),isTerminal:true,recordLeafCam:sc===secCount-1}
+        growSecondaryBranch({
+          base,parentR:limbR,parentSock:limbSock,tang,hNorm,su,sideSign,
+          secLen:len*r(.40,.54)*(1-.16*su),
+          bPhase,isLastSec:sc===secCount-1
         })
-
-        // Order 3: Fine outer leaf-bearing twigs forking off outer secondary branches (LOD 0)
-        if(lod===0&&secSock){
-          const twOrigin=sPath[0].clone().lerp(sPath[1],.54)
-          const twR0=Math.min(sRad[1]*.48,Math.max(.0018,.0028))
-          const twSign=(sc+1)%2?1:-1
-          const twAz=subAz+twSign*r(.48,.84)
-          const twLen=secLen*r(.42,.56)
-          const twPath=[
-            twOrigin.clone(),
-            plus(twOrigin,point(Math.cos(twAz)*twLen*.52,twLen*.24,Math.sin(twAz)*twLen*.52),1),
-            plus(twOrigin,point(Math.cos(twAz)*twLen,twLen*.34,Math.sin(twAz)*twLen),1)
-          ]
-          const twRad=[twR0,twR0*.68,Math.max(.0014,twR0*.44)]
-          growWoodStem(wood,twPath,twRad,twigSides,strip,{
-            cap:true,aspect:3.5,
-            color:twigBarkColor,
-            wind:(u,p)=>pinnedWind(clamp(hNorm+.25),clamp(su*.86+u*.14),0,bPhase,p)
-          },{parent:secSock,detail:false,report:joints})
-          reserveWood(twPath,twRad,1.20)
-
-          const shootIdx=pendingShoots.length
-          pendingShoots.push({
-            path:twPath,radii:twRad,hNorm:clamp(hNorm+.25),bNorm:clamp(su*.92),phase:bPhase,
-            opt:{count:trunks===1?6:5,sizeScale:.98,isTerminal:true,recordLeafCam:true}
-          })
-
-          const twEnd=twPath[2]
-          const outRad=point(twEnd.x,0,twEnd.z)
-          const rOut=outRad.length()
-          if(strobiles>0&&rOut>reach*.42){
-            const azSector=Math.floor((((Math.atan2(twEnd.z,twEnd.x)%TAU)+TAU)%TAU)/(TAU/4))
-            const sunScore=twEnd.x*sunDir.x+twEnd.z*sunDir.z+rOut*1.8+(twEnd.y/H)*.4
-            allStrobileHooks.push({
-              score:sunScore,
-              rOut,
-              azSector,
-              pt:twPath[1].clone().lerp(twPath[2],.95),
-              tang:twPath[2].clone().sub(twPath[1]).normalize(),
-              out:outRad.clone().normalize(),
-              wind:windTuple(wProf,clamp(hNorm+.25),clamp(su*.90),.14,bPhase),
-              shootIdx
-            })
-          }
-
-          if(strobiles===0&&hNorm>.42&&rOut>reach*.44){
-            const scScore=(twEnd.x*sunDir.x+twEnd.z*sunDir.z)+hNorm*1.4+rOut*1.1
-            if(scScore>bestShootScore){
-              bestShootScore=scScore
-              const outN=outRad.clone().normalize()
-              const sideN=point(-outN.z,0,outN.x).normalize()
-              const camDir=outN.clone().multiplyScalar(.72).addScaledVector(sideN,.38).addScaledVector(UP,.26).normalize()
-              const focusPt=sPath[1].clone().lerp(twPath[2],.48)
-              heroShootFocus={
-                name:'crown-shoot',
-                point:focusPt.toArray(),
-                eye:plus(focusPt,camDir,1.05).toArray(),
-                width:.88,fov:34
-              }
-            }
-          }
-        }
       }
 
       // Lush terminal foliage spray clothing every primary limb tip (zero bare spikes!)
@@ -874,62 +904,84 @@ export function grow(species,variant,lod=0,env=null,helpers){
       })
     }
 
-    // 1a. Lower-to-mid ascending primary limbs along the undivided trunk below the crown fork
+    // 1a. Lower-to-mid ascending primary limbs along the lower trunk below splitFrac
     const lowerLimbs=trunks===1
-      ?(lod===0?(H>10?6:5):lod===1?5:4)
-      :(ti===0?(lod===0?4:lod===1?4:3):(lod===0?3:lod===1?3:2))
-    const limbFloor=isTwinSecond?.30:(H<5?.32:.38)
-    let ang=r(.15,1.15)+ti*2.1
+      ?(lod===0?(H>10?7:5):lod===1?4:3)
+      :(ti===0?(lod===0?4:lod===1?3:2):(lod===0?3:lod===1?2:2))
+    const limbFloor=isTwinSecond?.20:(H<5?.22:.24)
+    let ang=leaderAz+Math.PI*.72
     for(let li=0;li<lowerLimbs;li++){
       const lt=lowerLimbs===1?.5:li/(lowerLimbs-1)
-      const hFrac=clamp(mix(limbFloor,.92,lt)+r(-.02,.02),limbFloor,.94)
+      const hFrac=clamp(mix(limbFloor,splitFrac*.92,lt)+r(-.015,.015),limbFloor,splitFrac*.94)
       const {p:p0,rad:parentR}=trunkAt(hFrac)
       ang+=2.39996+r(-.22,.22)
-      const envW=.76+.30*Math.sin(lt*Math.PI*.85)
-      const len=reach*spread*envW*(isTwinSecond?.74:1)*r(.86,1.10)
+      const envW=.78+.30*Math.sin(lt*Math.PI*.85)
+      const len=reach*spread*envW*(isTwinSecond?.78:1)*r(.88,1.10)
       growPrimaryLimb({
         p0,parentR,parentSock:trunkSocket,
-        hNorm:hFrac*splitFrac,
+        hNorm:hFrac,
         az:ang,len,
-        riseSlope:mix(.46,.66,lt)+r(-.05,.05),
+        riseSlope:mix(.46,.68,lt)+r(-.05,.05),
         droopTip:mix(.18,.08,lt),
-        limbRadiusScale:.42,
-        secBase:trunks>1?2:3,
+        limbRadiusScale:lod===0?.42:.38,
+        secBase:H>10?4:3,
         isCrownBough:false,
-        canSampleCollar:ti===0&&lt>.14&&lt<.72
+        canSampleCollar:ti===0&&lt>.14&&lt<.78
       })
     }
 
-    // 1b. Upper broadleaf crown division: trunk forks cleanly into 2-3 ascending
-    //     co-dominant crown boughs (with verified collared joins!) arching gracefully
-    //     into a full rounded deciduous Red alder canopy instead of a conifer spire!
-    const crownBoughs=trunks===1?3:(isTwinSecond?2:3)
-    const boughBaseAz=ang+.85
-    for(let cb=0;cb<crownBoughs;cb++){
-      const cbAz=boughBaseAz+cb*(TAU/crownBoughs)+r(-.26,.26)
-      const boughFrac=mix(.78,.88,cb/Math.max(1,crownBoughs-1))
+    // 1b. Stout co-dominant collared sibling crown boughs forking off near splitFrac
+    //     on flanking azimuths (+/- 120 deg from the continuous arching primary crown leader)
+    //     and reaching the SAME rounded dome height & spread as the arching leader!
+    const siblingBoughs=isTwinSecond?1:2
+    for(let cb=0;cb<siblingBoughs;cb++){
+      const sideSgn=cb===0?1:-1
+      const cbAz=leaderAz+sideSgn*(isTwinSecond?2.18:2.08)+r(-.20,.20)
+      const boughFrac=clamp(splitFrac+(cb===0?-.05:.01)+r(-.01,.01),.38,splitFrac+.02)
       const {p:bp0,rad:bParentR}=trunkAt(boughFrac)
-      const remH=tH-bp0.y
-      const bLen=Math.min(reach*spread*(isTwinSecond?.68:.78),Math.max(remH*.56,reach*.62))*r(.90,1.08)
+      const remH=Math.max(.6,domeTopY-bp0.y)
+      const bLen=reach*spread*(isTwinSecond?.76:.92)*r(.92,1.06)
       growPrimaryLimb({
         p0:bp0,parentR:bParentR,parentSock:trunkSocket,
-        hNorm:splitFrac,
+        hNorm:boughFrac,
         az:cbAz,len:bLen,
-        riseSlope:clamp(remH/Math.max(.5,bLen),.74,1.25)+r(-.08,.08),
+        riseSlope:clamp(remH/Math.max(.5,bLen)+.24,.76,1.38)+r(-.05,.05),
         droopTip:.24,
-        limbRadiusScale:.48,
-        secBase:trunks>1?3:3,
+        limbRadiusScale:lod===0?.46:.40,
+        secBase:H>10?4:3,
         isCrownBough:true,
         canSampleCollar:false
       })
     }
 
-    // Clothe the slender tapered trunk apex cleanly with ascending foliage (zero bare tip!)
-    const forkTopSeg=[tPath.at(-2),tPath.at(-1)]
-    const forkTopRad=[tRad.at(-2),tRad.at(-1)]
+    // 1c. Arching upper primary crown leader: grows Order-2 ascending secondary branches,
+    //     Order-3 outer twigs, interior foliage, and a lush terminal spray IDENTICAL to
+    //     its 2 co-dominant sibling boughs (zero bare apex, zero mid-crown stub!).
+    const leaderSecCount=lod===0?(H>10?5:4):lod===1?2:1
+    for(let ls=0;ls<leaderSecCount;ls++){
+      const lu=leaderSecCount===1?.55:mix(.16,.80,ls/(leaderSecCount-1))
+      const hFrac=mix(splitFrac,1,lu)
+      const {p:lp0,rad:lParentR,tang:lTang}=trunkAt(hFrac)
+      const sideSign=ls%2?1:-1
+      const secLen=reach*spread*mix(.56,.34,lu)*(isTwinSecond?.84:1)*r(.92,1.10)
+      growSecondaryBranch({
+        base:lp0,parentR:lParentR,parentSock:trunkSocket,tang:lTang,
+        hNorm:hFrac,su:lu,sideSign,secLen,
+        bPhase:trunkPhase,isLastSec:ls===leaderSecCount-1
+      })
+    }
+
+    // Interior foliage along the arching upper leader + lush terminal tip spray!
+    const upperIdx=Math.max(1,Math.floor(trunkSegs*splitFrac))
+    const upperLeaderPath=tPath.slice(upperIdx)
+    const upperLeaderRad=tRad.slice(upperIdx)
     pendingShoots.push({
-      path:forkTopSeg,radii:forkTopRad,hNorm:splitFrac,bNorm:.70,phase:trunkPhase,
-      opt:{count:lod===0?4:2,sizeScale:1.02,isTerminal:true,uStart:.35,uEnd:.92,recordLeafCam:false,isLeader:true}
+      path:upperLeaderPath,radii:upperLeaderRad,hNorm:.78,bNorm:.68,phase:trunkPhase,
+      opt:{count:lod===0?(H>10?9:8):4,sizeScale:1.08,isTerminal:false,uStart:.16,uEnd:.88,recordLeafCam:false,isLeader:true}
+    })
+    pendingShoots.push({
+      path:[tPath.at(-2),tPath.at(-1)],radii:[tRad.at(-2),tRad.at(-1)],hNorm:.92,bNorm:.96,phase:trunkPhase,
+      opt:{count:lod===0?6:3,sizeScale:1.04,isTerminal:true,uStart:.18,uEnd:.99,recordLeafCam:false,isLeader:true}
     })
 
     return {trunkSocket,trunkAt}
@@ -944,13 +996,13 @@ export function grow(species,variant,lod=0,env=null,helpers){
   // BASAL FORK emerging cleanly out of Trunk 0's flared basal stool (~0.24 m above soil)
   // so both stems share one smooth grounded root crown with ZERO intersecting flat slabs!
   if(trunks>1){
-    const forkYFrac=.068
+    const forkYFrac=.042
     const {p:basalPt,rad:basalParentR}=mainStem.trunkAt(forkYFrac)
-    const twinAz=leanAz+Math.PI*.74+r(-.28,.28)
-    const twinH=H*r(.78,.86)
-    const twinR=Math.min(basalParentR*.64,R*.74)
+    const twinAz=leanAz+Math.PI*.64+r(-.22,.22)
+    const twinH=H*r(.80,.87)
+    const twinR=Math.min(basalParentR*(lod===0?.58:.48),R*.72)
     growStemCrown({
-      ti:1,tH:twinH,tR:twinR,tAz:twinAz,tLean:leanAmt*1.45,
+      ti:1,tH:twinH,tR:twinR,tAz:twinAz,tLean:leanAmt*.88,
       parentSocket:lod<2?mainStem.trunkSocket:null,
       originPt:basalPt,
       isTwinSecond:true

@@ -227,9 +227,10 @@ export async function publishSpeciesAsset(id,assetsRoot,{panelSize=512,maxDetach
     }
 
     // Render 6-panel macro preview and check silhouette continuity
-    const v0=growSpecies(id,sp.variants[0],0,env)
+    const v0=modelFromRead(lib[`${id}-${sp.variants[0]}-0`])
     const previewTmp=join(workDir,'preview.png')
-    const sheet=await inspectModelSheet(v0,workDir,previewTmp,panelSize)
+    const sheet=await inspectModelSheet(v0,workDir,previewTmp,panelSize,{title:sp.label,
+      subtitle:sp.scientific+'   /   Variant '+sp.variants[0]+'   /   LOD 0'})
     assert(sheet.worstDetached<=maxDetached,`${id} failed continuity: ${JSON.stringify(sheet)}`)
     await optimizeLosslessPng(previewTmp)
 

@@ -9,6 +9,8 @@ Find what breaks the illusion for a player standing next to the asset before you
 
 Use `doctor` to locate game-owned materials and props. Confirm that edits to [named material recipes](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) leave placements intact. Check a surface on two slopes, including at a seam, and compare the selected variants with the device's measured budget.
 
+When reviewing a species, request [all variants](../../docs/extending.md) and check the measured width under each panel. Revisit any joint in `sheets[].misses`. A replacement detail shows the nearest visible surface and can miss the intended organ. The software review shows base colour, vertex tint and cutout coverage. Confirm normal response, wind and grounding in the game.
+
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
 ## Compare side-by-side against a gold-standard asset

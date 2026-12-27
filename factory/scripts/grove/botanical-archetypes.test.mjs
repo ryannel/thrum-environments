@@ -241,6 +241,12 @@ test('per-species modules and verify-species gate validate salmonberry end-to-en
     assert.equal(res.gltf.errors,0)
     assert.equal(res.gltf.warnings,0)
     assert.equal(res.sheets.length,2)
+    for(const sheet of res.sheets){
+      assert.equal(sheet.views.length,6)
+      assert(sheet.views.slice(0,3).every(v=>v.coverage>0&&v.edge===0))
+      assert.deepEqual(sheet.inspectNames,res.variants[sheet.variant][0].inspect.slice(0,3))
+      assert.deepEqual(sheet.misses,[])
+    }
     assert(res.atlasPreview,'Saved foliage atlas preview alongside macro sheets')
   }finally{
     rmSync(out,{recursive:true,force:true})

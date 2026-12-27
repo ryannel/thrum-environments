@@ -22,8 +22,10 @@ import {library} from './read.mjs'
 import {topology} from './topology.mjs'
 import {bearing,growthEvidence} from './production.mjs'
 import {inspectModelSheet} from './macro-inspect.mjs'
+import {modelFromRead} from './thrum-assets.mjs'
 
-export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512}={}){
+export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=512,allVariants=false}={}){
+  assert(Number.isFinite(maxDetached)&&maxDetached>=0&&maxDetached<=1,'max-detached must be a fraction from 0 to 1')
   const sp=SPECIES[id]
   assert(sp,`Unknown species "${id}". Registered: ${Object.keys(SPECIES).join(', ')}`)
   const workDir=mkdtempSync(join(tmpdir(),`verify-${id}-`))
@@ -95,16 +97,16 @@ export async function verifySpecies(id,{outDir=null,maxDetached=.05,panelSize=51
     const targetDir=outDir?resolve(outDir):null
     if(targetDir)mkdirSync(targetDir,{recursive:true})
 
-    const renderVariants=sp.variants.slice(0,2)
+    const renderVariants=allVariants?sp.variants:sp.variants.slice(0,2)
     let worstDetached=0,worstIslands=0
     for(const v of renderVariants){
-      const model=growSpecies(id,v,0,env)
+      const model=modelFromRead(lib[`${id}-${v}-0`])
       const sheetPath=targetDir?join(targetDir,`${id}-v${v}.png`):join(workDir,`${id}-v${v}.png`)
-      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize)
+      const res=await inspectModelSheet(model,workDir,sheetPath,panelSize,{title:sp.label,
+        subtitle:sp.scientific+'   /   Variant '+v+'   /   LOD 0'})
       worstDetached=Math.max(worstDetached,res.worstDetached)
       worstIslands=Math.max(worstIslands,res.worstIslands)
-      if(targetDir)sheets.push({variant:v,file:sheetPath,inspectNames:res.inspectNames,
-        worstDetached:res.worstDetached,worstIslands:res.worstIslands})
+      if(targetDir)sheets.push({variant:v,...res})
     }
     assert(worstDetached<=maxDetached,`${id} floating silhouette islands (${worstDetached} > ${maxDetached})`)
 
@@ -135,6 +137,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     options:{
       out:{type:'string'},
       game:{type:'string'},
+      'all-variants':{type:'boolean'},
       'max-detached':{type:'string'},
       size:{type:'string'}
     }
@@ -147,6 +150,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {withGameSpecies}=await import('./game-species.mjs')
   const summary=await withGameSpecies(values.game&&resolve(values.game),[id],()=>verifySpecies(id,{
     outDir:values.out??null,
+    allVariants:values['all-variants'],
     maxDetached:values['max-detached']?Number(values['max-detached']):.05,
     panelSize:values.size?Number(values.size):512
   }))

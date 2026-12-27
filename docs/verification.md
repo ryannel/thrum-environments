@@ -109,6 +109,8 @@ Run the layout study with `--local --crossing --cold --metal` and in a new direc
 
 Look for `local` in `layout.json`. The build must admit the requested family, use the SHA-256 of the selected module in the final kit and place the plant in both games. `game-species.test.mjs` covers concurrent games with different definitions of the same name, failed builds, cache invalidation, image pins and replay with unavailable source code.
 
+The installed tool placed 3,112 local plants at River Bend and 868 at Cinder. Both cold builds produced identical files in reverse page order. All 74 Metal views passed the clipping check. On each crossing the native player followed 31 knots over 13.50 m in 455 ticks, with no blocks or wading. The measured texture costs were 67,041,568 and 67,037,632 bytes in ASTC 4×4. Both are close to the 64 MiB ceiling. The plant is a test of registration and placement using an existing template.
+
 ### Compare published kits with procedural builds
 
 Run the [cache study](../factory/scripts/grove/integration/cache-study.mjs) with `node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/cache-study.mjs "$THRUM_RUN/kits"'`. Append species IDs inside the quotes for a subset. This publishes into the temporary run only. It checks every requested level, forces an empty library and a verified cache hit in separate output directories and compares the SHA-256 of every resulting kit file.

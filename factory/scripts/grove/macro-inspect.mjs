@@ -3,11 +3,13 @@
 // (plus automatic multi-elevation whole views and foliage-stripped wood views)
 // so reviewers inspect every seam, grain transition, petiole, and organ close up.
 import {mkdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import sharp from 'sharp'
 import {describe} from './gltf.mjs'
 import {clamp,point} from './math.mjs'
 import {project,fragmentation} from './outline.mjs'
+import {axes,closeup,measure,overviews,sheet} from './macro-sheet.mjs'
 
 async function loadTextures(dir,models){
   const cache={}
@@ -15,7 +17,7 @@ async function loadTextures(dir,models){
     for(const surf of model.parts()){
       const {base,mask}=describe(surf.material)
       if(!base||cache[base])continue
-      const raw=await sharp(join(dir,base)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+      const raw=await sharp(join(dir,base)).toColourspace('srgb').ensureAlpha().raw().toBuffer({resolveWithObject:true})
       cache[base]={data:raw.data,w:raw.info.width,h:raw.info.height,mask:!!mask}
     }
   }
@@ -34,29 +36,28 @@ export function modelBounds(model){
   return {lo,hi,center,span}
 }
 
-// Perspective software rasterizer with Lambert + rim lighting, z-buffer and cutout alpha.
-export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[214,224,234],onlyMaterials=null,excludeCutouts=false}={}){
+// Perspective software rasterizer with z-buffer and cutout alpha. Colours
+// in the GLB modulate linear light. Texture bytes are already sRGB.
+const gain=Float32Array.from({length:2049},(_,i)=>(i/1024)**(1/2.2))
+export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[231,235,231],onlyMaterials=null,excludeCutouts=false,stats}={}){
   const buf=Buffer.alloc(W*H*3)
   for(let y=0;y<H;y++){
     const g=y/H
-    const r=Math.round(bg[0]*(1-.14*g)),gr=Math.round(bg[1]*(1-.12*g)),b=Math.round(bg[2]*(1-.08*g))
+    const r=Math.round(bg[0]*(1-.11*g)),gr=Math.round(bg[1]*(1-.095*g)),b=Math.round(bg[2]*(1-.08*g))
     for(let x=0;x<W;x++){const i=(y*W+x)*3;buf[i]=r;buf[i+1]=gr;buf[i+2]=b}
   }
   const zbuf=new Float32Array(W*H).fill(Infinity)
-  const eye=point(...camPos),at=point(...target)
-  const fwd=at.clone().sub(eye).normalize()
-  let right=point().crossVectors(fwd,point(0,1,0))
-  if(right.lengthSq()<1e-5)right=point().crossVectors(fwd,point(1,0,0))
-  right.normalize()
-  const up=point().crossVectors(right,fwd).normalize()
+  const eye=point(...camPos)
+  const {forward:fwd,right,up}=axes(camPos,target)
   const f=(H*.5)/Math.tan((fovDeg*Math.PI)/360)
-  const sun=point(.62,.72,.48).normalize()
+  const sun=point(-.56,.84,.39).normalize()
 
   for(const s of model.parts()){
-    const desc=describe(s.material)
+    const desc=s.paint??describe(s.material)
     if(excludeCutouts&&desc.mask)continue
     if(onlyMaterials&&!onlyMaterials.includes(s.material))continue
     const tex=desc.base?textures[desc.base]:null
+    const tint=desc.tint??[1,1,1]
     const nV=s.count
     const px=new Float32Array(nV),py=new Float32Array(nV),pz=new Float32Array(nV)
     for(let i=0;i<nV;i++){
@@ -91,11 +92,14 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
         if(tex){
           const u=b0*s.uv[2*ia]+b1*s.uv[2*ib]+b2*s.uv[2*ic]
           const v=b0*s.uv[2*ia+1]+b1*s.uv[2*ib+1]+b2*s.uv[2*ic+1]
-          const tx=((Math.floor(u*tex.w)%tex.w)+tex.w)%tex.w
-          const ty=((Math.floor(v*tex.h)%tex.h)+tex.h)%tex.h
-          const o=(ty*tex.w+tx)*4
-          if(tex.mask&&tex.data[o+3]<128)continue
-          tr=tex.data[o];tg=tex.data[o+1];tb=tex.data[o+2]
+          const a=u*tex.w-.5,b=v*tex.h-.5,tx=Math.floor(a),ty=Math.floor(b)
+          const ix=((tx%tex.w)+tex.w)%tex.w,iy=((ty%tex.h)+tex.h)%tex.h
+          const p=(iy*tex.w+ix)*4,q=(iy*tex.w+(ix+1)%tex.w)*4
+          const r=(((iy+1)%tex.h)*tex.w+ix)*4,t=(((iy+1)%tex.h)*tex.w+(ix+1)%tex.w)*4
+          const dx=a-tx,dy=b-ty,data=tex.data
+          const channel=k=>(1-dy)*((1-dx)*data[p+k]+dx*data[q+k])+dy*((1-dx)*data[r+k]+dx*data[t+k])
+          if(tex.mask&&channel(3)<128)continue
+          tr=channel(0);tg=channel(1);tb=channel(2)
         }
         zbuf[idx]=depth
         const nx=b0*s.n[3*ia]+b1*s.n[3*ib]+b2*s.n[3*ic]
@@ -104,16 +108,18 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
         const nl=Math.hypot(nx,ny,nz)||1
         let ndotl=(nx*sun.x+ny*sun.y+nz*sun.z)/nl
         if(tex?.mask&&ndotl<0)ndotl=-ndotl*.72
-        const light=.34+.66*Math.max(0,ndotl)+.12*Math.max(0,ny/nl)
-        const cr=(b0*s.c[4*ia]+b1*s.c[4*ib]+b2*s.c[4*ic])/255
-        const cg=(b0*s.c[4*ia+1]+b1*s.c[4*ib+1]+b2*s.c[4*ic+1])/255
-        const cb=(b0*s.c[4*ia+2]+b1*s.c[4*ib+2]+b2*s.c[4*ic+2])/255
+        const rim=Math.max(0,(nx*.72+ny*.46-nz*.52)/nl)
+        const light=.30+.09*ny/nl+.71*Math.max(0,ndotl)+.36*rim**3
+        const color=k=>s.c?(b0*s.c[4*ia+k]+b1*s.c[4*ib+k]+b2*s.c[4*ic+k])/255:tint[k]
+        const lit=(k,v)=>Math.min(255,Math.round(v*gain[clamp(Math.round(color(k)*light*1024),0,2048)]))
         const p3=idx*3
-        buf[p3]=clamp(Math.round(tr*cr*light),0,255)
-        buf[p3+1]=clamp(Math.round(tg*cg*light),0,255)
-        buf[p3+2]=clamp(Math.round(tb*cb*light),0,255)
+        buf[p3]=lit(0,tr);buf[p3+1]=lit(1,tg);buf[p3+2]=lit(2,tb)
       }
     }
+  }
+  if(stats){
+    const width=eye.distanceTo(point(...target))*W/f
+    measure(zbuf,W,H,stats,{eye:camPos,point:target,width})
   }
   return buf
 }
@@ -141,38 +147,49 @@ export async function checkContinuity(model,textureDir){
   return {worstDetached,worstIslands}
 }
 
-export async function composeSheet(panels,cols,pw,ph,file){
-  const rows=Math.ceil(panels.length/cols),W=cols*pw,H=rows*ph
-  const out=Buffer.alloc(W*H*3,220)
-  for(let idx=0;idx<panels.length;idx++){
-    const col=idx%cols,row=Math.floor(idx/cols),p=panels[idx]
-    for(let y=0;y<ph;y++)p.copy(out,((row*ph+y)*W+col*pw)*3,y*pw*3,(y+1)*pw*3)
+// Draw three complete silhouettes and three details. A missing inspection
+// camera gets a measured surface target. Preserve misses in the receipt.
+export async function inspectSurfaces(model,textures,outFile,panelSize=512,options={}){
+  mkdirSync(join(outFile,'..'),{recursive:true})
+  assert(Number.isSafeInteger(panelSize)&&panelSize>=128&&panelSize<=1536,'Choose a panel size of 128–1536 px')
+  const bounds=modelBounds(model),full=overviews(model,bounds)
+  const cameras=(model.tags?.inspect??[]).slice(0,3)
+  const panels=[],views=[],misses=[]
+  const size=panelSize*(panelSize<=768?2:1)
+  async function shoot(cam,sample){
+    const stats={sample}
+    const data=renderView(model,textures,cam.eye,cam.point,cam.fov,size,size,{
+      stats,excludeCutouts:!!cam.bareWood,bg:cam.bareWood?[239,232,218]:undefined
+    })
+    if(!stats.hit||stats.pixels<Math.max(4,size*size*.00015))return false
+    if(views.length<3)assert.equal(stats.edge,0,cam.name+' clips the full silhouette')
+    panels.push(await sharp(data,{raw:{width:size,height:size,channels:3}})
+      .resize(panelSize,panelSize).raw().toBuffer())
+    views.push({...cam,hit:stats.hit,coverage:stats.pixels/(size*size),edge:stats.edge})
+    return true
   }
-  await sharp(out,{raw:{width:W,height:H,channels:3}}).png().toFile(file)
+  const samples=[[.48,.76],[.29,.43],[.69,.49]]
+  for(const [i,cam] of full.entries())
+    assert(await shoot(cam,samples[i]),'Empty '+cam.name+' view of '+model.name)
+  for(let i=0;i<3;i++){
+    const camera=cameras[i]
+    if(camera){
+      if(await shoot(closeup(camera)))continue
+      misses.push(camera.name)
+    }
+    const {hit,eye}=views[i]
+    const name=['Base detail','Upper surface','Rear detail'][i]
+    const width=bounds.span*[.26,.19,.32][i]
+    assert(await shoot(closeup({name,eye,point:hit,width})),'Empty '+name+' view of '+model.name)
+  }
+  const triangles=model.parts().reduce((n,s)=>n+s.i.length/3,0)
+  await sheet(panels,views,outFile,panelSize,{title:model.name,subtitle:'Mesh inspection',...options,bounds,triangles})
+  return {file:outFile,panels:panels.length,views,misses,inspectNames:views.slice(3).map(c=>c.name)}
 }
 
-// Render a 6-panel inspection sheet for one model:
-//   [0] side full, [1] elevated 3/4 full, [2] underside/low angle,
-//   [3..5] the model's named tags.inspect close-up parts (with bare-wood toggle if tagged).
-export async function inspectModelSheet(model,textureDir,outFile,panelSize=512){
-  mkdirSync(join(outFile,'..'),{recursive:true})
+export async function inspectModelSheet(model,textureDir,outFile,panelSize=512,options={}){
   const textures=await loadTextures(textureDir,[model])
-  const {center,span}=modelBounds(model)
-  const dist=span*1.48
-  const panels=[
-    renderView(model,textures,[center[0],center[1],center[2]+dist],center,44,panelSize,panelSize),
-    renderView(model,textures,[center[0]+dist*.72,center[1]+dist*.52,center[2]+dist*.72],center,44,panelSize,panelSize),
-    renderView(model,textures,[center[0]-dist*.55,Math.max(.04,center[1]-dist*.35),center[2]+dist*.72],center,44,panelSize,panelSize)
-  ]
-  const inspect=model.tags?.inspect??[]
-  for(const cam of inspect.slice(0,3)){
-    const eye=cam.eye??[cam.point[0]+cam.width*1.3,cam.point[1]+cam.width*.25,cam.point[2]+cam.width*1.3]
-    const fov=cam.fov??36
-    panels.push(renderView(model,textures,eye,cam.point,fov,panelSize,panelSize,{
-      excludeCutouts:!!cam.bareWood,bg:cam.bareWood?[232,236,240]:[214,224,234]
-    }))
-  }
-  await composeSheet(panels,3,panelSize,panelSize,outFile)
+  const report=await inspectSurfaces(model,textures,outFile,panelSize,options)
   const continuity=await checkContinuity(model,textureDir)
-  return {file:outFile,panels:panels.length,inspectNames:inspect.slice(0,3).map(c=>c.name),...continuity}
+  return {...report,...continuity}
 }

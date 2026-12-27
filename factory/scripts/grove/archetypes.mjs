@@ -1437,7 +1437,8 @@ export function growDeadwoodAndBryophyte(species,variant,lod=0){
 
   model.tags={
     species:species.id,archetype:species.archetype,variant,lod,
-    inspect:[{name:'bracket-rim',point:[0,.03,.04],eye:[.18,.14,.24],width:.26}],
+    inspect:[{name:species.archetype==='fungi'?'bracket-rim':'cushion-edge',
+      point:[0,.03,.04],eye:[.18,.14,.24],width:.26}],
     animation:{wind:species.wind,touchRadius:0}
   }
   return model

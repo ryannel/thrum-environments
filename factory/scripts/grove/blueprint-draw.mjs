@@ -61,10 +61,93 @@ export function chartProfile(profiles){
   return longest??profiles[0]
 }
 
+// Cluster neighbouring labels about their preferred heights. Subtract the
+// row pitch before pooling, so one crowded cluster can move as a unit.
+function leaders(f,group,right){
+  group.sort((a,b)=>a.y-b.y)
+  const gap=Math.min(41,Math.floor((f.h-34)/Math.max(1,group.length-1)))
+  const pools=[]
+  for(const [i,p] of group.entries()){
+    const block={size:1,y:p.y-i*gap}
+    while(pools.length&&pools.at(-1).y>block.y){
+      const prev=pools.pop()
+      block.y=(prev.size*prev.y+block.size*block.y)/(prev.size+block.size)
+      block.size+=prev.size
+    }
+    pools.push(block)
+  }
+  const bottom=f.top+f.h-19-(group.length-1)*gap
+  const rows=pools.flatMap(p=>Array(p.size).fill(clamp(p.y,f.top+15,bottom))).map((y,i)=>y+i*gap)
+  // Two crossing segments always shorten if their ends are exchanged.
+  // This also handles a near pin in front of a more distant one.
+  const edge=right?f.left+f.w:f.left
+  const length=(p,i)=>Math.hypot(p.x-edge,p.y-rows[i])
+  let changed=true
+  while(changed){
+    changed=false
+    for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++){
+      const a=group[i],b=group[j]
+      if(length(a,i)+length(b,j)>length(b,i)+length(a,j)+1e-8){
+        group[i]=b;group[j]=a;changed=true
+      }
+    }
+  }
+  return group.map((p,i)=>({...p,row:rows[i],right}))
+}
+
+// When a small change of scale leaves room for a key, place every label
+// outside the survey. Keep a wide or very dense map at its original scale.
+export function detailFrame(bounds,marks){
+  const [l,t,r,b]=bounds
+  const inside=marks.filter(({point:[x,z]})=>x>=l&&x<=r&&z>=t&&z<=b)
+  const full=frame(bounds,770,198,740,490)
+  const inset=frame(bounds,894,198,492,490)
+  const count=Math.ceil(inside.length/2)
+  const keyed=count>0&&count<=11&&inset.scale>=full.scale*.8&&inset.h>=34+36*(count-1)
+  const f=keyed?inset:full
+  const visible=inside.map(({point:[x,z],...m})=>({...m,x:f.X(x),y:f.Y(z)}))
+  // A zone has many truthful anchor points. Keep its label on the axis
+  // while making space for fixed points like a camera or a pad centre.
+  for(const mark of visible)if(mark.axis){
+    const space=(x,y)=>Math.min(24,...visible.filter(p=>p!==mark).map(p=>Math.hypot(p.x-x,p.y-y)))
+    let best=space(mark.x,mark.y)
+    for(let i=1;i<mark.axis.length&&best<24;i++){
+      const [x,z]=mark.axis[i-1],[a,b]=mark.axis[i]
+      for(const u of [.5,.25,.75,0,1]){
+        const q=f.X(mix(x,a,u)),v=f.Y(mix(z,b,u))
+        if(q<f.left||q>f.left+f.w||v<f.top||v>f.top+f.h)continue
+        const d=space(q,v)
+        if(d>best){mark.x=q;mark.y=v;best=d}
+      }
+    }
+  }
+  const margin=[]
+  if(keyed){
+    const sorted=visible.toSorted((a,b)=>a.x-b.x)
+    margin.push(...leaders(f,sorted.slice(0,count),false),...leaders(f,sorted.slice(count),true))
+  }
+  return {...f,visible,margin}
+}
+
+function detailMarks(chart){
+  const s=chart.summary
+  const marks=s.sightlines.map(v=>({point:v.from,name:v.name,kind:'view'}))
+  for(const p of s.paths)if(p.kind!=='trail')
+    marks.unshift({point:p.points[Math.floor(p.points.length/2)],name:p.id,kind:p.kind})
+  for(const f of s.features){
+    const point=f.kind==='line'?s.lines.find(line=>line.id===f.id).posts[0].center:
+      f.kind==='walkway'?layoutFor(chart.world).walkways.find(q=>q.id===f.id).points[0]:
+        f.center??f.points[f.kind==='zone'?Math.floor(f.points.length/2):0]
+    const kind=f.kind==='line'?(f.wall?'wall':f.rail?'rail':'posts'):f.kind==='embed'?'structure':f.kind
+    marks.unshift({point,name:f.id,kind,axis:kind==='zone'?f.points:undefined})
+  }
+  return marks
+}
+
 export async function drawBlueprint(chart,file){
   const {summary:s,profiles,track}=chart,W=1560,H=1110
   const overview=frame(s.bounds,56,70,650,976)
-  const detail=frame(s.detail,770,198,740,490)
+  const detail=detailFrame(s.detail,detailMarks(chart))
   const layers=[]
   let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Helvetica,Arial,sans-serif">`
   function label(x,y,value,size=17,fill=ink,weight=400,anchor='start',space=0){
@@ -214,44 +297,17 @@ export async function drawBlueprint(chart,file){
       }else circle(x,y,Math.max(3,scale*(feat.radius??0)),paper,ink,style)
     }
     const unit=steps(48/scale),bar=unit*scale
-    const marks=[],margin=[]
+    const margin=f.margin??[]
     for(const v of s.sightlines){
       const x=X(v.from[0]),y=Y(v.from[1])
       if(!index)continue
       line(x,y,X(v.to[0]),Y(v.to[1]),ink,1.8,'stroke-dasharray="5 4"')
       circle(X(v.to[0]),Y(v.to[1]),3,paper,ink)
-      marks.push({x,y,name:v.name,kind:'view'})
     }
     if(index){
-      for(const p of s.paths)if(p.kind!=='trail'){
-        const [x,z]=p.points[Math.floor(p.points.length/2)]
-        marks.unshift({x:X(x),y:Y(z),name:p.id,kind:p.kind})
-      }
-      for(const f of s.features){
-        const p=f.kind==='line'?s.lines.find(line=>line.id===f.id).posts[0].center:
-          f.kind==='walkway'?layoutFor(chart.world).walkways.find(q=>q.id===f.id).points[0]:f.center??f.points[0]
-        const kind=f.kind==='line'?(f.wall?'wall':f.rail?'rail':'posts'):f.kind==='embed'?'structure':f.kind
-        marks.unshift({x:X(p[0]),y:Y(p[1]),name:f.id,kind})
-      }
-      const labels=[]
-      const pins=[...marks,...s.sightlines.map(v=>({x:X(v.to[0]),y:Y(v.to[1])})),
+      const labels=[],visible=f.visible
+      const pins=[...visible,...s.sightlines.map(v=>({x:X(v.to[0]),y:Y(v.to[1])})),
         ...s.choices.filter(c=>c.center).map(c=>({x:X(c.center[0]),y:Y(c.center[1])}))]
-      const visible=marks.filter(({x,y})=>x>=left&&x<=left+w&&y>=top&&y<=top+h)
-      // Narrow crops leave room for a keyed margin. Move the names off
-      // the actual crossing or gate, where a label can hide an obstruction.
-      if(left-770>=122&&visible.length<=22){
-        visible.sort((a,b)=>a.x-b.x)
-        const mid=Math.ceil(visible.length/2)
-        for(const [i,group] of [visible.slice(0,mid),visible.slice(mid)].entries()){
-          group.sort((a,b)=>a.y-b.y)
-          let last=top-29
-          for(const [j,p] of group.entries()){
-            const y=Math.min(top+h-18-(group.length-j-1)*41,Math.max(p.y,last+41))
-            margin.push({...p,row:y,right:i===1})
-            last=y
-          }
-        }
-      }
       for(const {x,y,name} of margin.length?[]:visible){
         circle(x,y,4.6,ink,paper,'stroke-width="1.5"')
         const text=short(name,20),tw=text.length*8.6+20

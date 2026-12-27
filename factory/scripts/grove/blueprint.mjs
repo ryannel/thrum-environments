@@ -6,6 +6,7 @@ import {survey,sample,section} from './survey.mjs'
 import {pathProfiles,waterProfiles,sightline} from './path-profile.mjs'
 import {layoutFor,featureDistance} from './layout.mjs'
 import {wallBodies,measureTerraces} from './foundation.mjs'
+import {measurePads} from './support.mjs'
 import {lineConflict} from './line-clearance.mjs'
 import {checkWalkway} from './walkway-check.mjs'
 import {clamp,rounded} from './math.mjs'
@@ -109,10 +110,12 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     return {id,radius,length,spans,posts:posts.map(p=>({...p,level:sample(data,world,...p.center)}))}
   })
   const ground=(x,z)=>sample(data,world,x,z)
+  const pads=measurePads(design.footprints,world.grid,ground)
   const walkways=design.walkways.map(f=>checkWalkway(f,world,ground,player))
   const terraces=design.embeds.filter(f=>f.benches).map(f=>({id:f.id,
     tiers:measureTerraces(f,ground,ground(...f.center),world.grid)}))
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
+    ...(pads.length?{pads}:{}),
     ...(terraces.length?{terraces}:{}),
     ...(walkways.length?{walkways}:{}),
     earthwork:spec.grading?.earthwork??null,
@@ -141,6 +144,7 @@ export async function publishChart(out,land,chart){
   })
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
     elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
+    ...(summary.pads?{pads:summary.pads}:{}),
     ...(summary.lines?{lines:summary.lines.map(f=>({id:f.id,posts:f.posts.length,spans:f.spans.length}))}:{}),
     ...(summary.walkways?{walkways:summary.walkways}:{}),
     waterProfiles:summary.water.profiles,conflicts:summary.conflicts,sightlines:summary.sightlines.length}

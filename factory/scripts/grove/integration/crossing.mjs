@@ -5,7 +5,9 @@ export function addCrossing(world,cinder){
   const path={id:'braid-path',width:1.76,points:[[-24.5,z],[-22.55,z-.25],[-16.55,z+.45],[-14,z]]}
   world.paths.push(path)
   world.features.push({kind:'pad',id:'west-landing',center:[-25.25,z],size:[3,3],elevation:.62,feather:1.7},
-    {kind:'pad',id:'east-landing',center:[-13.5,z],size:[2.5,2.5],elevation:.32,feather:1.8},
+    // At River Bend only x = -14 through -13 support the whole landing
+    // between the two channels. Keep its full width across the boards.
+    {kind:'pad',id:'east-landing',center:[-13.5,z],size:[cinder?2.5:1,2.5],elevation:.32,feather:1.8},
     {kind:'walkway',id:'crossing',path:path.id,width:path.width,tread:.32,levels:[.72,1.31,1.31,.45],
       asset:[0,1,2,3,4,0,3,2,1,4,3].map(i=>'../props/board-'+i+'.glb'),
       support:{asset:'../props/pile.glb',spacing:2.08,inset:.24,braces:true},

@@ -12,6 +12,18 @@ export function clearance(grid,resolution,ground,{x,z,u,v,half,width,level=0,gra
   return extent(grid,resolution,corners,(a,b)=>ground(a,b)-(level+((a-x)*u+(b-z)*v)*grade))
 }
 
+// Check every extremum on the delivered triangulation independently of
+// the grading algorithm. A corner-only check misses crossings at the edge
+// and any later displacement on the interior of a refined page.
+export function measurePads(footprints,grid,survey,ground=survey,resolution=1){
+  return footprints.filter(f=>['pad','terrace','plaza'].includes(f.kind)).map(f=>{
+    const [x,z]=f.center,level=f.elevation??survey(x,z)
+    const {min,max,samples}=clearance(grid,resolution,ground,{x,z,u:f.cos,v:f.sin,
+      half:f.size[0]/2,width:f.size[1]/2,level})
+    return {id:f.id,level,areaM2:f.size[0]*f.size[1],samples,maxError:Math.max(Math.abs(min),Math.abs(max))}
+  })
+}
+
 // Counterclockwise in mathematical XZ coordinates. Includes a skew
 // quadrilateral where two runs of a boardwalk turn at a common mitre.
 export function extent(grid,resolution,corners,value){

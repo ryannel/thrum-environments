@@ -47,6 +47,20 @@ export function featureDistance(f,x,z){
   return Math.hypot(Math.max(0,u),Math.max(0,v))+Math.min(0,Math.max(u,v))
 }
 
+// A sample contributes to six triangles in the 00–11 grid. Their union is
+// a hexagon with three edge normals (x, z and x-z). Test those axes and
+// both pad axes for overlap of the two convex polygons. Lock only vertices
+// that contribute inside the pad. An edge that just touches has zero weight.
+function supportsPad(f,x,z,step){
+  const [w,h]=f.size,a=w/2,b=h/2,c=f.cos,s=f.sin
+  const dx=x-f.center[0],dz=z-f.center[1],u=Math.abs(c),v=Math.abs(s)
+  const margin=step-1e-10
+  return Math.abs(dx)<a*u+b*v+margin&&Math.abs(dz)<a*v+b*u+margin&&
+    Math.abs(dx-dz)<a*Math.abs(c-s)+b*Math.abs(c+s)+margin&&
+    Math.abs(dx*c+dz*s)<a+margin*Math.max(u,v,Math.abs(c+s))&&
+    Math.abs(dz*c-dx*s)<b+margin*Math.max(u,v,Math.abs(c-s))
+}
+
 export function compileLayout(world){
   const {grid:{origin:[x,z],width,length},paths=[],features=[]}=world
   const inside=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&
@@ -154,6 +168,13 @@ export function compileLayout(world){
     assert(box?Array.isArray(f.size)&&f.size.length===2&&f.size.every(positive)&&Number.isFinite(yaw):
       positive(f.radius),'Invalid feature dimensions on '+f.id)
     assert(f.elevation===undefined||Number.isFinite(f.elevation),'Invalid elevation on '+f.id)
+    if(flat.has(kind)){
+      const [a,b]=f.size.map(v=>v/2),c=Math.cos(yaw*Math.PI/180),s=Math.sin(yaw*Math.PI/180)
+      const [u,v]=f.center
+      requireValue([[-a,-b],[a,-b],[a,b],[-a,b]].every(([i,j])=>inside([u+c*i-s*j,v+s*i+c*j])),
+        f.id+' footprint extends outside the survey','LAYOUT_BOUNDS',where(f)+'/size',
+        f.size,[x,z,x+width,z+length],'Keep all four corners of the level pad inside the survey.')
+    }
     return {...f,feather,cos:Math.cos(yaw*Math.PI/180),sin:Math.sin(yaw*Math.PI/180)}
   }).sort(byId)
   // Population and surface passes make millions of local queries. Index
@@ -209,7 +230,7 @@ export function compileLayout(world){
   }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
   const envelopes=sites.filter(f=>boxes.has(f.kind)||['clearing','meadow','sightline'].includes(f.kind)).map(f=>{
-    const r=(f.reach??(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2))+f.feather
+    const r=(f.reach??(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2))+Math.max(f.feather,Math.SQRT2)
     const points=f.points??[f.center]
     const box={f,l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}
     for(const [x,z] of points){
@@ -218,7 +239,7 @@ export function compileLayout(world){
     }
     return box
   })
-  function cover(x,z){
+  function cover(x,z,step=0){
     let canopy=1,floor=1,level=0,meadow=0
     if(lineHit?.({x,z,radius:0}))canopy=floor=0
     for(const box of envelopes){
@@ -236,7 +257,10 @@ export function compileLayout(world){
       if(f.kind==='meadow')meadow=Math.max(meadow,1-weight)
       canopy=Math.min(canopy,weight)
       if(flat.has(f.kind)||f.kind==='parcel')floor=Math.min(floor,weight)
-      if(flat.has(f.kind))level=Math.max(level,1-weight)
+      if(flat.has(f.kind)){
+        const bearing=step>0&&d>0&&d<Math.SQRT2*step&&supportsPad(f,x,z,step)
+        level=bearing?1:Math.max(level,1-weight)
+      }
     }
     return canopy===1&&!level?unchanged:{canopy,floor,level,meadow}
   }
@@ -353,9 +377,10 @@ export function gradeLayout(world,data){
   const pads=sites.filter(f=>flat.has(f.kind)).map(f=>({...f,y:f.elevation??sample(base,world,...f.center)}))
   const occupied=new Map()
   for(const f of pads){
-    const [x,z]=f.center,r=(f.reach??Math.hypot(...f.size)/2)+f.feather
+    const [x,z]=f.center,r=(f.reach??Math.hypot(...f.size)/2)+Math.max(f.feather,Math.SQRT2)
     visit(x-r,z-r,x+r,z+r,(k,a,b,row)=>{
-      const d=featureDistance(f,a,b)-(f.kind==='embed'?bearingMargin:0)
+      let d=featureDistance(f,a,b)-(f.kind==='embed'?bearingMargin:0)
+      if(f.kind!=='embed'&&d>0&&d<Math.SQRT2&&supportsPad(f,a,b,1))d=0
       if(d>=f.feather)return
       const tier=f.benches&&d>0?terraceAt(f,a,b):null
       const core=d<=0||tier?.core

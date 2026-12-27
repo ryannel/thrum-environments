@@ -1,6 +1,7 @@
 import {pathProfiles,waterProfiles} from './path-profile.mjs'
 import {hasLayout,layoutFor} from './layout.mjs'
 import {bearing,wallBodies,foundationDistance} from './foundation.mjs'
+import {measurePads} from './support.mjs'
 import {verifyLine} from './line-seat.mjs'
 import {checkWalkway,checkPiles} from './walkway-check.mjs'
 import {lineConflict} from './line-clearance.mjs'
@@ -321,6 +322,11 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     packedBytes:siteReport.packedBytes,roamMetres:scene.roam?.metres,checkedCanopy:scene.roam?.checkedCanopy,
     description:'Compressed profile and cold upload frames are estimates. The payload excludes runtime overhead and local root attachments.'}
   if(grading)result.earthwork=grading.earthwork
+  if(scene.world.features?.length){
+    const pads=measurePads(layoutFor(scene.world).footprints,scene.world.grid,
+      (x,z)=>sample(s.data,scene.world,x,z),s.ground,settings.spec.ground.resolution)
+    if(pads.length)result.pads=pads
+  }
   if(scene.world.features?.length&&layoutFor(scene.world).water.length){
     result.waterProfiles=waterProfiles(scene.world,s.data,{height:s.ground,resolution:settings.spec.ground.resolution})
   }
@@ -331,6 +337,7 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
   }
   if(scene.game?.delivery)result.budget=budget(result,scene.game.delivery,format)
   result.ok=!result.paths?.some(p=>p.issues.length)&&!result.waterProfiles?.some(p=>!p.wet)
+    &&!result.pads?.some(p=>p.maxError>.001)
     &&(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
     &&!metrics.stand?.collisions&&!metrics.stand?.overLimit
   return result

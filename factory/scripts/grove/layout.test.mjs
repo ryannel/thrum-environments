@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {compileLayout,gradeLayout,layoutFor,trailEdge} from './layout.mjs'
 import {pathProfiles,traverse,sightline} from './path-profile.mjs'
-import {survey} from './survey.mjs'
+import {survey,sample} from './survey.mjs'
+import {measurePads} from './support.mjs'
+import {embed} from './embed.mjs'
+import {checkIssues} from './problems.mjs'
 import {regionInputs} from './regions.mjs'
 import {earthwork} from './landforms.mjs'
 
@@ -60,6 +63,47 @@ test('a rotated pad has a level interior, smooth skirt and priority over a visit
   assert.equal(cover(8,9).meadow,1)
   assert.equal(cover(8,9).floor,1)
   assert.throws(()=>gradeLayout({...w,features:[pad,{...pad,id:'again'}]},before),/Overlapping/)
+})
+
+test('a rotated pad stays level through every boundary triangle at survey and delivery densities',()=>{
+  const parcel={kind:'parcel',id:'lot',center:[11,10],size:[2,2]}
+  for(const [kind,yaw,resolution] of [['pad',-23,4],['plaza',19,2],['terrace',46,8],['pad',137,4]]){
+    const pad={kind,id:'table',center:[.21,-.37],size:[6,5],yaw,feather:2}
+    const w={...world,features:[pad,parcel]}
+    const data=terrain((x,z)=>3+.3*x-.2*z,w)
+    const graded={...data,h:gradeLayout(w,data)},coarse=(x,z)=>sample(graded,w,x,z)
+    const {footprints}=layoutFor(w)
+    const survey=measurePads(footprints,grid,coarse)
+    assert.equal(survey.length,1)
+    assert(survey[0].maxError<1e-6)
+    const spec={seed:183,understory:{},ground:{resolution,relief:.55,weathering:.91},floor:{density:{}}}
+    const {ground}=embed(spec,w,{registry:{}},[],coarse,[-6,-6,6,6])
+    assert.notEqual(ground(5.5,4.5),coarse(5.5,4.5))
+    const [row]=measurePads(footprints,grid,coarse,ground,resolution)
+    assert.equal(row.areaM2,30)
+    assert(row.samples>survey[0].samples)
+    assert(row.maxError<1e-6)
+    // A later bump inside the footprint must be caught even if the
+    // centre and all four corners still agree with the graded height.
+    const altered=(x,z)=>ground(x,z)+(x===1&&z===1?.01:0)
+    const pads=measurePads(footprints,grid,coarse,altered,resolution)
+    const [problem]=checkIssues({pads})
+    assert.equal(problem.code,'PAD_LEVEL')
+    assert.equal(problem.path,'features/table')
+    assert(Math.abs(problem.actual-.01)<1e-6)
+  }
+})
+
+test('small pads between nodes lock just the needed triangles, even with a narrow feather',()=>{
+  const pad={id:'plinth',kind:'pad',center:[.7,.3],size:[.2,.2],feather:.1,yaw:25,elevation:4}
+  const w={...world,paths:[],features:[pad]},data=terrain(()=>1,w)
+  const h=gradeLayout(w,data)
+  const flat=[]
+  h.forEach((v,k)=>{if(v===4)flat.push(k)})
+  assert.deepEqual(flat,[index(0,0),index(1,0),index(1,1)])
+  assert.throws(()=>compileLayout({...w,features:[{...pad,center:[15.99,0]}]}),/outside the survey/)
+  const neighbour={...pad,id:'other',center:[.3,.7]}
+  assert.throws(()=>gradeLayout({...w,features:[pad,neighbour]},data),/Overlapping/)
 })
 
 test('water requires a declared ford, preserves submerged heights and reports wading limits',()=>{

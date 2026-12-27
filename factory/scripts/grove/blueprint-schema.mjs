@@ -42,6 +42,8 @@ export const blueprintSchema={
       course:list(point),profiles:list(wetProfile)},['profiles']),
     player:record({radius:positive,maxGrade:positive,wadingDepth:{type:'number',minimum:0}}),
     paths:list(path),features:list(feature),lines:list(line),
+    pads:list(record({id:text,level:number,areaM2:positive,samples:{type:'integer',minimum:4},
+      maxError:{type:'number',minimum:0}})),
     walkways:list(record({id:text,boards:{type:'integer',minimum:1},flights:{type:'integer',minimum:0},
       length:positive,grade:number,maxStep:number,entries:point,minClearance:positive,depth:number,samples:{type:'integer',minimum:4},
       freeWidth:positive,guardPosts:{type:'integer',minimum:2},rails:{type:'integer',minimum:1}},['guardPosts','rails'])),
@@ -49,5 +51,5 @@ export const blueprintSchema={
       samples:{type:'integer',minimum:3},maxError:{type:'number',minimum:0,maximum:.001}}))})),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),
     choices:list({oneOf:[record({action:{const:'keep'},id:text,center:point}),record({action:{const:'omit'},id:text})]}),
-    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines','terraces','walkways'])
+    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines','terraces','walkways','pads'])
 }

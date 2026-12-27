@@ -12,10 +12,48 @@ import {landscape} from './build.mjs'
 import {blueprint,publishBlueprint,detailBounds} from './blueprint.mjs'
 import {json,save,tools,fileHash} from './files.mjs'
 import {blueprintSchema} from './blueprint-schema.mjs'
-import {relief,chartProfile} from './blueprint-draw.mjs'
+import {relief,chartProfile,detailFrame} from './blueprint-draw.mjs'
 import {addCrossing} from './integration/crossing.mjs'
 
 const validate=new Ajv().compile(blueprintSchema)
+test('zone labels can move along the planted strip while pads stay fixed and leaders do not cross',()=>{
+  const point=[-3,1],axis=[[-8,8],point,[6,-9]]
+  const marks=[{name:'pad',point},{name:'zone',point,axis},
+    ...[[-30,2],[-38,3],[2,5],[4,2],[8,1],[9,0]].map((p,i)=>({point:p,name:'p'+i}))]
+  const f=detailFrame([-50,-44,50,44],marks)
+  const [pad,zone]=f.visible
+  assert.equal(pad.x,f.X(point[0]))
+  assert.equal(pad.y,f.Y(point[1]))
+  assert(Math.hypot(pad.x-zone.x,pad.y-zone.y)>=24)
+  assert.equal(f.margin.length,marks.length)
+  for(const a of f.margin)for(const b of f.margin){
+    if(a.right!==b.right||a.row>=b.row)continue
+    const edge=f.left+(a.right?f.w:0)
+    const cost=(p,q)=>Math.hypot(edge-p.x,p.y-q.row)
+    assert(cost(a,a)+cost(b,b)<=cost(a,b)+cost(b,a)+1e-8)
+  }
+})
+
+test('detail keys keep every in-frame name clear of a crowded route and respect panel edges',()=>{
+  const bounds=[-58,-75,62,33]
+  const marks=Array.from({length:22},(_,i)=>({name:'site-'+i,point:[i-11,i%2?32:33]}))
+  const f=detailFrame(bounds,[...marks,{point:[-59,0],name:'outside'}])
+  assert.equal(f.w,492)
+  assert.equal(f.margin.length,22)
+  assert.deepEqual(f.visible.map(p=>p.name),marks.map(p=>p.name))
+  for(const side of [true,false]){
+    let prev=-Infinity
+    for(const p of f.margin.filter(m=>m.right===side)){
+      assert(p.row>=f.top+15&&p.row<=f.top+f.h-19)
+      assert(p.row-prev>=36)
+      prev=p.row
+    }
+  }
+  assert.equal(detailFrame([-100,-75,100,33],marks).w,740)
+  assert.equal(detailFrame(bounds,[...marks,...marks]).margin.length,0)
+  assert.deepEqual(detailFrame(bounds,[]).visible,[])
+})
+
 test('detail includes a distant camp and the whole basin, preserves manual bounds and ignores the sky camera',()=>{
   const frames=[{x:10,z:52,height:1.6},{x:140,z:0,height:81}]
   const layout={paths:[{points:[[11,48],[-4,-59],[42,-112]],width:3}],
@@ -103,6 +141,8 @@ test('dry imported survey renders on a negative grid, with stable relief and no 
   assert(!chart.summary.water.enabled)
   assert.equal(chart.summary.water.submergedSampleFraction,0)
   assert.equal(chart.summary.paths[0].id,'fork')
+  assert.equal(chart.summary.pads[0].areaM2,12)
+  assert(chart.summary.pads[0].samples>16&&chart.summary.pads[0].maxError<1e-6)
   assert.throws(()=>blueprint(land,plan.profile.player,[-10,-10,5,5]),/bounds/)
   // Compare decoded RGB, excluding system fonts and platform PNG encoding.
   const pixels=relief(chart,{w:96,h:96,bounds:chart.summary.bounds,scale:6},1)

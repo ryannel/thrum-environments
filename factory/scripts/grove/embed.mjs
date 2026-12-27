@@ -118,7 +118,7 @@ export function embed(spec,world,kit,sites,coarse,core,context){
         }
       }
       const substrate=mix(mix(terrain,silt,shore),path,verge)+cut
-      const weight=spec.ground.locked?0:fade*(1-(layout?.cover(x,z).level??0))*(.41+.59*water)*(.38+.62*ramp(-.015,.145,Math.abs(y)))
+      const weight=spec.ground.locked?0:fade*(1-(layout?.cover(x,z,1/k).level??0))*(.41+.59*water)*(.38+.62*ramp(-.015,.145,Math.abs(y)))
       rockBed[o]=original+(substrate+bankShape*(1-.89*print))*weight
       // Thin the younger mantle on the exposed core of an outcrop.
       const surface=clamp(bankShape+humus[o]*(1-.86*drift[o]),-.092,.36)

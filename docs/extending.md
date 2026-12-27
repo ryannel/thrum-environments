@@ -137,4 +137,6 @@ Add the command to [discovery](../factory/scripts/grove/describe.mjs) and its in
 
 For [directed walks](../factory/scripts/grove/README.md#check-a-directed-walk), retain the stop order, radii and original game coordinates. [Route generation](../factory/scripts/grove/ramble.mjs) checks the fitted terrain. [Arrival checks](../factory/scripts/grove/visit.mjs) use the measured foot position. Verify narrow passages and return trips with `--visits` in the [starter study](verification.md#compare-the-four-starters).
 
+When adding an adapter, record the starting foot and each fixed movement step in `[x,y,z]` metres for `physics --map`. The [route map](../factory/scripts/grove/visit-map.mjs) checks the arrival coordinates against those indices and samples the delivered terrain behind the measured track. Keep the engine's collision and odometer conventions in the receipt.
+
 Town and city generation remains [parked](plans/ROADMAP.md#parked-future-scope-not-in-active-execution).

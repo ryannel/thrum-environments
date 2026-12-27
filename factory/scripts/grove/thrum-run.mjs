@@ -23,9 +23,9 @@ import {renderFilm} from './thrum-film.mjs'
 import {retainWalk,checkWalk} from './film-control.mjs'
 import {timed,footprint} from './native.mjs'
 import {retainedScene} from './lens.mjs'
-import {tools,json,save,stamp,fileHash,verify} from './files.mjs'
+import {tools,json,save,fileHash,verify} from './files.mjs'
 import {voids} from './pixels.mjs'
-import {cargoPatches} from './thrum-cargo.mjs'
+import {cargoPatches,programTarget,keepProgram} from './thrum-cargo.mjs'
 
 const modes=['physics','reach','stills','film','measure','pace','play','window']
 const text=f=>readFileSync(f,'utf8')
@@ -57,7 +57,9 @@ export function compile(base,settings,flags,web=false){
   const foliage=join(path,'crates/thrum-asset-gpu/src/foliage.rs')
   const tierCounters=existsSync(foliage)&&text(foliage).includes('pub transition_overlap: u64')
   const version={...(web?{web:true}:{}),sources,diagnostics:!!flags.diagnose,tierCounters,engineLock:fileHash(lock)}
-  const dir=join(base,web?'browser':'native','consumer',stamp(version))
+  const program=programTarget(manifest,{...version,revision},web)
+  manifest=program.manifest
+  const dir=join(base,web?'browser':'native','consumer',program.key)
   const target=resolve(process.env.GROVE_CARGO_TARGET||join(base,'native','cargo'))
   mkdirSync(join(dir,'src'),{recursive:true})
   const cargo=join(dir,'Cargo.toml')
@@ -65,7 +67,10 @@ export function compile(base,settings,flags,web=false){
   for(const [name,sha] of Object.entries(sources)){
     if(name.endsWith('.in'))continue
     const to=join(dir,'src',name)
-    if(!existsSync(to)||fileHash(to)!==sha)copyFileSync(join(src,name),to)
+    if(!existsSync(to)||fileHash(to)!==sha){
+      copyFileSync(join(src,name),to)
+      assert.equal(fileHash(to),sha,'Consumer source changed during compilation '+name)
+    }
   }
   if(!existsSync(join(dir,'Cargo.lock')))copyFileSync(lock,join(dir,'Cargo.lock'))
   // A package-manager rustc can shadow rustup and lack the wasm32 target.
@@ -87,10 +92,11 @@ export function compile(base,settings,flags,web=false){
   writeFileSync(join(dir,'build.log'),(result.stdout||'')+(result.stderr||''))
   if(result.error)throw result.error
   if(result.status!==0)throw Error('Thrum build failed. Check the engine checkout and Cargo cache. '+join(dir,'build.log')+'\n'+result.stderr.slice(-800))
-  const bin=web?join(target,'wasm32-unknown-unknown','release','grove_thrum_probe.wasm'):join(target,'release','grove-thrum-probe')
+  const release=join(target,web?'wasm32-unknown-unknown':'','release')
+  const {bin,binary}=keepProgram(dir,join(release,program.file))
   const edited=status(path,['status','--porcelain','--untracked-files=no','--','crates','vendor','Cargo.toml','Cargo.lock'])
   const info={...version,revision,modified:edited==null?null:!!edited,lock:fileHash(join(dir,'Cargo.lock')),
-    compiler:execFileSync(env.RUSTC||'rustc',['-V'],{encoding:'utf8'}).trim(),binary:fileHash(bin)}
+    compiler:execFileSync(env.RUSTC||'rustc',['-V'],{encoding:'utf8'}).trim(),binary}
   save(join(dir,'compiled.json'),info)
   return {bin,info,dir}
 }
@@ -187,7 +193,10 @@ export async function nativeScene(root,id,base,mode,flags={}){
     prepareCrowns(args)
   }
   // A receiving game controls its own view and render scale.
-  if(mode==='physics')args.capture={world:id,walk:!!flags.walk}
+  if(mode==='physics'){
+    if(flags.map)assert(settings.visit,'Use --map with settings that include visit stops')
+    args.capture={world:id,walk:!!flags.walk,...(flags.map?{map:true}:{})}
+  }
   if(!['mount','physics','reach'].includes(mode))args.capture=metalCapture(settings,args.temporal,id,flags.walk)
   if(flags.views){
     assert(mode==='stills','Use --views for native stills')
@@ -294,18 +303,25 @@ export async function thrumRun(root,id,base,mode,flags={}){
     if(flags.against)summary.replay=checkWalk(resolve(flags.against),receipt)
   }else if(mode==='stills'){
     assert.equal(receipt.dropped,0)
+    assert.deepEqual(receipt.extent,args.extent,'Submitted resolution changed')
     assert.equal(receipt.shots.length,args.shots.length)
     const images=[]
     for(const shot of receipt.shots){
       const path=join(out,shot.file)
       const measure=await voids(path)
+      assert.deepEqual(measure.extent,receipt.extent,'Captured PNG resolution changed')
       images.push({name:shot.name,file:shot.file,hash:fileHash(path),clipped:measure.total,largest:measure.largest[0]??null,
         triangles:shot.draw?.trianglesFoliage,flow:shot.water?.flow})
     }
-    summary={images}
+    summary={images,extent:receipt.extent,requestedPercent:receipt.requestedPercent}
   }else summary=receipt
   if(mode==='physics'&&args.survey?.checkpoints)
     checkArrivals(summary.checkpoints,summary,{planned:args.survey.checkpoints})
+  if(mode==='physics'&&flags.map){
+    const {mapVisit,thrumFloor}=await import('./visit-map.mjs')
+    summary={...summary,...await mapVisit(out,receipt,thrumFloor(dir),{
+      title:settings.title??id,engine:'Thrum',walk:flags.walk})}
+  }
   const meta={mode,engine:'Thrum',budget,formation:args.review?.cutaway?undefined:exhibit.stats.formation,scatter:exhibit.stats.scatter,detail:detail?.summary,plantBank:detail?fileHash(bank):undefined,consumer:info,projection:basename(dir),delivery:delivery.descriptor,
     reference:args.review?.reference,store:exhibit.publication.head,cooker:exhibit.publication.cooker,final:exhibit.publication.final,
     manifest:fileHash(manifest),hash:fileHash(source),...footprint(result.stderr),summary}

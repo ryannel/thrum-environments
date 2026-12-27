@@ -7,7 +7,8 @@ import {join,resolve,dirname} from 'node:path'
 import {spawnSync,execFileSync} from 'node:child_process'
 import {existsSync,readFileSync,writeFileSync,mkdtempSync,renameSync,mkdirSync,
   readdirSync,lstatSync,copyFileSync,constants,rmSync} from 'node:fs'
-import {tools,fileHash,json,stamp} from './files.mjs'
+import {tools,fileHash,json} from './files.mjs'
+import {programTarget,keepProgram} from './thrum-cargo.mjs'
 const hex=/^[a-f0-9]{64}$/
 
 export function inventoryTool(base){
@@ -15,10 +16,11 @@ export function inventoryTool(base){
   const src=join(tools,'integration','inventory.rs')
   const path=join(root,'crates','thrum-asset')
   const manifest='[package]\nname = "grove-inventory"\nversion = "0.1.0"\nedition = "2024"\npublish = false\n[workspace]\n[dependencies]\nthrum-asset = {path='+JSON.stringify(path)+'}\n'
-  const dir=join(base,'native','inventory',stamp([manifest,fileHash(src),fileHash(lock)]))
+  const program=programTarget(manifest,[fileHash(src),fileHash(lock)])
+  const dir=join(base,'native','inventory',program.key)
   mkdirSync(join(dir,'src'),{recursive:true})
   const cargo=join(dir,'Cargo.toml')
-  if(!existsSync(cargo)||readFileSync(cargo,'utf8')!==manifest)writeFileSync(cargo,manifest)
+  if(!existsSync(cargo)||readFileSync(cargo,'utf8')!==program.manifest)writeFileSync(cargo,program.manifest)
   const dest=join(dir,'src/main.rs')
   if(!existsSync(dest)||fileHash(dest)!==fileHash(src))copyFileSync(src,dest)
   if(!existsSync(join(dir,'Cargo.lock')))copyFileSync(lock,join(dir,'Cargo.lock'))
@@ -27,7 +29,7 @@ export function inventoryTool(base){
     '--target-dir',target,'--offline','--release','-j','2'],{encoding:'utf8',env:{...process.env,RUSTC_WRAPPER:process.env.RUSTC_WRAPPER??''}})
   if(result.error)throw result.error
   if(result.status!==0)throw Error('Thrum publication reader failed: '+result.stderr.slice(-1180))
-  return join(target,'release',process.platform==='win32'?'grove-inventory.exe':'grove-inventory')
+  return keepProgram(dir,join(target,'release',program.file)).bin
 }
 
 export function inspected(exe,store){

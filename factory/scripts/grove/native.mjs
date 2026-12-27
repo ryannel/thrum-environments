@@ -85,7 +85,7 @@ export async function native(root,id,base,mode,extra={}){
     const settings=extra.settings?resolve(extra.settings):join(root,'world',id+'.godot.json')
     const {planVisit}=await import('./views.mjs')
     tour=!extra.roam&&(extra.settings||existsSync(settings))?await planVisit(base,id,settings,{physics:directed}):{}
-    save(join(out,'visit.json'),{...tour,seconds,...(directed?{walk:!!extra.walk}:{})})
+    save(join(out,'visit.json'),{...tour,seconds,...(directed?{walk:!!extra.walk,...(extra.map?{map:true}:{})}:{})})
   }
   if(mode==='revisit'){
     assert(extra.settings,'Specify --settings FILE with a relative motion path and frames to revisit')
@@ -121,6 +121,10 @@ export async function native(root,id,base,mode,extra={}){
     const frames=rows.map(r=>r[columns.indexOf('frameUs')]).sort((a,b)=>a-b)
     const timing={p99:frames[Math.floor(.99*frames.length)],above16ms67:frames.filter(t=>t>1e6/60).length,above33ms33:frames.filter(t=>t>1e6/30).length}
     summary={...counters,frameUs:timing,...footprint(result.stderr)}
+  }else if(directed&&extra.map){
+    const {mapVisit,godotFloor}=await import('./visit-map.mjs')
+    const ground=await godotFloor(join(base,'products'),id)
+    summary={...receipt,...await mapVisit(out,receipt,ground,{title:ground.title,engine:'Godot',walk:extra.walk})}
   }else if(course){
     assert(receipt.visits>0&&receipt.contacts===0&&receipt.flights.length===course.drops.length)
     assert(receipt.travelM>=course.length&&Math.abs(receipt.clockSeconds-course.seconds)<Math.max(.5,.034*course.seconds))

@@ -94,6 +94,8 @@ For blueprint and edit, --bounds=x0,z0,x1,z1 sets map detail and --perspective a
 --video FPS   --duration SECONDS   --benchmark N   --roam
 Thrum physics, measure, window and pace accept --walk for walking speed.
 Godot physics --settings FILE follows a directed visit. Add --walk to test at walking speed.
+For a directed physics run in either engine, --map draws the measured path and arrivals.
+Thrum stills accept --extent WIDTHxHEIGHT for a new capture without changing the game.
 Mac window uses a bounded background surface. Add --record for sampled pictures, or --diagnose for timing.
 Browser measure --record retains live canvas timing.
 THRUM_COOK points to a compatible cooker. --final requests a final cook.
@@ -111,6 +113,7 @@ function switches(){
   options.size={type:'string'}
   options.expect={type:'string'}
   options.frames={type:'string'}
+  options.extent={type:'string'}
   options.site={type:'string'}
   options.perspective={type:'boolean'}
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
@@ -136,6 +139,13 @@ export function optionsFor(args){
   if(f.world!=null)assert(f.world&&['review','outlines'].includes(cmd),'Use --world ID with review or outlines')
   if(f.as!=null)assert(cmd==='material'||cmd==='prop','Use --as with material or prop')
   if(f.size!=null)assert(cmd==='craft','Use --size with craft')
+  if(f.extent!=null){
+    const size=f.extent.split('x').map(Number)
+    requireValue(cmd==='native'&&pos[1]==='stills'&&!f.against&&/^\d{3,4}x\d{3,4}$/.test(f.extent)&&
+      size.every(n=>n>=240&&n<=4096),'Invalid still size','INVALID_ARGUMENT','--extent',f.extent,[240,4096],
+      'Use native WORLD stills --extent 3840x2160 on Thrum. Retained runs keep their original resolution.')
+    f.extent=size
+  }
   if(f.expect!=null)assert(cmd==='edit','Use --expect with edit')
   if(f.perspective)requireValue(cmd==='blueprint'||cmd==='edit'&&pos[1]!=='show',
     'Use --perspective with blueprint or an edit operation.','INVALID_ARGUMENT','--perspective',cmd,null,
@@ -344,10 +354,13 @@ async function dispatch(root,cmd,pos,f){
     const [target,mode='physics']=pos
     assert(target&&target!=='all','Specify a delivered world')
     const {id,profile}=gamePlan(root,target,f)[0]
+    if(f.map)assert(mode==='physics'&&(profile.engine!=='godot'||f.settings),
+      'Use --map with a directed physics run. Include --settings FILE for Godot.')
     if(profile.engine==='thrum'){
       const {thrumRun}=await import('./thrum-run.mjs')
       return log(await thrumRun(root,id,base,mode,f))
     }
+    assert(!f.extent,'Use --extent with Thrum stills')
     assert(!f.light&&!f.views,'Use --light or --views with a Thrum study')
     assert.equal(profile.engine,'godot','Select Thrum or Godot for native playback')
     const {native}=await import('./native.mjs')

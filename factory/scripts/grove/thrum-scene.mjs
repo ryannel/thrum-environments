@@ -108,7 +108,8 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
     a.lights=[...a.lights??[],...options.lights]
   }
   a.temporal=options.temporal??'taau'
-  a.extent=options.extent??a.extent
+  if(flags.extent)assert(mode==='stills','Choose a still to override the capture extent')
+  a.extent=flags.extent??options.extent??a.extent
   assert(a.extent.length===2&&a.extent.every(n=>Number.isInteger(n)&&n>=240&&n<=4096),'Invalid native extent')
   assert(a.sun.length===2&&a.sun.every(Number.isFinite)&&Number.isFinite(a.exposure))
   a.settle=15

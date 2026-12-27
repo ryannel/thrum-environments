@@ -59,11 +59,15 @@ The `visit` array in a camera settings file names places the player must reach i
 
 ```sh
 node tools/grove.mjs describe schema visit
-node tools/grove.mjs native alpine physics --settings world/alpine.thrum.json --walk
+node tools/grove.mjs native alpine physics --settings world/alpine.thrum.json --walk --map
 node tools/grove.mjs browser alpine measure --benchmark 1320
 ```
 
-In a Godot game, run `node tools/grove.mjs native alpine physics --settings world/alpine.godot.json --walk`. Without `--settings`, Godot tests landmark contact and an automatic walk. Thrum defaults to the world's Thrum settings. Omit `--walk` to sprint. These headless checks allow up to 120 simulated seconds per route.
+In a Godot game, run `node tools/grove.mjs native alpine physics --settings world/alpine.godot.json --walk --map`. Without `--settings`, Godot tests landmark contact and an automatic walk. Thrum defaults to the world's Thrum settings. Omit `--walk` to sprint. These headless checks allow up to 120 simulated seconds per route.
+
+Add `--map` to either directed run for `visit.png` in the reported `out` directory. The orange line follows the measured foot. Rings mark the requested areas and the numbered dots mark actual arrivals. Read the foot height below the table to see how a crossing or steep step affected the player. The background shows the terrain and water level beneath structures. The distance uses the engine's odometer. Thrum measures horizontal travel and Godot includes height changes.
+
+The array in `steps.json` records `[x,y,z]` metres at tick zero and at every fixed step. Index it with `arrival.tick`. Compare its digest to `summary.stepsHash` and each numbered map to `summary.sheets[].hash`. Longer visits keep the whole track on each sheet and label up to 12 stops at a time.
 
 ```json
 {
@@ -925,6 +929,17 @@ On new browser measurements, `measure.json` records the start and every fixed si
 When both runs contain these steps, `compare` verifies each observation against its own controller, then matches every step through arrival including the eye, target, field of view, foot and distance. `physicsByQuarter` counts those matching steps. `sharedTicksByQuarter` separately counts presentations that coincided on the same simulation tick. If either measurement lacks the trace, at least two matching submissions per quarter are required. Fixed render percentages appear as `fixed-100`, `fixed-75` and so on. Older measurements can report only `fixed`. Check each run’s `render` settings and foliage detail as well as `singleQuality`.
 
 ## Evidence
+
+For a full-frame reference, capture the same camera at its game size and at a larger output size. Keep the aspect ratio fixed for the same framing.
+
+```sh
+node tools/grove.mjs native canyon stills
+node tools/grove.mjs native canyon stills --extent 3840x2160
+```
+
+Thrum accepts integer widths and heights from 240 to 4096 pixels here. The override applies only to a new native still run. The PNG dimensions must match the submitted frame. Read `summary.extent` and `summary.requestedPercent` together. A 4K output can still use the game's reconstruction and internal render scale. The override leaves the settings file, camera, fixed lighting and device limits intact. Matched comparisons and retained runs use their original extent.
+
+Judge the entire frame at normal viewing size first. Use an unmodified screenshot as a composition guide, name the biome, and describe how the site developed. For example, a receding channel leaves open silt between raised deposits and cuts into one bank. Look for repeating shapes, noisy surfaces and inconsistent scale at the same display width. Keep a generated interpretation and its prompt separate from engine evidence and real field photographs. A generated image can move a bank, invent another trail or change the weather. The game owns the layout and the original camera.
 
 For a motion recording, `workload RUN 42` compares estimated draws and triangles with the engine’s counters in 42 sampled frames. `continuity RUN` counts changes in the dominant detail level. Add `--pixels` to compare adjacent selections at the same pose, including blended shapes. Inspect both frames around a peak. A held before/after pair shows the full difference between the two models.
 

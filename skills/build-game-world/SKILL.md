@@ -17,7 +17,7 @@ Start layout work with `blueprint <world>`. Check sightlines, route warnings and
 
 For a ground view, use `blueprint <world> --perspective` or add `--perspective` to `edit … --dry-run`. Pass the same `--settings FILE` camera array to compare the saved layout and the draft. Inspect `perspective.images` for visible placement IDs and pixel counts. These views fit actual GLBs on the one-metre survey. Check vegetation, materials, player contact and motion in the finished game.
 
-Test a [directed walk](../../factory/scripts/grove/README.md#check-a-directed-walk) with `native <world> physics --settings FILE` at a sprint and again with `--walk`. Match `summary.checkpoints` to the requested stops. A film can end early. Confirm the final arrival and inspect contact separately.
+Test a [directed walk](../../factory/scripts/grove/README.md#check-a-directed-walk) with `native <world> physics --settings FILE --map` at a sprint and again with `--walk`. Compare `visit.png` and `summary.checkpoints` to the requested stops. A film can end early. Confirm the final arrival and inspect contact separately.
 
 For gullies on a generated slope, try `strata.incision` with `{"depth":6,"span":18}` in the world recipe. Compare `incision.peak` and `removedM3` before settling with the separate `earthwork` for layout grading. Keep imported surveys intact.
 

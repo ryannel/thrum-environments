@@ -32,7 +32,7 @@ const examples={
   place:[['river-bend','visits.json','--map']],field:[['river-bend']],seek:[['river-bend','26','16','5','tree']],
   keep:[['river-bend','fir/-6/-8']],move:[['river-bend','fir/-6/-8','-25','-36']],
   omit:[['river-bend','fir/-6/-8']],release:[['river-bend','fir/-6/-8']],
-  native:[['river-bend','stills','--light','golden'],['alpine','physics','--settings','world/alpine.godot.json','--walk']],
+  native:[['river-bend','stills','--light','golden','--extent','3840x2160'],['alpine','physics','--settings','world/alpine.godot.json','--walk','--map']],
   browser:[['river-bend','inspect']],
   stage:[['river-bend']],editions:[['river-bend']],attach:[['river-bend','--dry-run']],
   revisions:[['before','after','rock-6']],circuit:[['race-demo']],example:[['ridge-demo','preview']],
@@ -62,7 +62,7 @@ const switches={
   material:'crop as tileable flip-y',prop:'as',craft:'size',review:'world',outlines:'world',blueprint:'bounds perspective settings',place:'bounds map',
   footing:'settings',field:'bounds history',preview:'port',evidence:'video duration benchmark roam',
   surfaces:'against',appearance:'against',activate:'dry-run',attach:'dry-run',deliver:'final',workload:'against edition',
-  trace:'candidate',continuity:'pixels frames site against edition',browser:playback+' port cases fallback',native:playback+' diagnose no-timing'
+  trace:'candidate',continuity:'pixels frames site against edition',browser:playback+' port cases fallback',native:playback+' diagnose no-timing map extent'
 }
 function flags(name,options){
   const keys=['game']

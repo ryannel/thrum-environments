@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {copyFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join,resolve} from 'node:path'
-import {tools,json,save} from '../files.mjs'
+import {tools,json,save,fileHash} from '../files.mjs'
 import {init,doctor} from '../project.mjs'
 import {selectStarters} from '../starters.mjs'
 import {perspectiveStudy} from './perspective.mjs'
@@ -66,8 +66,18 @@ function visit(id){
   const file=join(game,'world',id+(godot?'.godot':'.thrum')+'.json')
   const {visit:stops}=json(file)
   const run=(...pace)=>{
-    const {summary}=cli('native',id,'physics','--settings',file,...pace)
+    const {out,summary}=cli('native',id,'physics','--settings',file,'--map',...pace)
     confirm(summary,stops)
+    const prefix=id+'-'+(pace.length?'walk':'sprint')+'-'
+    assert.equal(summary.map,summary.sheets[0].file)
+    assert.equal(json(join(out,summary.steps)).length,summary.ticks+1)
+    assert.equal(fileHash(join(out,summary.steps)),summary.stepsHash)
+    retain(join(out,summary.steps),prefix+summary.steps)
+    for(const {file,hash} of summary.sheets){
+      assert.equal(fileHash(join(out,file)),hash)
+      retain(join(out,file),prefix+file)
+    }
+    summary.proofPrefix=prefix
     return summary
   }
   return {sprint:run(),walk:run('--walk')}

@@ -372,10 +372,16 @@ impl Motor {
         }
         true
     }
-    pub fn check(&mut self, fast: bool) -> Result<Value> {
+    pub fn check(&mut self, fast: bool, mut steps: Option<&mut Vec<[f64; 3]>>) -> Result<Value> {
         self.begin(fast)?;
+        if let Some(rows) = &mut steps {
+            rows.push([self.x, self.y, self.z].map(f64::from));
+        }
         for _ in 0..60 * 120 {
             self.step(1. / 60.);
+            if let Some(rows) = &mut steps {
+                rows.push([self.x, self.y, self.z].map(f64::from));
+            }
             let [x, z] = *self.ground.path.last().unwrap();
             // A circuit can finish at its own start or cross the final
             // point much earlier. Distance alone cannot prove arrival.

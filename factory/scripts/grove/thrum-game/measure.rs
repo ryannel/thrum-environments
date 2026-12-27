@@ -17,6 +17,8 @@ pub(crate) struct Capture {
     pub percent: Option<u32>,
     #[serde(default)]
     pub walk: bool,
+    #[serde(default)]
+    pub map: bool,
 }
 
 fn recording(sample: &thrum_render::runtime::FrameSample) -> Option<Value> {

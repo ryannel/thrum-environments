@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {json,save} from './files.mjs'
 export async function voids(file,maxChannel=0){
   const {data,info:{width:w,height:h}}=await sharp(file).removeAlpha().raw().toBuffer({resolveWithObject:true})
-  return darkRegions(data,w,h,maxChannel)
+  return {extent:[w,h],...darkRegions(data,w,h,maxChannel)}
 }
 export function darkRegions(data,w,h,maxChannel=0){
   const clipped=new Uint8Array(w*h),groups=[]

@@ -11,6 +11,14 @@ The [gallery](../README.md) uses actual 1280 × 720 Thrum output. The original R
 | [Sundial Canyon](images/sundial-canyon.png) | Metal offscreen | Opening view on the dry wash, default light |
 | [Kestrel Tarn](images/kestrel-tarn.png) | Metal offscreen | Opening view from the meadow, `--light golden` |
 
+## Keep concurrent captures independent
+
+Two games can share `GROVE_CARGO_TARGET`. Their native players, browser modules and publication readers have distinct Cargo targets for distinct builds. [The build helper](../factory/scripts/grove/thrum-cargo.mjs) retains a private copy under the program's SHA-256 before preparing the scene or running `wasm-bindgen`. The digest on a native still receipt is `consumer.binary`. Compare its `sources` map as well as the compiled digest when investigating a change.
+
+To check isolation, use separate temporary games with a common build cache. Change one shader in the second game. Build both players before rendering either. Render the same submitted scene with the first player, then the second, then the first again. The first and last should agree on a deterministic host. Confirm that the middle view actually changes. [The automated checks](../factory/scripts/grove/thrum-cargo.test.mjs) also replace the shared output after compilation and check that the retained copy stays intact.
+
+For [larger stills](../factory/scripts/grove/README.md#evidence) the offscreen runner returns each frame to the engine before submitting the next. One staging slot and one image lease fit a 3840 × 2160 capture within the default readback allowance. Compare `summary.extent` with the requested size. Image dimensions alone cannot establish frame rate or internal shading resolution.
+
 ## Compare the four starters
 
 The [starter study](../factory/scripts/grove/integration/starter-study.mjs) creates a new game from the installed templates. By default it exercises the canyon and lake. Use `--all` for all four worlds. The short pass below needs no external engine and retains the maps and survey measurements, including [the canyon blueprint](images/sundial-map.png).
@@ -51,6 +59,8 @@ These are asset costs. They exclude render targets, driver allocations and the r
 Thrum starts at the opening camera and plans a walk through the supplied waypoints. Both circuits completed with zero blocked steps or wading. The [Godot 4.5.1 test](../factory/scripts/grove/integration/host/trail.gd) follows each knot from the trailhead, visits camp on both legs, then returns to the start. All 324 physical rays across the pads met the expected surface within 1 mm, with 25 terrain pages resident at peak. These walks cover the authored trails. Off-trail play still needs visual and physical review.
 
 ### Check every requested stop
+
+The installed `--visits` test runs `physics --map` at both speeds. Open `proof/<world>-walk-visit.png` and `proof/<world>-sprint-visit.png`. Read `steps.json` under the same world and speed prefix. It holds the initial foot followed by one entry per fixed tick. Check that the measured line stays on the intended side of each obstacle and reaches the right bank on the return. The [map tests](../factory/scripts/grove/visit-map.test.mjs) cover a circuit over raised ground, repeated stops, pagination and changed heights.
 
 The camp walks above include the corrections to route smoothing. The standard `visit` lists exercise a different contract. The player has to enter each disc in order. Check the horizontal distance from `arrival.at` to `target` against `tolerance`, then look at `arrival.tick` in the physics trace. Keep the final stop even if it returns to the opening. A stop with `arrival: null` is outstanding.
 

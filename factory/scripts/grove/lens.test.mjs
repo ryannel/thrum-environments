@@ -4,6 +4,25 @@ import {Ray,Vector3} from 'three'
 import {triangles,cameraSamples,passages} from './lens.mjs'
 import {through,brushCost} from './ramble.mjs'
 import {shooting} from './thrum-scene.mjs'
+import {optionsFor} from './cli.mjs'
+
+test('a still can change the output size while retaining the camera, game settings and material options',()=>{
+  const probe={shots:[{name:'Opening',eye:[0,1.6,0],at:[0,1.5,-1],fov:61}],extent:[640,360],sun:[24,12]}
+  const scene={world:{grid:{origin:[-4,-4],width:8,length:8}}},settings={extent:[1280,720]}
+  const request=['native','alpine','stills','--extent']
+  const {f}=optionsFor([...request,'3840x2160'])
+  const normal=shooting(probe,scene,'stills',settings)
+  const large=shooting(probe,scene,'stills',settings,f)
+  assert.deepEqual(normal.extent,[1280,720])
+  assert.deepEqual(large,{...normal,extent:[3840,2160]})
+  assert.deepEqual(probe.extent,[640,360])
+  assert.deepEqual(settings.extent,[1280,720])
+  for(const s of ['239x540','3840x2160.0','1280','4096x4097','320 x 320','640x480x2','+640x480'])
+    assert.throws(()=>optionsFor([...request,s]),e=>e.diagnostic?.path==='--extent')
+  for(const argv of [['browser','alpine','inspect'],['native','alpine','film'],
+    ['native','alpine','stills','--against','recording']])
+    assert.throws(()=>optionsFor([...argv,'--extent=1024x768']),/Invalid still size/)
+})
 
 test('close rays see the opaque centre, pass through a cutout and ignore the far surface',()=>{
   const front=[-1,-1,-.38,1,-1,-.38,0,1,-.38],back=[-1,-1,-.8,1,-1,-.8,0,1,-.8]

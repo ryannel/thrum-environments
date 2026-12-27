@@ -632,6 +632,9 @@ func _check_visit():
         await get_tree().physics_frame
         _move(Vector3.ZERO,dt)
     _start_visit(tour)
+    var steps: Array=[]
+    var record: bool=tour.get("map",false)
+    if record: steps.append([actor.position.x,actor.position.y,actor.position.z])
     var leg:=1
     var floors:=0
     var metres:=0.
@@ -655,6 +658,7 @@ func _check_visit():
         ticks+=1
         if actor.is_on_floor(): floors+=1
         metres+=prev.distance_to(actor.position)
+        if record: steps.append([actor.position.x,actor.position.y,actor.position.z])
     if not arrived or reached!=checkpoints.size(): failures.append("Visit stalled at knot "+str(leg))
     if floors<ticks*.94 or not actor.is_on_floor(): failures.append("Lost contact")
     if habitat.peak>25: failures.append("Unexpected residency")
@@ -666,6 +670,10 @@ func _check_visit():
     var file:=FileAccess.open(out.path_join(id+"-test.json"),FileAccess.WRITE)
     file.store_string(JSON.stringify(report,"  ",false,true))
     file.close()
+    if record:
+        var path_file:=FileAccess.open(out.path_join("steps.json"),FileAccess.WRITE)
+        path_file.store_string(JSON.stringify(steps,"",false,true))
+        path_file.close()
     print("GROVE VISIT ",id," ",reached,"/",checkpoints.size()," stops, ",metres," metres, ",ticks," ticks, leg ",leg," at ",actor.position," failures ",failures)
     get_tree().quit(0 if failures.is_empty() else 1)
 

@@ -72,7 +72,11 @@ fn main() -> Result<()> {
             return Ok(());
         }
         if mode == "physics" {
-            let result = walk.check(!capture.walk)?;
+            let mut steps = capture.map.then(Vec::new);
+            let result = walk.check(!capture.walk, steps.as_mut())?;
+            if let Some(steps) = steps {
+                fs::write(out.join("steps.json"), serde_json::to_vec(&steps)?)?;
+            }
             fs::write(
                 out.join("physics.json"),
                 serde_json::to_string_pretty(&result)?,
@@ -222,7 +226,17 @@ fn main() -> Result<()> {
     }
     let warmup = driver.last_submission();
     let mut stamps = Vec::new();
-    driver.enable_capture(1)?;
+    // We wait for and recycle every submitted image before the next
+    // step. A single slot and lease keep 4K readback within the engine's
+    // pixel allowance without changing render scale or dropping frames.
+    driver.enable_capture_with_limits(
+        1,
+        thrum_render::runtime::CaptureLimits {
+            staging_slots: 1,
+            cpu_buffers: 1,
+            ..Default::default()
+        },
+    )?;
     for (i, shot) in shots.iter().enumerate() {
         if let Some(m) = &motor {
             let mut walk = m.lock().unwrap();

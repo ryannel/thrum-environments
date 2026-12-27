@@ -8,6 +8,14 @@ import {asModel} from './read.mjs'
 import {inspect} from './catalog.mjs'
 import {loadEmbeds} from './embed-plan.mjs'
 import {fitAttributes,rigidProp} from './prop-fit.mjs'
+import {propMaterial} from './prop.mjs'
+import {basis} from './basis.mjs'
+import {finish} from './geometry-finish.mjs'
+
+// A .map.png belongs to the model. The cooker reads it by URI without
+// also cooking a standalone image with unrelated mip semantics. Keep the
+// source external so the browser can still resize a shared map once.
+const imageFile=file=>file.replace(/\.png$/,'.map.png')
 
 export async function publishEmbeds(source,dir,check,textures){
   if(!source.scene.embeds)return
@@ -15,7 +23,8 @@ export async function publishEmbeds(source,dir,check,textures){
   const meshes=new Map(),draws=[],path=join(dir,'source')
   let meshCount=0,triangles=0
   for(const model of models.values()){
-    for(const [name,{file,data,width,height,linear}] of model.maps){
+    for(const [name,{file:source,data,width,height,linear}] of model.maps){
+      const file=imageFile(source)
       if(textures[file])continue
       const key=check(file)
       assert.equal(key,name)
@@ -27,13 +36,20 @@ export async function publishEmbeds(source,dir,check,textures){
     const parts=[]
     for(const [i,{attributes,indices,slot}] of model.geometry.entries()){
       const file=id+'-'+i+'.glb',mesh=check(file)
-      const doc=new Document({wind:false})
-      const part={material:'blade',attributes:fitAttributes(attributes,ratio),indices}
+      // Imported bevels can arrive as triangle soup. Match the library's
+      // lossless packing after fitting and splitting tangent frames.
+      const doc=new Document({wind:false,processPart:part=>finish(basis(part))})
+      const paint=model.paints.get(slot),sides=model.sided.has(slot)
+      const texture=key=>doc.texture(imageFile(model.maps.get(key).file))
+      doc.materials.set('finish',doc.g.materials.push(propMaterial(doc,paint,texture,{sides}))-1)
+      const fitted=fitAttributes(attributes,ratio)
+      const surface=paint.normal?{...fitted,TANGENT:new Float32Array(fitted.POSITION.length/3*4)}:fitted
+      const part={material:'finish',attributes:surface,indices}
       const meta=doc.add(asModel({name:mesh,parts:[part]}))
       doc.place(mesh)
       doc.glb(join(path,file))
       await inspect(join(path,file))
-      parts.push({mesh,...model.paints.get(slot),triangles:meta.triangles})
+      parts.push({mesh,ownMaterial:true,...paint,triangles:meta.triangles})
       meshCount++
     }
     assert.equal(parts.reduce((sum,p)=>sum+p.triangles,0),model.triangles)

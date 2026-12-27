@@ -7,7 +7,7 @@ import {join} from 'node:path'
 import {local} from './project.mjs'
 import {Document} from './gltf.mjs'
 import {asModel} from './read.mjs'
-import {decodeProp} from './prop.mjs'
+import {decodeProp,propMaterial} from './prop.mjs'
 import {basis} from './basis.mjs'
 import {finish} from './geometry-finish.mjs'
 
@@ -50,10 +50,7 @@ export async function releaseProp(game,pack,{id,levels}){
       const mapped=model.textured.has(slot),key=JSON.stringify([paint,sides,mapped])
       if(!materials.has(key)){
         const name='finish-'+materials.size
-        const pbr={baseColorFactor:paint.tint,metallicFactor:paint.metal,roughnessFactor:paint.rough}
-        if(mapped)pbr.baseColorTexture=texture(paint.color)
-        const material={name,pbrMetallicRoughness:pbr,doubleSided:sides}
-        if(paint.normal)material.normalTexture={...texture(paint.normal),scale:paint.relief[1]}
+        const material={name,...propMaterial(doc,paint,texture,{mapped,sides})}
         doc.materials.set(name,doc.g.materials.push(material)-1)
         materials.set(key,name)
       }

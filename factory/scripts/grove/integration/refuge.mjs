@@ -3,8 +3,8 @@
 // exercise bearing, UVs, per-primitive materials and jamb clearance.
 // Only the test game knows this building. No generator recognises it.
 import {join} from 'node:path'
-import {mkdirSync} from 'node:fs'
-import {BoxGeometry,Vector3,Quaternion,CylinderGeometry} from 'three'
+import {existsSync,mkdirSync} from 'node:fs'
+import {BoxGeometry,Vector3,Matrix3,Quaternion,CylinderGeometry} from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import sharp from 'sharp'
 import {Document} from '../gltf.mjs'
@@ -24,6 +24,13 @@ function workshop(root,use,seed=6){
     const pbr={baseColorFactor:[...tint,1],roughnessFactor:rough,metallicFactor:metal}
     if(texture)pbr.baseColorTexture=doc.texture(texture+'.png')
     const m={name:id,pbrMetallicRoughness:pbr}
+    // Keep the enamel and the metal roof's authored finish. The sawn
+    // boards and split stone share physical surface maps with the game.
+    if(texture&&!metal&&id!=='oxide'&&existsSync(join(root,texture+'.orm.png'))){
+      pbr.metallicRoughnessTexture=doc.texture(texture+'.orm.png')
+      pbr.roughnessFactor=1
+      m.occlusionTexture={...pbr.metallicRoughnessTexture,strength:.72}
+    }
     if(texture==='drift')m.normalTexture={...doc.texture('drift.normal.png'),scale:.36}
     if(texture==='gneiss'&&use?.includes('grout'))m.normalTexture={...doc.texture('gneiss.normal.png'),scale:.65}
     doc.materials.set(id,doc.g.materials.push(m)-1)
@@ -107,7 +114,7 @@ export function makeWalkwayTimbers(root){
 
 export async function makeShelter(root,kit){
   mkdirSync(root,{recursive:true})
-  for(const [id,res] of [['drift',512],['gneiss',384],['drift.normal',256]])
+  for(const [id,res] of [['drift',512],['gneiss',384],['drift.normal',256],['drift.orm',128],['gneiss.orm',128]])
     await sharp(join(kit,id+'.jpg')).resize(res,res).png().toFile(join(root,id+'.png'))
   const {box,nail,r,wood,save}=workshop(root)
   function course(side,a,b,sign,window=false){
@@ -260,14 +267,20 @@ export async function makeWalls(root,kit,count=10){
     box('grout',0,h/2,0,w,h,pier?.44:.26,0)
     function stone(mat,x,y,w,height,d,b){
       const g=new RoundedBoxGeometry(w,height,d,1,b)
-      const p=g.attributes.position
+      const {position:p,normal:n}=g.attributes
+      const gradient=new Matrix3(),direction=new Vector3()
       const shift=r()*6.28
       for(let i=0;i<p.count;i++){
         const u=p.getX(i),v=p.getY(i),z=p.getZ(i)
-        p.setXYZ(i,u+.011*Math.sin(v*13+z*9+shift),
-          v+.009*Math.sin(u*11+z*7+shift),z+.012*Math.sin(u*6+v*11-shift))
+        const a=v*13+z*9+shift,b=u*11+z*7+shift,c=u*6+v*11-shift
+        p.setXYZ(i,u+.011*Math.sin(a),v+.009*Math.sin(b),z+.012*Math.sin(c))
+        // The inverse transpose follows the cut without splitting the
+        // bevel into flat triangles or smoothing over the UV seams.
+        const dx=.011*Math.cos(a),dy=.009*Math.cos(b),dz=.012*Math.cos(c)
+        gradient.set(1,13*dx,9*dx,11*dy,1,7*dy,6*dz,11*dz,1).invert().transpose()
+        direction.fromBufferAttribute(n,i).applyNormalMatrix(gradient)
+        n.setXYZ(i,direction.x,direction.y,direction.z)
       }
-      g.computeVertexNormals()
       add(mat,g,[x,y,0],null,0)
     }
     for(let j=0;j<count;j++){

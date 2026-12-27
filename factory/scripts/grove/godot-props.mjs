@@ -12,13 +12,16 @@ export async function godotEmbeds(source,base){
   const parts={},materials={},textures=new Map()
   for(const [id,model] of models){
     for(const [key,{data,rgba8Mips,linear}] of model.maps){
-      const file=key+(linear?'.normal':'')+'.png'
+      const file=key+(linear?key.endsWith('-orm')?'.orm':'.normal':'')+'.png'
       textures.set(key,{file,data,rgba8Mips})
     }
     parts[id]={name:id,parts:model.geometry.map(({slot,attributes,indices})=>{
       const material=id+'-'+slot,paint=model.paints.get(slot)
-      const {color,normal,relief,tint,rough,metal}=paint
+      const {color,normal,relief,tint,rough,metal,orm,emissive,emission,energy=1}=paint
       materials[material]={prop:true,base:textures.get(color).file,tint,rough,metal,
+        ...(orm?{orm:textures.get(orm).file}:{}),
+        ...(emissive?{emissive:textures.get(emissive).file}:{}),
+        ...(emission?{emission:emission.map(v=>v*energy)}:{}),
         ...(normal?{normal:textures.get(normal).file,strength:relief[1]}:{})}
       const count=attributes.POSITION.length/3
       const part={material,indices,attributes:{...attributes,

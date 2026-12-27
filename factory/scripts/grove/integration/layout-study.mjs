@@ -102,12 +102,21 @@ async function checkShelter(dir,scene,site){
   }
   assert(scanned>0&&scanned===scatter.total)
   const {navigatorFor}=await import('../ramble.mjs')
-  const first=json(join(dir,'probe.json')).shots.find(s=>s.name==='Rise')
+  const {draws,shots}=json(join(dir,'probe.json'))
+  const fitted=draws.filter(d=>d.ownMaterial)
+  assert.equal(fitted.length,embeds.draws,'Every prop primitive must use its imported material')
+  const finishes=fitted.filter(d=>d.orm)
+  const surfaces=new Set(finishes.map(d=>d.orm))
+  assert.equal(surfaces.size,2,'All timber and stone should share exactly two surface maps')
+  for(const name of surfaces)assert(existsSync(join(dir,'source',name+'.linear.map.png')))
+  assert(finishes.some(d=>d.normal&&d.rough===1))
+  const first=shots.find(s=>s.name==='Rise')
   const navigate=navigatorFor(join(base,'products'),scene.id,bounds)
   const {points,metres,gap}=navigate(first,scene.visit)
   const [x,z]=points.at(-1)
   assert(Math.hypot(x-site.center[0],z-site.center[1])<.6)
-  const approach={scanned,metres,gap,astc:textures.payload,textureBytes:textures.total}
+  const approach={scanned,metres,gap,astc:textures.payload,textureBytes:textures.total,
+    modelDraws:fitted.length,surfaceDraws:finishes.length,surfaces:surfaces.size}
   if(scene.gate){
     const [u,v]=scene.gate
     approach.gate=Math.min(...points.map(([x,z])=>Math.hypot(x-u,z-v)))

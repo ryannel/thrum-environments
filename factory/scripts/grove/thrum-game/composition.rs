@@ -54,6 +54,8 @@ struct Draw {
     color: String,
     tint: [f32; 4],
     rough: f32,
+    #[serde(default, rename = "ownMaterial")]
+    own_material: bool,
     #[serde(default)]
     metal: f32,
     normal: Option<String>,
@@ -74,15 +76,21 @@ struct Draw {
 }
 impl Draw {
     fn cook(self, plants: &[FoliageInstance]) -> Result<MeshPlacement> {
-        let mut mesh = MeshPlacement::new(self.mesh, self.color).material(CookedMaterial {
-            base_colour: self.tint,
-            roughness: self.rough,
-            metalness: self.metal,
-        });
+        // Model draws carry their own factors and tangent-space textures.
+        // The parallel map names in the recipe are for the budget planner.
+        let mut mesh = if self.own_material {
+            MeshPlacement::model(self.mesh)
+        } else {
+            MeshPlacement::new(self.mesh, self.color).material(CookedMaterial {
+                base_colour: self.tint,
+                roughness: self.rough,
+                metalness: self.metal,
+            })
+        };
         if let Some(matrix) = self.matrix {
             mesh.transform = matrix;
         }
-        if let Some(normal) = self.normal {
+        if let Some(normal) = self.normal.filter(|_| !self.own_material) {
             let detail = self.relief.unwrap_or([1.7, 0.42]);
             mesh = mesh
                 .detail_normal(normal)

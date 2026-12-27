@@ -23,29 +23,28 @@ function chunks(bytes){
   assert(!doc.animations?.length&&!doc.skins?.length&&doc.meshes?.every(m=>m.primitives.every(p=>
     !p.targets&&[4,5,6].includes(p.mode??4))),'Use static triangle meshes without rigs, morphs or animation')
   for(const name of doc.extensionsRequired??[])
-    assert(['KHR_mesh_quantization','EXT_meshopt_compression'].includes(name),'Unsupported required GLB extension '+name)
+    assert(['KHR_mesh_quantization','EXT_meshopt_compression',glow].includes(name),'Unsupported required GLB extension '+name)
   return {doc,bin:bytes.subarray(end+8)}
 }
 
-// Texture identities belong to the bytes and colour space. Instances share
-// a single image, including a common white texel field for solid paints.
+// Instances share a single image per use and colour space. Linear
+// channels never go through the colour profile of the author's scan.
 function images(doc,bin){
   const maps=new Map(),cache=new Map()
-  async function texture(ref,linear=false){
-    const key=(ref?.index??'white')+'/'+linear
-    if(ref)assert((ref.texCoord??0)===0&&!ref.extensions?.KHR_texture_transform,
+  function source(ref,linear){
+    if(!ref)return sharp({create:{width:4,height:4,channels:3,background:'#ffffff'}})
+    assert((ref.texCoord??0)===0&&!ref.extensions?.KHR_texture_transform,
       'Bake texture transforms into TEXCOORD_0 before embedding')
-    if(cache.has(key))return cache.get(key)
-    let input
-    if(ref){
-      const image=doc.images[doc.textures[ref.index].source]
-      assert(image&&['image/png','image/jpeg'].includes(image.mimeType),'Use PNG or JPEG material images')
-      const v=doc.bufferViews[image.bufferView],offset=v.byteOffset??0
-      assert(v.buffer===0&&offset+v.byteLength<=bin.length,'Missing embedded image bytes')
-      input=sharp(bin.subarray(offset,offset+v.byteLength))
-    }else input=sharp({create:{width:4,height:4,channels:3,background:'#ffffff'}})
-    const {info:{width,height},data}=await input.removeAlpha().png({compressionLevel:9,adaptiveFiltering:true}).toBuffer({resolveWithObject:true})
-    const name='prop-'+sha(data).slice(0,20)+(linear?'-normal':'')
+    const image=doc.images[doc.textures[ref.index].source]
+    assert(image&&['image/png','image/jpeg'].includes(image.mimeType),'Use PNG or JPEG material images')
+    const v=doc.bufferViews[image.bufferView],offset=v.byteOffset??0
+    assert(v.buffer===0&&offset+v.byteLength<=bin.length,'Missing embedded image bytes')
+    return sharp(bin.subarray(offset,offset+v.byteLength),{ignoreIcc:linear}).removeAlpha().toColourspace('srgb')
+  }
+  async function register(key,input,role=''){
+    const linear=!!role
+    const {info:{width,height},data}=await input.png({compressionLevel:9,adaptiveFiltering:true}).toBuffer({resolveWithObject:true})
+    const name='prop-'+sha(data).slice(0,20)+(role?'-'+role:'')
     const file=name+(linear?'.linear':'')+'.png'
     let rgba8Mips=0,bc7Estimate=0
     for(let w=width,h=height;;w=Math.max(1,w>>1),h=Math.max(1,h>>1)){
@@ -57,7 +56,52 @@ function images(doc,bin){
     cache.set(key,name)
     return name
   }
-  return {maps,texture}
+  function texture(ref,role=''){
+    const input=source(ref,!!role),key=(ref?.index??'white')+'/'+role
+    return cache.get(key)??register(key,input,role)
+  }
+  // The host binds one surface image. Bring both inputs to the larger
+  // extent in UV space. Keep the scalar roughness and metalness factors
+  // separate. Apply occlusion strength once, in linear light.
+  async function surface(occlusion,metal){
+    const ao=occlusion&&source(occlusion,true),mr=metal&&source(metal,true)
+    const strength=occlusion?.strength??1
+    const key='orm/'+[occlusion?.index,metal?.index,strength].join('/')
+    if(cache.has(key))return cache.get(key)
+    const extents=await Promise.all([ao,mr].filter(Boolean).map(image=>image.metadata()))
+    const width=Math.max(...extents.map(m=>m.width)),height=Math.max(...extents.map(m=>m.height))
+    // The two inputs can each fit Sharp's default pixel limit while the
+    // common extent of a tall image and a wide one exceeds it.
+    assert(width*height<=0x3fff**2,'Pack occlusion and metallic roughness at compatible resolutions')
+    const fit=image=>image.resize(width,height,{fit:'fill',kernel:'linear'}).raw().toBuffer()
+    const rgb=mr?await fit(mr):Buffer.alloc(width*height*3,255)
+    const occluded=ao&&await fit(ao)
+    for(let i=0;i<rgb.length;i+=3)rgb[i]=occluded?Math.round(255+(occluded[i]-255)*strength):255
+    return register(key,sharp(rgb,{raw:{width,height,channels:3}}),'orm')
+  }
+  return {maps,texture,surface}
+}
+
+const glow='KHR_materials_emissive_strength'
+// All GLB writers use the same material contract, even when a walkway
+// combines several game models or a library shares maps across LODs.
+export function propMaterial(doc,paint,texture,{mapped=true,sides=false}={}){
+  const pbr={baseColorFactor:paint.tint,metallicFactor:paint.metal,roughnessFactor:paint.rough}
+  if(mapped)pbr.baseColorTexture=texture(paint.color)
+  const material={pbrMetallicRoughness:pbr,doubleSided:sides}
+  if(paint.normal)material.normalTexture={...texture(paint.normal),scale:paint.relief[1]}
+  if(paint.orm){
+    pbr.metallicRoughnessTexture=texture(paint.orm)
+    material.occlusionTexture=texture(paint.orm)
+  }
+  if(paint.emission)material.emissiveFactor=paint.emission
+  if(paint.emissive)material.emissiveTexture=texture(paint.emissive)
+  if(paint.energy!==undefined){
+    doc.g.extensionsUsed??=[]
+    if(!doc.g.extensionsUsed.includes(glow))doc.g.extensionsUsed.push(glow)
+    material.extensions={[glow]:{emissiveStrength:paint.energy}}
+  }
+  return material
 }
 
 export async function decodeProp(bytes){
@@ -73,7 +117,7 @@ export async function decodeProp(bytes){
   const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
   scene.updateMatrixWorld(true)
   const geometry=[],bounds=new Box3(),paints=new Map(),textured=new Set(),sided=new Set()
-  const {maps,texture}=images(doc,bin)
+  const {maps,texture,surface}=images(doc,bin)
   const point=new Vector3()
   let triangles=0,meshBytes=0
   scene.traverse(node=>{
@@ -105,15 +149,24 @@ export async function decodeProp(bytes){
   assert(triangles>0&&!bounds.isEmpty(),'No triangles in the active GLB scene')
   for(const {slot} of geometry)if(!paints.has(slot)){
     const mat=doc.materials?.[slot]??{},pbr=mat.pbrMetallicRoughness??{}
-    if(pbr.baseColorTexture||mat.normalTexture)textured.add(slot)
+    const mr=pbr.metallicRoughnessTexture,ao=mat.occlusionTexture
+    if(pbr.baseColorTexture||mat.normalTexture||mr||ao||mat.emissiveTexture)textured.add(slot)
     if(mat.doubleSided)sided.add(slot)
     assert((mat.alphaMode??'OPAQUE')==='OPAQUE','Use opaque surfaces for solid structures')
-    assert(!pbr.metallicRoughnessTexture&&!mat.occlusionTexture&&!mat.emissiveTexture&&
-      !(mat.emissiveFactor??[]).some(Boolean),'Bake occlusion and use scalar metalness and roughness for this structure')
     const paint={color:await texture(pbr.baseColorTexture),tint:pbr.baseColorFactor??[1,1,1,1],
       rough:pbr.roughnessFactor??1,metal:pbr.metallicFactor??1}
-    if(mat.normalTexture){
-      paint.normal=await texture(mat.normalTexture,true)
+    if(mr||ao)paint.orm=await surface(ao,mr)
+    if(mat.emissiveFactor)paint.emission=mat.emissiveFactor
+    const energy=mat.extensions?.[glow]?.emissiveStrength
+    if(energy!==undefined){
+      assert(Number.isFinite(energy)&&energy>=0&&energy<=65504,'Use an emissive strength in [0, 65504]')
+      paint.energy=energy
+    }
+    // Match the cooker's map set. A zero multiplier means no texture is
+    // loaded, so it must not appear in the device budget or publication.
+    if(mat.emissiveTexture&&energy!==0&&paint.emission?.some(Boolean))paint.emissive=await texture(mat.emissiveTexture)
+    if(mat.normalTexture&&mat.normalTexture.scale!==0){
+      paint.normal=await texture(mat.normalTexture,'normal')
       paint.relief=[1,mat.normalTexture.scale??1]
     }
     paints.set(slot,paint)

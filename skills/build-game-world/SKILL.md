@@ -23,6 +23,8 @@ Use `edit <world> show` to find existing additions. Preview a clearing, path, st
 
 For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out. Inspect steep cuts from below. Tune `talus` (0–2) and confirm the delivered counts in `embeds[].skirt`.
 
+Use the [opaque GLB material contract](../../factory/scripts/grove/README.md#seat-a-game-glb) for normal maps, occlusion, metallic roughness and emission. Inspect fitted members under grazing light and check the receiving device budget after adding a map. A glowing texture needs a separate light source to illuminate the ground.
+
 Use a `line` feature for a run of signs, fence posts or rails. Place openings in plan after offsetting the line. Read `lines` and `conflicts` in the blueprint. Check the deepest burial, lowest rail and worst joint in the finished report. Walk through each opening from both sides.
 
 On steep banks, use `line.wall` for level masonry between piers. Set the step to one course. Inspect the lowest exposed face, the deepest seat and soil contact below the wall. Repeat with `--walls` in the layout study.

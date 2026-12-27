@@ -240,6 +240,12 @@ func _library():
             mat.set_shader_parameter("rough",d.rough)
             mat.set_shader_parameter("metal",d.metal)
             mat.set_shader_parameter("pigment",textures[d.base])
+            if d.has("orm"):
+                mat.set_shader_parameter("finish_map",textures[d.orm])
+            if d.has("emissive"):
+                mat.set_shader_parameter("emission_map",textures[d.emissive])
+            if d.has("emission"):
+                mat.set_shader_parameter("radiance",Vector3(d.emission[0],d.emission[1],d.emission[2]))
             if d.has("normal"):
                 mat.set_shader_parameter("grain",textures[d.normal])
                 mat.set_shader_parameter("strength",d.strength)

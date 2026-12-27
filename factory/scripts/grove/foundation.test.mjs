@@ -15,6 +15,7 @@ import {survey,sample} from './survey.mjs'
 import {collar} from './collar.mjs'
 import {planEmbeds,seatEmbeds,saveEmbeds} from './embed-plan.mjs'
 import {publishEmbeds} from './thrum-props.mjs'
+import {keyOf} from './thrum.mjs'
 import {embedTile} from './portable.mjs'
 import {inspect} from './catalog.mjs'
 import {fileHash} from './files.mjs'
@@ -264,9 +265,11 @@ test('one game GLB serves two rotated placements and one set of cooked meshes an
   const row=Object.values(manifest.assets)[0]
   const source={site:root,scene:{embeds:plan.key,patch:[-20,-20,20,20]},siteReport:{files:{[row.file]:fileHash(file)}}}
   const textures={}
-  const out=await publishEmbeds(source,root,file=>file.replace(/(\.linear)?\.(glb|png)$/,''),textures)
+  const out=await publishEmbeds(source,root,keyOf,textures)
   assert.equal(out.meshCount,4)
   assert.equal(out.draws.length,8)
+  assert(out.draws.every(d=>d.ownMaterial))
+  assert(Object.keys(textures).every(file=>file.endsWith('.map.png')))
   assert.equal(out.triangles,96)
   assert.equal(Object.keys(textures).length,1)
   const doc=new Document(),report={nodes:0,triangles:0}

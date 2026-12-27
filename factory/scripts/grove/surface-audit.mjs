@@ -78,6 +78,15 @@ export async function reduce(path,to,level,between){
   await sharp(data,{raw:{width,height,channels:4}}).png().toFile(to)
   return info
 }
+// Model maps need their original GLBs to select colour, ORM and normal
+// mip filters. The texture audit counts only KTX payload from the store.
+export function includePropMeshes(source,output){
+  if(!readdirSync(output).some(f=>f.endsWith('.map.png')))return 0
+  const meshes=readdirSync(source).filter(f=>f.startsWith('prop-')&&f.endsWith('.glb'))
+  for(const name of meshes)copyFileSync(join(source,name),join(output,name))
+  assert(meshes.length,'Model map without any prop mesh')
+  return meshes.length
+}
 export async function auditSurfaces(surfaces,exhibit,base,devices,exe){
   assert(exe,'Set THRUM_COOK to verify the complete texture payload')
   exe=resolve(exe);exhibit=resolve(exhibit)
@@ -122,7 +131,8 @@ export async function auditSurfaces(surfaces,exhibit,base,devices,exe){
       }
       const n=textures.length
       assert.equal(readdirSync(output).length,n)
-      const pub=cook({dir:folder,expected:3*n,textureCount:n,meshCount:0},exe)
+      const meshCount=includePropMeshes(source,output)
+      const pub=cook({dir:folder,expected:3*n+meshCount,textureCount:n,meshCount},exe)
       const actual=pub.profiles[mode].payload
       assert.equal(actual,plan.total,'Cooked bytes differ from the planned mips')
       assert(actual<=plan.limit)

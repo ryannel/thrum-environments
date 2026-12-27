@@ -6,7 +6,7 @@ import {requireValue} from './problems.mjs'
 import {Document} from './gltf.mjs'
 import {basis} from './basis.mjs'
 import {asModel} from './read.mjs'
-import {decodeProp} from './prop.mjs'
+import {decodeProp,propMaterial} from './prop.mjs'
 import {measure} from './support.mjs'
 import {deckPoint} from '../world/deck.mjs'
 import {mix} from './math.mjs'
@@ -19,8 +19,8 @@ function batch(id,[ox,oz]){
     const {u,v}=run
     for(const [name,map] of model.maps)images.set(name+'.png',map.data)
     for(const {slot,indices,attributes} of model.geometry){
-      const paint=model.paints.get(slot),material=JSON.stringify(paint)
-      if(!parts.has(material))parts.set(material,{p:[],n:[],uv:[],i:[],paint})
+      const paint=model.paints.get(slot),sides=model.sided.has(slot),material=JSON.stringify([paint,sides])
+      if(!parts.has(material))parts.set(material,{p:[],n:[],uv:[],i:[],paint,sides})
       const b=parts.get(material),base=b.p.length/3
       const {POSITION:p,NORMAL:n,TEXCOORD_0:uv}=attributes
       for(let j=0;j<p.length;j+=3){
@@ -41,11 +41,8 @@ function batch(id,[ox,oz]){
       return basis(p)
     }})
     const mesh=[]
-    for(const [material,{p,n,uv,i,paint}] of parts){
-      const {color,normal,relief,tint,rough,metal}=paint
-      const surface={pbrMetallicRoughness:{baseColorFactor:tint,roughnessFactor:rough,metallicFactor:metal,
-        baseColorTexture:doc.texture(color+'.png')}}
-      if(normal)surface.normalTexture={...doc.texture(normal+'.png'),scale:relief[1]}
+    for(const [material,{p,n,uv,i,paint,sides}] of parts){
+      const surface=propMaterial(doc,paint,key=>doc.texture(key+'.png'),{sides})
       doc.materials.set(material,doc.g.materials.push(surface)-1)
       mesh.push({material,indices:Uint32Array.from(i),attributes:{
         POSITION:Float32Array.from(p),NORMAL:Float32Array.from(n),TEXCOORD_0:Float32Array.from(uv)}})

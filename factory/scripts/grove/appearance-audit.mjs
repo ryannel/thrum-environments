@@ -5,7 +5,7 @@ import {join,resolve,basename} from 'node:path'
 import {mkdirSync,readFileSync,readdirSync} from 'node:fs'
 import sharp from 'sharp'
 import {appearance,design} from './appearance.mjs'
-import {reduce,charge} from './surface-audit.mjs'
+import {reduce,charge,includePropMeshes} from './surface-audit.mjs'
 import {planResidency} from './residency.mjs'
 import {cook,storeReport} from './thrum.mjs'
 import {tools,verify,stamp,publish,json,fileHash,save} from './files.mjs'
@@ -85,7 +85,8 @@ export async function auditAppearance(root,exhibit,base,devices,exe){
       }
       const n=inputs.length-aliasCount
       assert.equal(readdirSync(output).length,n)
-      const pub=cook({dir:folder,expected:3*n,textureCount:n,meshCount:0},exe)
+      const meshCount=includePropMeshes(source,output)
+      const pub=cook({dir:folder,expected:3*n+meshCount,textureCount:n,meshCount},exe)
       const actual=pub.profiles[mode].payload
       assert.equal(actual+shared,plan.payload,'Mips differ from the admission plan')
       save(join(folder,'plan.json'),{surface:basename(spec.dir),projection:basename(exhibit),retired,inputs,table,plan})

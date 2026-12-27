@@ -15,7 +15,7 @@ const priority={
   'pnw-leaves':3.85,'pnw-forbs':3.45,'pnw-bark':3.65,'pnw-bark-normal':2.35
 }
 export function identify(name){
-  return name.replace(/(\.cutout|\.linear)?\.(jpg|png)$/,'')
+  return name.replace(/(\.cutout|\.linear)?(\.map)?\.(jpg|png)$/,'')
 }
 function dynamicPriority(id){
   if(Object.hasOwn(priority,id))return priority[id]
@@ -31,7 +31,7 @@ export function boundProducts(files,draws){
   for(const row of draws){
     if(row.mesh)meshes.add(row.mesh)
     for(const [mesh] of row.alternatives?.levels??[])meshes.add(mesh)
-    for(const id of [row.color,row.mask,row.normal,row.colour,row.data])if(id)textures.add(id)
+    for(const id of [row.color,row.mask,row.normal,row.orm,row.emissive,row.colour,row.data])if(id)textures.add(id)
   }
   const names=[]
   for(const f of files){
@@ -155,7 +155,7 @@ export function equalWeights(source,result,step){
 export function textureUse(draws,images,plan,mode='RGBA8'){
   const uses=new Map(),table={material:0,crown:0,motion:0}
   const mark=(id,role)=>{if(id&&!uses.has(id))uses.set(id,role)}
-  for(const d of draws){mark(d.color,'material');mark(d.normal,'material')}
+  for(const d of draws)for(const id of [d.color,d.normal,d.orm,d.emissive])mark(id,'material')
   for(const d of draws){mark(d.colour,'crown');mark(d.data,'crown')}
   for(const d of draws)mark(d.mask,'motion')
   for(const {name,width,height} of images){

@@ -17,7 +17,7 @@ import {structureFiles} from './structures.mjs'
 
 const packName=s=>'mesh-'+s.replaceAll('/','_')
 const rename=uri=>uri.replace('.normal.jpg','-normal.linear.jpg').replace('.orm.jpg','-orm.linear.jpg')
-const keyOf=f=>f.replace(/(\.(cutout|linear))?\.(png|jpg|glb)$/,'')
+export const keyOf=f=>f.replace(/(\.(cutout|linear))?(\.map)?\.(png|jpg|glb)$/,'')
 // V07 requested FLOAT VEC2 bend and tip. Use a linear height field at tree
 // joints so interpolation along a parent agrees with the child. Face tips
 // can flutter without moving their base. Keep the four-channel master intact.
@@ -41,7 +41,7 @@ export async function makeThrum(source,base,cooker=process.env.THRUM_COOK){
   const {scene,models,instances,descriptor,maps,registry,kit}=source
   const id=stamp([descriptor,cooker?fileHash(resolve(cooker)):null,fileHash(join(tools,'thrum.mjs')),fileHash(join(tools,'read.mjs')),fileHash(join(tools,'delivery.mjs')),scene.patch,
     ...(scene.construction?[...structureFiles,'thrum-structures.mjs'].map(k=>fileHash(join(tools,k))):[]),
-    ...(scene.embeds?['thrum-props','prop-fit','prop','embed-plan'].map(k=>fileHash(join(tools,k+'.mjs'))):[])])
+    ...(scene.embeds?['thrum-props','prop-fit','prop','embed-plan','basis','geometry-finish','gltf'].map(k=>fileHash(join(tools,k+'.mjs'))):[])])
   const dir=join(base,source.id+'-'+id)
   const now=join(dir,'source'),next=join(dir,'v07')
   for(const path of [now,next])mkdirSync(path,{recursive:true})

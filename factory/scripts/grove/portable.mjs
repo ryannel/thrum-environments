@@ -10,6 +10,7 @@ import {Matrix4,Quaternion,Vector3} from 'three'
 import {read,asModel,rotation} from './read.mjs'
 import {Model} from './mesh.mjs'
 import {basis} from './basis.mjs'
+import {propMaterial} from './prop.mjs'
 import {point,noise,ramp,mix,clamp} from './math.mjs'
 import {rawImage} from './materials.mjs'
 import {Document} from './gltf.mjs'
@@ -272,9 +273,7 @@ export async function embedTile(source,doc,scratch,report){
       const parts=model.geometry.map(({slot,attributes,indices})=>{
         const material=asset+'-'+slot,paint=model.paints.get(slot)
         if(!doc.materials.has(material)){
-          const m={name:material,pbrMetallicRoughness:{baseColorFactor:paint.tint,
-            metallicFactor:paint.metal,roughnessFactor:paint.rough,baseColorTexture:texture(paint.color)}}
-          if(paint.normal)m.normalTexture={...texture(paint.normal),scale:paint.relief[1]}
+          const m={name:material,...propMaterial(doc,paint,texture,{sides:model.sided.has(slot)})}
           doc.materials.set(material,doc.g.materials.push(m)-1)
         }
         if(!paint.normal)return {material,attributes,indices}

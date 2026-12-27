@@ -60,7 +60,7 @@
     {
       "id": "WP2",
       "name": "Re-verify 21-species River Bend and Cinder Reach on Thrum Metal with all 13 upgraded species",
-      "status": "ready_for_review",
+      "status": "done",
       "depends_on": [
         "LADYFERN:WP1",
         "DEERFERN:WP1",
@@ -81,7 +81,9 @@
           ],
           "target": "thrum-metal",
           "builder_result": "pass",
-          "evidence": "Commit caabdd8 (thrum-engine d947b9d, modified:false): agent_loop.py check passed (WP2.1 exit 0; npm test 479/479). All 13 SPECIES modules use dedicated <id>.cutout.png atlases (0 pnw-leaves; polypore/cushionmoss free of pnw-forbs); publish-asset.mjs exported valid kits for ladyfern, deerfern, polypore, and cushionmoss. River Bend 21-species + inSitu: sharedMesh 63.81/64 MiB, inSitu 4.43 MiB (nurse polypore:1, cushionmoss:4), totalMesh 68.25/96 MiB, ASTC4x4 63.86/64 MiB, all 21 species >0 placed & resident, 7/7 golden-hour 1280x720 stills (0 clipped, flow:true). Cinder Reach unmodified: sharedMesh 8.94 MiB, ASTC4x4 56.87/64 MiB, 5/5 default-daylight 1280x720 stills (0 clipped). Saved in .orchestrate/evidence/PNW-INTEGRATION/WP2/report.json and .orchestrate/evidence/PNW-INTEGRATION/WP2/verification.md."
+          "evidence": "Commit caabdd8 (thrum-engine d947b9d, modified:false): agent_loop.py check passed (WP2.1 exit 0; npm test 479/479). All 13 SPECIES modules use dedicated <id>.cutout.png atlases (0 pnw-leaves; polypore/cushionmoss free of pnw-forbs); publish-asset.mjs exported valid kits for ladyfern, deerfern, polypore, and cushionmoss. River Bend 21-species + inSitu: sharedMesh 63.81/64 MiB, inSitu 4.43 MiB (nurse polypore:1, cushionmoss:4), totalMesh 68.25/96 MiB, ASTC4x4 63.86/64 MiB, all 21 species >0 placed & resident, 7/7 golden-hour 1280x720 stills (0 clipped, flow:true). Cinder Reach unmodified: sharedMesh 8.94 MiB, ASTC4x4 56.87/64 MiB, 5/5 default-daylight 1280x720 stills (0 clipped). Saved in .orchestrate/evidence/PNW-INTEGRATION/WP2/report.json and .orchestrate/evidence/PNW-INTEGRATION/WP2/verification.md.",
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP2-review.md"
         },
         {
           "id": "WP2.2",
@@ -90,8 +92,8 @@
           "target": "thrum-metal",
           "builder_result": "pass",
           "evidence": "Commit caabdd8: visually inspected all 7 golden-hour River Bend Metal stills (.orchestrate/evidence/PNW-INTEGRATION/WP2/river-bend/00000.png..00006.png) and all 5 Cinder Reach Metal stills (.orchestrate/evidence/PNW-INTEGRATION/WP2/cinder/00000.png..00004.png) beside docs/images/bank-metal.png, docs/images/host-after-metal.png, docs/images/cinder-metal.png, and docs/references/; all 4 checklist criteria pass with grounded 13-species PNW flora (including feathery cushionmoss hummocks, lacy ladyfern, dimorphic deerfern, deadwood polypore, and sculpted 3D organs), clean riparian shorelines, and zero Cinder Reach regressions. Notes in .orchestrate/evidence/PNW-INTEGRATION/WP2/verification.md.",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP2-review.md"
         },
         {
           "id": "WP2.3",
@@ -100,8 +102,8 @@
           "target": "thrum-metal",
           "builder_result": "pass",
           "evidence": "Commit caabdd8: audited git diff, verify-pnw-integration.mjs, verify-pnw-integration.test.mjs, and species-registry.mjs; scratch init preserves unmodified examples/grove.json caps and river-bend.choices.json, validateWorldEvidence() now also enforces inSitu.nurse.polypore > 0 and cushionmoss > 0, all 13 SPECIES modules are free of pnw-leaves, no species modules were modified in WP2 (and ladyfern, deerfern, polypore, cushionmoss all pass verify-species.mjs --max-detached 0), and examples/, ../thrum-engine, assets.lock.json, inputs.json, and package.json are untouched (npm test 479/479 in 27.6 s). Notes in .orchestrate/evidence/PNW-INTEGRATION/WP2/verification.md.",
-          "verdict": "",
-          "review": ""
+          "verdict": "pass",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP2-review.md"
         }
       ],
       "failed_reviews": 0,

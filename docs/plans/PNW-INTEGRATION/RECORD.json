@@ -91,7 +91,32 @@
     },
     "WP2": {
       "definitions": "73b1e15c9476295b8fd0d9687c2d62d8282cf49b1efac3b83e630351dcec54b3",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "3579d48f08609995d827a51901cd2918a75234c9",
+          "review": ".orchestrate/evidence/PNW-INTEGRATION/WP2-review.md",
+          "items": {
+            "WP2.1": "pass",
+            "WP2.2": "pass",
+            "WP2.3": "pass"
+          },
+          "summary": "WP2 passes: with all 13 Pacific Northwest **species modules** upgraded onto dedicated `512\u00d7512` POT MIT cutout **atlas groups** (`<id>.cutout.png`) and `pnw-leaves` completely eliminated from River Bend, [publish-asset.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/publish-asset.mjs) exports valid ready-to-use MIT kits for `ladyfern`, `deerfern`, `polypore`, and `cushionmoss`, and [verify-pnw-integration.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/verify-pnw-integration.mjs) builds, checks, delivers, and renders an isolated scratch Thrum project on native Mac Metal without mutating `examples/`, `../thrum-engine`, MIT provenance, or `npm test` speed. Independent cold Thrum Metal verification on commit `3579d48f0860` (builder tip `2414ba571004`, engine `d947b9d449db`, `modified: false`) confirms strict device and cell budget compliance (`63.81 / 64.00 MiB` shared-kit mesh, `68.25 / 96.00 MiB` total mesh including `4.43 MiB` `inSitu` with `polypore: 1` and `cushionmoss: 4` nurse flora, and `63.86 / 64.00 MiB` cooked study `ASTC4x4` payload on 21-species River Bend; `8.94 MiB` mesh and `56.87 / 64.00 MiB` `ASTC4x4` on unmodified Cinder Reach), positive placed and resident study counts for all 21 botanical species, and passing `--max-detached 0` **species gate** runs across all 4 newly upgraded species. Side-by-side inspection of all 7 freshly captured golden-hour River Bend stills, all 5 default-daylight Cinder Reach stills, and 7 full-resolution 1:1 crops against [bank-metal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/images/bank-metal.png), [host-after-metal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/images/host-after-metal.png), [cinder-metal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/images/cinder-metal.png), and the **gold references** passes every checklist line with zero Must Fix findings and three verified Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 7447952,
+            "output": 80459,
+            "turns": 1
+          },
+          "at": "2026-12-27T10:50:04Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The owner added to docs/plans/VISION.md on 2026-12-27: \"Let's get the remaining pnw species in\". Plan the final 4 Pacifi",
@@ -122,6 +147,13 @@
           "output": 42171,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "3579d48f08609995d827a51901cd2918a75234c9",
+        "review": ".orchestrate/evidence/PNW-INTEGRATION/WP2-review.md",
+        "checked": "2414ba5710043101b7f645c718d3c853bd2e87a8",
+        "at": "2026-12-27T10:50:04Z"
       }
     }
   },

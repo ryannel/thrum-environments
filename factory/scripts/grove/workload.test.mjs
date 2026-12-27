@@ -8,6 +8,17 @@ const eye=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 const sheet=(depth,size=1)=>({p:[-size,-size,-depth,size,-size,-depth,size,size,-depth,-size,size,-depth],
   indices:[0,1,2,2,3,0],uv:[0,0,1,0,1,1,0,1],bounds:[0,0,-depth,size,size,0]})
 const empty=()=>({fragments:0,empty:0,sampled:0})
+test('complementary plant weights partition the same screen pixels without holes or dependence on order',()=>{
+  const both=[]
+  for(const indices of [[0,1],[1,0]]){
+    const r=footprint(s,8,8),parts=[{lo:0,hi:.47},{lo:.47,hi:1}]
+    for(const i of indices)r.draw(sheet(2,2),eye,i+1,empty(),parts[i])
+    assert(r.owner.every(x=>x===1||x===2))
+    assert(r.owner.includes(1)&&r.owner.includes(2))
+    both.push(r.owner)
+  }
+  assert.deepEqual(...both)
+})
 test('the nearer cutout only pays for visible pixels and shared edges are sampled once',()=>{
   const front={...sheet(1),mask:{width:2,height:1,data:[0,255]}}
   for(const order of [[0,1],[1,0]]){

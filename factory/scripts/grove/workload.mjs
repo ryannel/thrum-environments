@@ -11,6 +11,7 @@ import {arrays} from './integration/root-clearance.mjs'
 import {selectSurface,placement} from './solid-view.mjs'
 import {planes,enters,footprint} from './footprint.mjs'
 import {crownChanges} from './crown-samples.mjs'
+import {tierIndex,projected,coverage} from './foliage-detail.mjs'
 import {identify} from './browser-fit.mjs'
 import {compareWork,overview} from './workload-report.mjs'
 import {charge} from './surface-audit.mjs'
@@ -90,7 +91,7 @@ export function registry(scene,folder,source){
     }
     return textures.sort((a,b)=>b.RGBA8-a.RGBA8)
   }
-  return {models,plants,masks,inventory,records:data}
+  return {models,plants,masks,inventory,records:data,tiers:tierIndex(scene,data)}
 }
 
 function renders(scene,reg,s,prior,cache){
@@ -102,7 +103,7 @@ function renders(scene,reg,s,prior,cache){
   const raster=footprint(cam,w,h,cache?.common)
   const diff=prior&&{old:footprint(cam,w,h,cache?.old),next:footprint(cam,w,h,cache?.next),
     common:raster,ids:new Map(),w,h}
-  function change(id,model,mat,before,visible,v){
+  function change(id,model,mat,before,visible,v,cover,describe=true){
     let item=diff.ids.get(id)
     if(!item){
       const offset=id-1
@@ -111,12 +112,13 @@ function renders(scene,reg,s,prior,cache){
       diff.ids.set(id,item)
     }
     const names=before?item.from:item.to
-    names.push(model.mesh)
-    if(visible)(before?diff.old:diff.next).draw(model,mat,id,v)
+    if(describe)names.push(model.mesh)
+    if(visible)(before?diff.old:diff.next).draw(model,mat,id,v,cover)
   }
   const values=Array.from({length:models.size+1},empty)
   const foliage=empty(),direct=empty(),lod=empty()
   const m=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+  const earlier={},later={}
   for(const [index,d] of scene.draws.entries()){
     const mesh=d.alternatives?selectSurface(d,now,[w,h]).mesh:d.mesh
     const model=models.get(mesh)
@@ -124,30 +126,53 @@ function renders(scene,reg,s,prior,cache){
     const pad=d.mask ? .005+.07*Math.min(12,Math.hypot(...d.wind)):0
     model.mask=d.cutout?masks.get(d.color):null
     if(d.bank){
-      const [start,n]=d.bank,[,pivot,low,high]=d.band??[0,0,0,Infinity]
+      const [start,n]=d.bank,[height,pivot,low,high]=d.band??[0,0,0,Infinity]
+      const rules=reg.tiers?.index.get(d)
       for(let j=start*7;j<(start+n)*7;j+=7){
         const x=plants[j+2],y=plants[j+3],z=plants[j+4],scale=plants[j+5]
-        const depth=s.fx*(x-s.x)+s.fy*(y+pivot*scale-s.y)+s.fz*(z-s.z)
-        const distance=depth*s.adjust/scale
-        const current=!d.band||depth>.05&&distance>low&&distance<=high
-        let changed=false
-        if(prior&&d.band){
-          const z0=prior.fx*(x-prior.x)+prior.fy*(y+pivot*scale-prior.y)+prior.fz*(z-prior.z)
-          const old=z0*prior.adjust/scale
-          changed=current!==(z0>.05&&old>low&&old<=high)
+        const centre=y+pivot*scale,slot=j/7
+        let current,previous=false,changed=false
+        if(rules){
+          const r=rules[slot-start]
+          current=coverage(r,slot,projected(s.referenceFocal,x-s.x,centre-s.y,z-s.z,height,scale),reg.tiers.cutoffs,later)
+          if(prior){
+            previous=coverage(r,slot,projected(prior.referenceFocal,x-prior.x,centre-prior.y,z-prior.z,height,scale),reg.tiers.cutoffs,earlier)
+            changed=current!==previous||current&&(earlier.lo!==later.lo||earlier.hi!==later.hi||earlier.sink!==later.sink)
+          }
+        }else{
+          const depth=s.fx*(x-s.x)+s.fy*(centre-s.y)+s.fz*(z-s.z)
+          const distance=depth*s.adjust/scale
+          current=!d.band||depth>.05&&distance>low&&distance<=high
+          if(prior&&d.band){
+            const z0=prior.fx*(x-prior.x)+prior.fy*(centre-prior.y)+prior.fz*(z-prior.z)
+            const old=z0*prior.adjust/scale
+            previous=z0>.05&&old>low&&old<=high
+            changed=current!==previous
+          }
         }
         if(!current&&!changed)continue
         const a=plants[j+6]*angle,c=Math.cos(a)*scale,t=Math.sin(a)*scale
-        m[0]=m[10]=c;m[2]=-t;m[8]=t;m[5]=scale
+        const sink=current&&rules?later.sink:1
+        m[0]=m[10]=c*sink;m[2]=-t*sink;m[8]=t*sink;m[5]=scale*sink
         m[12]=x;m[13]=y;m[14]=z
         const inView=inside(s,lines,model.bounds,m,pad)
         if(changed){
-          change(j/7+1,model,m,!current,inView,v)
+          // A moving blend can need both masks in both passes. Name
+          // the losing and gaining models separately for held retakes.
+          const gain=!previous||current&&(later.hi-later.lo)*later.sink>(earlier.hi-earlier.lo)*earlier.sink
+          if(current)change(slot+1,model,m,false,inView,v,rules&&later,gain)
+          if(previous){
+            const was=rules?earlier.sink:1
+            if(was!==sink){
+              m[0]=m[10]=c*was;m[2]=-t*was;m[8]=t*was;m[5]=scale*was
+            }
+            change(slot+1,model,m,true,was===sink?inView:inside(s,lines,model.bounds,m,pad),v,rules&&earlier,!gain)
+          }
           continue
         }
         if(!inView)continue
         v.instances++
-        raster.draw(model,m,model.id,v)
+        raster.draw(model,m,model.id,v,rules&&later)
       }
     }else{
       const transform=placement(d).elements
@@ -249,9 +274,24 @@ function receiptWorld(base,receipt){
   return ids[0].slice(0,-receipt.package.length-1)
 }
 export function captureKey({source,scene,folder,projection,build},extra=[]){
-  const signature=['workload','workload-report','footprint','continuity','lens','solid-view','integration/root-clearance','surface-audit','browser-fit',...extra].map(q=>fileHash(join(tools,q+'.mjs')))
+  const signature=['workload','workload-report','footprint','foliage-detail','continuity','lens','solid-view','integration/root-clearance','surface-audit','browser-fit',...extra].map(q=>fileHash(join(tools,q+'.mjs')))
   const art=readdirSync(source).filter(f=>/\.(glb|jpg|png)$/.test(f)).sort().map(f=>[f,fileHash(join(source,f))])
   return stamp([signature,projection,build,scene,fileHash(join(folder,'plants.bin')),art])
+}
+// Films keep their camera clock in motion.json. Counters live beside it,
+// in the source receipt. Reject an unrelated take with the same length.
+export function filmCounters(dir,receipt,trip){
+  const file=join(dir,receipt.package?'receipt.json':'thrum.json')
+  assert.equal(fileHash(file),trip.source,'Film counters do not match this recording')
+  const rows=receipt.package?receipt.images.map(row=>row.status):json(file).shots
+  assert.equal(rows.length,trip.pose.length,'Missing film counters')
+  for(const [i,row] of rows.entries()){
+    const pose=trip.pose[i]
+    assert.equal(pose.submission,receipt.package?row.presented:row.submission,'Different film submission')
+    assert.deepEqual(pose.eye,row.eye,'Different film eye')
+    assert.deepEqual(pose.at,row.at,'Different film target')
+  }
+  return rows
 }
 export async function workload(base,dir,count=17,against){
   const receipt=json(join(dir,'receipt.json'))
@@ -266,7 +306,8 @@ export async function workload(base,dir,count=17,against){
   const {scene}=candidate
   assert.deepEqual(scene.extent,ref.scene.extent,'Match output extents')
   const percent=receipt.package?json(join(ref.folder,'product.json')).config.percent:undefined
-  const poses=trip.rows??trip.samples??trip.pose??trip.shots
+  const poses=name==='motion.json'&&trip.pose&&receipt.mode==='film'?filmCounters(dir,receipt,trip):
+    trip.rows??trip.samples??trip.pose??trip.shots
   const path=cameraPath(trip.shots?{samples:poses.length>1?poses:[...poses,...poses]}:trip,ref.scene,percent)
   const selected=sampling(path,trip.shots?Math.min(count,poses.length):count)
   const capture=fileHash(source)
@@ -337,7 +378,8 @@ async function measure(dir,take,poses,selected,world,capture,poseKey,before){
   const [families,tiers,prototypes]=summaries.map(m=>rowsBy(m,n))
   const note='Main camera estimate at rest using unjittered planes and source cutouts at pixel centres. Includes static, rigid LOD and instanced geometry. Excludes distant impostors, streamed surface details, water, sky, shadows and reflections from visibility. Reported cover and impostor counters are separate. Shared images counted once. Texture bytes include mips, exclude allocation padding. Model comparison reuses the recorded camera and resolution. A request to compare another delivery retains the original counters only for context.'
   const cover=against?null:streamed(selected.map(s=>poses[s.frame]))
-  const summary={world,capture,path:poseKey,projection,...(take.edition&&{edition:take.edition}),cover,compared:!!against,frames:n,mean:average(total,n),checks,families,tiers,prototypes,textures,note}
+  const summary={world,capture,path:poseKey,projection,foliageReplay:scene.foliageReplay??'planar',
+    ...(take.edition&&{edition:take.edition}),cover,compared:!!against,frames:n,mean:average(total,n),checks,families,tiers,prototypes,textures,note}
   if(before)summary.delta=compareWork(before,summary)
   save(join(dir,'report.json'),summary)
   save(join(dir,'frames.json'),frames)

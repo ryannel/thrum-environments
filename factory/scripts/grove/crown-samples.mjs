@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {enters} from './footprint.mjs'
 import {nearPlane} from './solid-view.mjs'
+import {projected} from './foliage-detail.mjs'
 
 const vec=a=>new Vector3(...a)
 const cross=(a,b)=>new Vector3().crossVectors(a,b)
@@ -128,6 +129,7 @@ export function crownChanges(batches,reg,s,previous,lines,diff,change){
     for(let j=start*7;j<(start+n)*7;j+=7){
       const x=plants[j+2],z=plants[j+4],scale=plants[j+5],y=plants[j+3]+scale*pivot
       const selected=p=>{
+        if(reg.tiers)return projected(p.referenceFocal,x-p.x,y-p.y,z-p.z,height,scale)<d.threshold
         const depth=p.fx*(x-p.x)+p.fy*(y-p.y)+p.fz*(z-p.z)
         return depth>.05&&depth*p.adjust/scale>=limit
       }

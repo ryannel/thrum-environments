@@ -3,6 +3,7 @@
 // No engine, no lighting and no model inference. See workload.mjs for scope.
 import assert from 'node:assert/strict'
 import {nearPlane} from './solid-view.mjs'
+import {dither} from './foliage-detail.mjs'
 
 export function planes(s,w,h){
   const {fx:x,fy:y,fz:z,focal:f}=s
@@ -36,6 +37,7 @@ export function footprint(s,w,h,reuse={}){
   const half=w*.5,mid=h*.5,focal=s.focal
   // Temporary buffers shared between repeated instances of a prototype.
   let clip=reuse.clip??new Float64Array(0)
+  let gate
   function sample(q,a,b,c,id,mask,bill){
     const ia=1/q[a+2],ib=1/q[b+2],ic=1/q[c+2]
     const x=half+q[a]*ia,y=mid+q[a+1]*ia
@@ -61,6 +63,10 @@ export function footprint(s,w,h,reuse={}){
         if(f<aa||g<bb||m<cc)continue
         any=true
         bill.fragments++
+        if(gate){
+          const value=dither(i,j)
+          if(value<gate.lo||value>=gate.hi)continue
+        }
         const fa=f*ia,fb=g*ib,fc=m*ic,den=fa+fb+fc
         if(mask){
           const u=(q[a+3]*fa+q[b+3]*fb+q[c+3]*fc)/den
@@ -77,7 +83,8 @@ export function footprint(s,w,h,reuse={}){
     }
     return any
   }
-  function draw(model,matrix,id,bill){
+  function draw(model,matrix,id,bill,cover){
+    gate=cover&&(cover.lo>0||cover.hi<1)?cover:null
     const {p,uv,indices,mask}=model
     const q=clip.length<p.length/3*5?(reuse.clip=clip=new Float64Array(p.length/3*5)):clip
     const dx=matrix[12]-s.x,dy=matrix[13]-s.y,dz=matrix[14]-s.z

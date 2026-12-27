@@ -49,6 +49,25 @@ These are asset costs. They exclude render targets, driver allocations and the r
 
 Thrum starts at the opening camera and plans a walk through the supplied waypoints. Both circuits completed with zero blocked steps or wading. The [Godot 4.5.1 test](../factory/scripts/grove/integration/host/trail.gd) follows each knot from the trailhead, visits camp on both legs, then returns to the start. All 324 physical rays across the pads met the expected surface within 1 mm, with 25 terrain pages resident at peak. These walks cover the authored trails. Off-trail play still needs visual and physical review.
 
+## Check detail transitions against Thrum
+
+The [tier study](../factory/scripts/grove/integration/tier-study.mjs) compiles the tier selector from a trusted local Thrum checkout in a temporary directory. It supplies known projected heights to the Rust selector and the offline replay. Run it from the tools checkout with `THRUM_ROOT` and `rustc` set up.
+
+```sh
+npm run scratch -- node factory/scripts/grove/integration/tier-study.mjs
+```
+
+Against [Thrum 822bd8f](https://github.com/thrum-engine/thrum/commit/822bd8fe4f97d0acee6c1136e00b633a391b15ee), all 80,000 admission decisions agreed. The maximum difference in the three normalised 16-bit values for coverage and root fade was one unit. This exercises shared geometry tiers, shorter banks of close plants, overlapping blends and the transition to a crown atlas. It isolates the selector from camera matrices, GPU clipping and wind.
+
+For a real camera path, run `node tools/grove.mjs workload "$TAKE" 42` with the directory from a native film. The tool matches the motion to its original counters by file hash, submission number, eye and target. On the 48-second Kestrel Tarn walk and the 54-second Sundial Canyon walk, the sum of absolute errors divided by the recorded foliage triangle total at the same 42 frames per game was as follows.
+
+| Replay model | Kestrel Tarn | Sundial Canyon |
+| --- | ---: | ---: |
+| Previous camera-depth estimate | 7.50% | 13.80% |
+| Radial estimate with tier blending | 0.38% | 0.43% |
+
+These are triangle estimates for the main camera. A frame's visual error and rendering time need separate measurements. `continuity "$TAKE" --pixels` estimates how many pixels changed their nearest placement as the selected geometry changed. Inspect the corresponding frames. The generated held views isolate complete meshes and can exaggerate the change between consecutive frames.
+
 ## Repeat the layout study
 
 The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with River Bend and Cinder Reach. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.

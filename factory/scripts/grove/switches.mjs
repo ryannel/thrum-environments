@@ -89,11 +89,14 @@ export async function switchReport(base,dir,against){
   const {world,delivery,take,path,source,recording}=recordedPath(base,dir,against)
   const motion=relative(join(base,'checks',world,'_'),resolve(source))
   const key=stamp([captureKey(take,['switches','crown-samples']),recording,delivery,path,motion])
+  const foliageReplay=take.scene.foliageReplay??'planar'
+  const method=note+(foliageReplay==='planar'?' Uses legacy camera depth and render scale.':
+    ' Uses radial distance at a fixed 720-pixel reference height, dithered mesh transitions and terminal fading. Held views show the isolated endpoints, which can differ much more than two adjacent frames.')
   const out=join(base,'checks',world,'switches-'+key),cached=existsSync(out)
   await publish(out,async d=>{
     const report=await evaluate(take,path)
     const {byFamily,peaks}=report,files={}
-    save(join(d,'switches.json'),{world,delivery,recording,note,...report})
+    save(join(d,'switches.json'),{world,delivery,recording,foliageReplay,note:method,...report})
     files['switches.json']=fileHash(join(d,'switches.json'))
     const frames=[...new Set([...peaks.slice(0,6),...Object.values(byFamily).map(o=>o.peaks[0])].map(e=>e.frame))]
     if(frames.length){
@@ -113,6 +116,6 @@ export async function switchReport(base,dir,against){
   const {byFamily,peaks,frames,changed}=json(join(out,'switches.json'))
   const families=Object.entries(byFamily).map(([name,{pixels,events,peaks:[p]}])=>
     ({name,pixels,events,peak:p.pixels,frame:p.frame})).sort(byPixels)
-  return {out,cached,world,frames,changed,families,peaks:peaks.slice(0,3),note}
+  return {out,cached,world,frames,changed,foliageReplay,families,peaks:peaks.slice(0,3),note:method}
 }
 

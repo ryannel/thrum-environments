@@ -5,6 +5,7 @@ import {join,resolve} from 'node:path'
 import {existsSync,mkdirSync,readFileSync} from 'node:fs'
 import {json,fileHash,stamp,save} from './files.mjs'
 import {retainedScene} from './lens.mjs'
+import {referenceFocal,tierIndex,projected,coverage} from './foliage-detail.mjs'
 
 const rad=Math.PI/180
 const round=n=>Math.round(n*1e4)/1e4
@@ -27,17 +28,17 @@ export function cameraPath(trip,scene,percent=scene.capture?.percent??100){
     const second=trip.rows?(v.clock-rows[0].clock+rows[0].delta)*.001:
       trip.pose?frame/trip.fps:frame/(trip.fps??30)
     result.push({frame,second,height,x,y,z,fx,fy,fz,rightX,rightZ,upX,upY,upZ,
-      focal,adjust:360/(Math.tan(29*rad)*focal)*(h/height)})
+      focal,referenceFocal:referenceFocal(degrees),adjust:360/(Math.tan(29*rad)*focal)*(h/height)})
   }
   assert(result.length>1,'At least two frames must have been submitted')
   return result
 }
 
 export function inspectBands(draws,buffer,path,extent,options={}){
-  const {border=.06,reach=32}=options
+  const {border=.06,reach=32,scene}=options
   assert(buffer.length%28===0&&border>=0&&border<.5&&reach>0&&path.length>1)
   const [width,height]=extent,limitX=(.5-border)*width,limitY=(.5-border)*height
-  const groups=new Map()
+  const groups=new Map(),tiers=scene&&tierIndex(scene,buffer),cover={}
   // Count an individual once, including plants with multiple materials.
   for(const d of draws){
     if(!d.bank||!d.band)continue
@@ -46,9 +47,14 @@ export function inspectBands(draws,buffer,path,extent,options={}){
     const family=/^mesh-([a-z0-9]+)-/.exec(d.mesh)?.[1]??'other'
     const g=groups.get(start)??{start,family,size,pivot,levels:[],count:n}
     assert(g.family===family&&g.size===size&&g.pivot===pivot&&low>=0&&low<high)
-    if(!g.levels.some(e=>e.low===low&&e.high===high&&e.n===n))g.levels.push({low,high,n})
+    if(!g.levels.some(e=>e.low===low&&e.high===high&&e.n===n))g.levels.push({low,high,n,rules:tiers?.index.get(d)})
     g.count=Math.max(g.count,n)
     groups.set(start,g)
+  }
+  if(tiers)for(const d of scene.impostors??[]){
+    const [start,n]=d.bank
+    const group=groups.get(start)
+    if(group)group.levels.push({low:Infinity,high:Infinity,n,rules:tiers.index.get(d)})
   }
   const byFamily={},events=[],timeline=path.map(s=>({frame:s.frame,second:round(s.second),height:s.height,visible:0,enter:0,leave:0,switches:0,largeSwaps:0,scaleOnly:0,area:0}))
   const candidate=(a,b)=>a.pixels-b.pixels
@@ -75,15 +81,26 @@ export function inspectBands(draws,buffer,path,extent,options={}){
         if(depth<=.05){previous=-2;continue}
         const mag=s.focal/depth,u=mag*(s.rightX*dx+s.rightZ*dz),v=-mag*(s.upX*dx+s.upY*dy+s.upZ*dz)
         if(Math.abs(u)>limitX||Math.abs(v)>limitY){previous=-2;continue}
-        const distance=depth*s.adjust/scale,pixels=mag*size*scale
-        const now=choose(distance)
+        const distance=depth*s.adjust/scale
+        let pixels=mag*size*scale,now=-1
+        if(tiers){
+          const px=projected(s.referenceFocal,dx,dy,dz,size,scale)
+          let best=0,sink=1
+          for(let l=0;l<levels.length;l++){
+            const r=levels[l].rules[i]
+            if(!r||!coverage(r,start+i,px,tiers.cutoffs,cover))continue
+            const weight=(cover.hi-cover.lo)*cover.sink
+            if(weight>best){best=weight;now=l;sink=cover.sink}
+          }
+          pixels*=sink
+        }else now=choose(distance)
         const t=timeline[j]
         if(now!==-1)t.visible++
         if(previous!==-2&&previous!==now){
           const kind=previous===-1?'enter':now===-1?'leave':'switches'
           t[kind]++;out[kind]++
           const rescale=s.height!==path[j-1].height
-          const scaleOnly=rescale&&choose(distance*s.height/path[j-1].height)===previous
+          const scaleOnly=!tiers&&rescale&&choose(distance*s.height/path[j-1].height)===previous
           if(rescale)out.rescale++
           if(scaleOnly){t.scaleOnly++;out.scaleOnly++}
           if(kind==='switches'){
@@ -137,11 +154,13 @@ export function recordedPath(base,dir,against){
 export function continuity(base,dir,against){
   const {world,delivery,take:{scene,folder,projection,build},path,source,recording}=recordedPath(base,dir,against)
   const records=readFileSync(join(folder,'plants.bin'))
-  const data=inspectBands(scene.draws,records,path,scene.extent)
+  const data=inspectBands(scene.draws,records,path,scene.extent,{scene})
+  data.foliageReplay=scene.foliageReplay??'planar'
   const {events,timeline,...summary}=data
   const out=join(base,'checks',world,'continuity-'+stamp([projection,recording,delivery,summary]))
   mkdirSync(out,{recursive:true})
-  const method='Estimated whole-instance entries and exits in resident foliage at rest. Both projected pivots must lie inside the image margin. Size is reference height at output resolution. Excludes ground streaming, occlusion, impostor overlap, shadows, wind, dither and the number of pixels actually shaded.'
+  const method='Estimated whole-instance entries and exits in resident foliage at rest. Both projected pivots must lie inside the image margin. Size is reference height at output resolution. Excludes ground streaming, occlusion, impostor overlap, shadows, wind, dither and the number of pixels actually shaded.'+
+    (scene.foliageReplay?' A switch counts a change in the dominant radial tier during its blend. Final exits account for the per-plant fade.':' Uses legacy planar selection.')
   const retain=events.slice(0,40)
   for(const row of summary.worst){
     const e=events.find(p=>p.frame===row.frame)

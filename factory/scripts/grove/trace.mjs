@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {existsSync,mkdirSync,readFileSync,readdirSync} from 'node:fs'
 import {Ray,Vector3 as V,Matrix4,Triangle} from 'three'
+import {radial,referenceFocal,tierIndex,projected,coverage,dither} from './foliage-detail.mjs'
 import sharp from 'sharp'
 import {json,save,stamp,fileHash} from './files.mjs'
 import {arrays} from './integration/root-clearance.mjs'
@@ -78,7 +79,7 @@ function capture(base,dir,when){
   return {...recorded,gravel,world,frame,shot:{eye,at,fov},extent:extent??scene.extent,recording:fileHash(path)}
 }
 
-export function sightline({eye,at,fov},[w,h],u,v){
+export function sightline({eye,at,fov},[w,h],u,v,mode){
   assert([u,v].every(n=>Number.isFinite(n)&&n>=0&&n<=1),'Use fractions from the upper left')
   assert(w>0&&h>0&&fov>0&&fov<180)
   const origin=new V(...eye),forward=new V(...at).sub(origin).normalize()
@@ -88,7 +89,12 @@ export function sightline({eye,at,fov},[w,h],u,v){
   const ray=new Ray(origin,forward.clone().addScaledVector(right,(2*u-1)*tangent*w/h)
     .addScaledVector(top,(1-2*v)*tangent).normalize())
   // See composition.rs FoliageDetailBand and Thrum projected_height_px.
-  function visible([,pivot,near,far],root,scale){
+  function visible([height,pivot,near,far],root,scale){
+    if(mode===radial){
+      const pixels=projected(referenceFocal(fov),root.x-origin.x,root.y+pivot*scale-origin.y,root.z-origin.z,height,scale)
+      const focal=referenceFocal(58)
+      return pixels>=height*focal/far&&(near===0||pixels<height*focal/near)
+    }
     const depth=forward.dot(root)-forward.dot(origin)+pivot*scale*forward.y
     // The upper bound on the closest tier is exclusive even when it
     // is +infinity (Thrum 633f82a9). Preserve that behaviour in a pick.
@@ -96,7 +102,7 @@ export function sightline({eye,at,fov},[w,h],u,v){
     const d=depth*tangent*720/(Math.tan(29*deg)*h*scale)
     return (near===0||d>near)&&d<=far
   }
-  return {ray,visible}
+  return {ray,visible,noise:dither(Math.min(w-1,Math.floor(w*u)),Math.min(h-1,Math.floor(h*v)))}
 }
 
 // A point closest to the requested pixel takes precedence. A small
@@ -118,11 +124,14 @@ export function shadingProbe([pos,idx,normals],triangle,point,direction){
 }
 
 export async function hitsAt({shot,extent,scene,folder,source,exhibit,gravel},u,v,cache={}){
-  const {ray,visible}=sightline(shot,extent,u,v)
-  const rays=[ray]
+  const {ray,visible,noise}=sightline(shot,extent,u,v,scene.foliageReplay)
+  const rays=[ray],samples=[noise]
   for(const step of [1.4,3.8])for(let i=0;i<8;i++){
     const a=2*Math.PI*i/8,x=u+step*Math.cos(a)/extent[0],y=v+step*Math.sin(a)/extent[1]
-    if(Math.min(x,y)>=0&&Math.max(x,y)<=1)rays.push(sightline(shot,extent,x,y).ray)
+    if(Math.min(x,y)>=0&&Math.max(x,y)<=1){
+      const s=sightline(shot,extent,x,y)
+      rays.push(s.ray);samples.push(s.noise)
+    }
   }
   const bytes=readFileSync(join(folder,'plants.bin')),models=new Map(),masks=new Map()
   assert.equal(bytes.length%28,0)
@@ -142,9 +151,11 @@ export async function hitsAt({shot,extent,scene,folder,source,exhibit,gravel},u,
   cache.model=load
   cache.bytes=bytes
   const root=new V(),local=new Ray(),point=new V(),best=rays.map(()=>null)
+  const tiers=tierIndex(scene,bytes),cover={},focal=referenceFocal(shot.fov)
   for(const d of scene.draws){
     if(!d.bank||!d.mesh.startsWith('mesh-'))continue
     const [start,count]=d.bank
+    const rules=tiers?.index.get(d)
     assert(start>=0&&count>=0&&(start+count)*28<=bytes.length)
     let model=models.get(d.mesh)
     for(let i=0;i<count;i++){
@@ -154,22 +165,28 @@ export async function hitsAt({shot,extent,scene,folder,source,exhibit,gravel},u,
       // Holding a tier for a comparison deliberately removes its band.
       // Keep that instance in the pick, even past the normal cutoff.
       if(d.band){
-        if(!visible(d.band,root,scale))continue
         const reach=d.band[0]*2.3*scale+1.6
         if(ray.distanceSqToPoint(root)>reach*reach)continue
+        if(rules){
+          const px=projected(focal,root.x-ray.origin.x,root.y+d.band[1]*scale-ray.origin.y,root.z-ray.origin.z,d.band[0],scale)
+          if(!coverage(rules[i],start+i,px,tiers.cutoffs,cover)||!cover.sink||cover.lo===cover.hi)continue
+        }else if(!visible(d.band,root,scale))continue
       }
+      const drawn=rules?scale*cover.sink:scale
       const yaw=bytes.readFloatLE(off+24)
       if(!model)model=await load(d)
-      local.origin.copy(ray.origin).sub(root).applyAxisAngle(up,yaw*deg).multiplyScalar(1/scale)
+      local.origin.copy(ray.origin).sub(root).applyAxisAngle(up,yaw*deg).multiplyScalar(1/drawn)
       for(let j=0;j<rays.length;j++){
+        if(rules&&(samples[j]<cover.lo||samples[j]>=cover.hi))continue
         local.direction.copy(rays[j].direction).applyAxisAngle(up,yaw*deg)
         if(!local.intersectsBox(model.bounds))continue
-        const range=(best[j]?.distance??512)/scale
+        const range=(best[j]?.distance??512)/drawn
         const face={}
-        const distance=model.cast(local,startPlane[j]/scale,range,face)
+        const distance=model.cast(local,startPlane[j]/drawn,range,face)
         if(distance>=range)continue
-        rays[j].at(distance*scale,point)
-        best[j]={key:bytes.readBigUInt64LE(off).toString(),mesh:d.mesh,distance:distance*scale,probe:[face.index,local.at(distance,new V()).toArray(),local.direction.toArray()],
+        rays[j].at(distance*drawn,point)
+        best[j]={key:bytes.readBigUInt64LE(off).toString(),mesh:d.mesh,distance:distance*drawn,probe:[face.index,local.at(distance,new V()).toArray(),local.direction.toArray()],
+          ...(rules&&{coverage:[cover.lo,cover.hi],sink:cover.sink}),
           location:tuple(point),root:tuple(root),yaw:round(yaw),scale:round(scale),height:round((d.band?.[0]??(model.bounds.max.y-model.bounds.min.y))*scale),...(!d.band&&{held:true})}
       }
     }
@@ -287,7 +304,7 @@ async function sightTest(scene,cache,hit,extentPixels){
   const center=bounds.getCenter(new V()).applyAxisAngle(up,-hit.yaw*deg).multiplyScalar(hit.scale).add(root)
   const extent=bounds.getSize(new V()).multiplyScalar(hit.scale)
   check.pivot=pivot
-  check.closest=s=>!primary[0].band||sightline(s,extentPixels,.5,.5).visible(primary[0].band,root,hit.scale)
+  check.closest=s=>!primary[0].band||sightline(s,extentPixels,.5,.5,scene.foliageReplay).visible(primary[0].band,root,hit.scale)
   check.envelope={center:center.toArray(),width:Math.max(extent.x,extent.z),height:extent.y,half:extent.length()*.5}
   check.shape={bounds,cast(ray,near,far){
     for(const m of models)far=m.cast(ray,near,far)
@@ -453,7 +470,8 @@ export async function inspectPoint(base,dir,when,u,v,candidate=0){
   const selected=hit?{...hit,key:hit.key??record?.key??null,record}:null
   const out=join(base,'checks',world,'trace-'+stamp([projection,recording,shot,u,v,hits,selected,cache.water,fileHash(fileURLToPath(import.meta.url)),fileHash(fileURLToPath(new URL('./lens.mjs',import.meta.url))),fileHash(fileURLToPath(new URL('./solid-view.mjs',import.meta.url))),fileHash(fileURLToPath(new URL('./inspection-visibility.mjs',import.meta.url))),fileHash(fileURLToPath(new URL('./inspection-cover.mjs',import.meta.url))),fileHash(fileURLToPath(new URL('./gravel-pick.mjs',import.meta.url))),fileHash(fileURLToPath(new URL('./clast.mjs',import.meta.url)))]))
   mkdirSync(out,{recursive:true})
-  const report={world,recording,projection,build,frame,shot,extent,fromTopLeft:[u,v],candidate,observation,water:cache.water??null,selected,hits}
+  const report={world,recording,projection,build,frame,shot,extent,foliageReplay:state.scene.foliageReplay??'planar',
+    fromTopLeft:[u,v],candidate,observation,water:cache.water??null,selected,hits}
   save(join(out,'trace.json'),report)
   let views,cutaway,closest,primary,stress,sections,focus,unresolved
   if(hit){

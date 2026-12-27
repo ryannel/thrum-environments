@@ -9,6 +9,7 @@ import {Box3,Ray,Triangle,Vector3} from 'three'
 import sharp from 'sharp'
 import {arrays} from './integration/root-clearance.mjs'
 import {fileHash,json,save,stamp} from './files.mjs'
+import {referenceFor} from './foliage-detail.mjs'
 import {studyShots} from './views.mjs'
 
 const vec=(...p)=>new Vector3(...p),unit=vec(0,1,0)
@@ -260,6 +261,8 @@ export function retainedScene(base,dir,receipt,world){
     }
   }
   assert(isName(projection))
+  const replay=referenceFor(null,live?receipt.engine:receipt.consumer?.revision)
+  if(!scene.foliageReplay&&replay)scene.foliageReplay=replay
   const exhibit=join(base,'exhibit',projection)
   const build=json(join(exhibit,'projection.json')).source
   assert.equal(build.id,world)

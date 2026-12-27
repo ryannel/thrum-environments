@@ -28,18 +28,21 @@ function fit(model,center,dir,name){
   }
   return {name,eye:mid.addScaledVector(normal,distance).toArray(),point:center,fov,width:distance*tan*2}
 }
-export function overviews(model,{center,hi,lo}){
+export function overviews(model,{center,hi,lo},front='+z'){
   const flat=hi[1]-lo[1]<.35*Math.max(hi[0]-lo[0],hi[2]-lo[2])
-  return [
-    fit(model,center,[.08,flat?.21:.045,1],'Front'),
-    fit(model,center,[.68,flat?1.8:.72,.61],'High angle'),
-    fit(model,center,[-.85,flat?.48:-.16,-.72],'Reverse')
-  ]
+  const axis={'+z':[0,1],'-z':[0,-1],'+x':[1,0],'-x':[-1,0]}[front]
+  assert(Array.isArray(axis),'Choose a front of +z, -z, +x or -x')
+  const [s,c]=axis
+  const view=(name,x,y,z)=>fit(model,center,[x*c+z*s,y,z*c-x*s],name)
+  return [view('Front',.08,flat?.21:.045,1),view('High angle',.68,flat?1.8:.72,.61),
+    view('Reverse',-.85,flat?.48:-.16,-.72)]
 }
 
 export function closeup(camera){
   const {point:p,width:w,name,bareWood}=camera
-  const eye=camera.eye??[p[0]+w*1.3,p[1]+w*.25,p[2]+w*1.3]
+  const a=(camera.yaw??45)*Math.PI/180,b=(camera.pitch??8)*Math.PI/180
+  const eye=camera.eye??point(...p).addScaledVector(
+    point(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)),w*1.85).toArray()
   const distance=point(...eye).distanceTo(point(...p))
   const fov=camera.fov??(w?Math.min(85,360/Math.PI*Math.atan(w/(2*distance))):36)
   assert(distance>.008&&Number.isFinite(distance)&&fov>0&&fov<150,'Invalid camera '+name)
@@ -89,7 +92,7 @@ const format=n=>String(Number(n.toPrecision(3)))
 const units=n=>n>=1?format(n)+' m':n>=.1?format(n*100)+' cm':format(n*1000)+' mm'
 const local=s=>String(s).replace(/[-_]+/g,' ').replace(/^./,m=>m.toUpperCase())
 
-export async function sheet(panels,views,outFile,size,{title,subtitle,bounds,triangles}){
+export async function sheet(panels,views,outFile,size,{title,subtitle,bounds,triangles,measurement}){
   const m=Math.max(7,Math.round(size*.044)),gap=Math.round(m*.58),foot=Math.round(m*2.48)
   const head=Math.round(m*4.4),W=3*size+2*gap+2*m,H=head+2*(size+foot)+gap+m
   const ink='#143432',muted='#4e6563',teal='#0b7169'
@@ -101,16 +104,17 @@ export async function sheet(panels,views,outFile,size,{title,subtitle,bounds,tri
   }
   label(m,m*1.35,'GROVE    /    ASSET REVIEW',.67,teal,700,'start',m*.11)
   label(m,m*3.13,fitLabel(title,(W/m-26)/1.32),1.32,ink,700)
-  const extent=bounds.hi.map((v,i)=>units(v-bounds.lo[i])).join('  ×  ')
   label(W-m,m*1.35,fitLabel(subtitle,(W/m-17)/.72),.72,muted,500,'end')
-  label(W-m,m*3.05,extent+'     ·     '+triangles.toLocaleString('en-US')+' triangles',.81,ink,600,'end')
+  const info=measurement??(bounds.hi.map((v,i)=>units(v-bounds.lo[i])).join('  ×  ')+
+    '     ·     '+triangles.toLocaleString('en-US')+' triangles')
+  label(W-m,m*3.05,info,.81,ink,600,'end')
   for(const [i,input] of panels.entries()){
     const left=m+i%3*(size+gap),top=head+Math.floor(i/3)*(size+foot+gap)
     images.push({input,raw:{width:size,height:size,channels:3},left,top})
-    const {name,width,bareWood}=views[i],bottom=top+size+m*1.37
+    const {name,width,bareWood,caption}=views[i],bottom=top+size+m*1.37
     label(left,bottom,'0'+(i+1),.69,teal,700)
     label(left+1.6*m,bottom,fitLabel(local(name)+(bareWood?' · bare':''),(size/m-7.8)/.78),.78,ink,600)
-    label(left+size,bottom,units(width)+' wide',.67,muted,400,'end')
+    label(left+size,bottom,caption??(units(width)+' wide'),.67,muted,400,'end')
     svg+='<path d="M'+left+' '+(top+size+foot-.5)+'h'+size+'" stroke="#b6c4bd"/>'
   }
   images.push({input:Buffer.from(svg+'</svg>'),left:0,top:0})

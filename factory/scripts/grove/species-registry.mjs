@@ -11,9 +11,9 @@ import {registry} from './registry-scope.mjs'
 // ASTC4x4/BC7 ~1/4 of RGBA8 for Metal). New biome packs or species modules
 // declare atlasGroups or call registerAtlasGroup().
 export const ATLAS_GROUPS=registry({
-  'pnw-leaves':{file:'pnw-leaves.cutout.png',width:1024,height:1024,rgba8Mips:5592405,blockMips:1398101,cutout:true},
-  'pnw-forbs':{file:'pnw-forbs.cutout.png',width:1024,height:1024,rgba8Mips:5592405,blockMips:1398101,cutout:true},
-  'pnw-bark':{file:'pnw-bark.jpg',width:1024,height:1024,rgba8Mips:Math.round(5592405*1.625),blockMips:Math.round(1398101*1.625),cutout:false}
+  'pnw-leaves':{file:'pnw-leaves.cutout.png',sources:['moss'],width:1024,height:1024,rgba8Mips:5592405,blockMips:1398101,cutout:true},
+  'pnw-forbs':{file:'pnw-forbs.cutout.png',sources:['moss','bark'],width:1024,height:1024,rgba8Mips:5592405,blockMips:1398101,cutout:true},
+  'pnw-bark':{file:'pnw-bark.jpg',sources:['bark','drift','moss'],width:1024,height:1024,rgba8Mips:Math.round(5592405*1.625),blockMips:Math.round(1398101*1.625),cutout:false}
 })
 for(const mod of SPECIES_MODULES){
   if(mod.atlasGroups)Object.assign(ATLAS_GROUPS,mod.atlasGroups)

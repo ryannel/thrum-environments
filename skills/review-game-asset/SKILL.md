@@ -11,6 +11,8 @@ Use `doctor` to locate game-owned materials and props. Confirm that edits to [na
 
 When reviewing a species, request [all variants](../../docs/extending.md) and check the measured width under each panel. Revisit any joint in `sheets[].misses`. A replacement detail shows the nearest visible surface and can miss the intended organ. The software review shows base colour, vertex tint and cutout coverage. Confirm normal response, wind and grounding in the game.
 
+Run [`craft prop`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) before placing a game mesh. Read the contact polygon, check disconnected parts, and compare the pivot and silhouette of each supplied level. For foliage inspect both background colours. For ground and bark look at the middle joint of the repeat, then compare the two light directions. Keep geometry acceptance, visual review and rights decisions separate.
+
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
 ## Compare side-by-side against a gold-standard asset

@@ -84,8 +84,11 @@ The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's exis
 
 - **Boardwalks and stairs**. [Build a crossing](../factory/scripts/grove/README.md#cross-water-with-a-boardwalk-and-stairs) from game boards and timbers. The [deck coordinates](../factory/scripts/world/deck.mjs) define the skew cut, inverse station and standing height. Keep these calculations in step with the Thrum and Godot controllers. [Fit the meshes](../factory/scripts/grove/walkway-mesh.mjs) and raycast the assembled triangles. [Check clearance](../factory/scripts/grove/walkway-check.mjs) over the whole tread, the landing under the player and the lowest point of each pile footprint. Exercise both directions with [the crossing study](verification.md#walk-across-a-side-channel).
 
-## 6. Upcoming extension surfaces
+## 6. Inspect a game asset
 
-- **Asset studio**. Follow [Phase 3](plans/ROADMAP.md#phase-3-zero-fork-game-local-extensions--generalized-asset-studio) for the shared verification and publishing path.
+The [game guide](../factory/scripts/grove/README.md#inspect-an-asset-offline) describes `craft`. The repository entry point accepts the same arguments, for example `node factory/scripts/grove/verify-asset.mjs prop shelter --game /path/to/game --out /path/to/reviews`. Both run the [same verifier](../factory/scripts/grove/verify-asset.mjs). Reproduce the [installed test](verification.md#review-a-games-art) before changing any results.
+
+## 7. Upcoming extension surfaces
+
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).
 - **Towns & cities**: covered in [VISION.md](plans/VISION.md); urban/architectural asset pipelines are explicitly parked for now.

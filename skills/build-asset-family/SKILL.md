@@ -13,6 +13,8 @@ Thrum comes first. Keep sources portable. Show how the family looks and performs
 
 Check `doctor` and `list` for existing game extensions. For reusable ground art, [pin a named material](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) in `world/materials`. Inspect the layer on two slopes and confirm that a paint edit preserves placements.
 
+Use [`craft`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) to prepare a square four-organ study, inspect a tile under opposing lights or test a prop before embedding it. Check the exported levels and support, then keep the selected sheets alongside a representative player view. Private iteration needs no release record. Never infer a licence from a filename or an image generator.
+
 ## AAA botanical craft standards
 
 Match or beat the repository's gold-standard assets (`salal`, `maple`, `flower`, `fir`) before scaling any new family into a world:

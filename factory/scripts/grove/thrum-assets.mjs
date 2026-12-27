@@ -25,7 +25,8 @@ import {bearing,growthEvidence} from './production.mjs'
 import {inspectModelSheet} from './macro-inspect.mjs'
 import {catalogFiles} from './components.mjs'
 import {dependencyHash} from './deps.mjs'
-import {fileHash,json,repo,save,sha,tools} from './files.mjs'
+import {fileHash,json,repo,save,sha,sourceIndex,tools} from './files.mjs'
+import {families} from './recipe.mjs'
 
 export function defaultAssetsRoot(){
   if(process.env.THRUM_ASSETS){
@@ -41,7 +42,9 @@ export function speciesFingerprint(id){
   assert(sp,'Unknown botanical species '+id)
   const files=catalogFiles([id])
   const entries=Object.fromEntries(files.map(f=>[f,fileHash(join(tools,f))]))
-  return sha(JSON.stringify({id,variants:sp.variants,ranges:sp.ranges,module:sp.gameModule,files:entries,dependencies:dependencyHash})).slice(0,24)
+  const sources=sourceIndex(families[id].sources)
+  return sha(JSON.stringify({id,variants:sp.variants,ranges:sp.ranges,module:sp.gameModule,sources,
+    files:entries,dependencies:dependencyHash})).slice(0,24)
 }
 
 export async function optimizeLosslessPng(file){
@@ -172,6 +175,8 @@ export function rebuildAssetsIndex(assetsRoot){
 export async function publishSpeciesAsset(id,assetsRoot,{panelSize=512,maxDetached=.05}={}){
   const sp=SPECIES[id]
   assert(sp,`Unknown botanical species "${id}"`)
+  assert(!sp.gameModule,'Game species require a separate release review')
+  const fingerprint=speciesFingerprint(id)
   const outRoot=resolve(assetsRoot)
   const assetDir=join(outRoot,'assets',sp.biome,id)
   const texDir=join(assetDir,'textures')
@@ -280,7 +285,7 @@ export async function publishSpeciesAsset(id,assetsRoot,{panelSize=512,maxDetach
       wind:sp.wind,
       transmission:sp.transmission,
       roughness:sp.roughness,
-      fingerprint:speciesFingerprint(id),
+      fingerprint,
       stats:variantStats,
       continuity:{worstDetached:sheet.worstDetached,worstIslands:sheet.worstIslands},
       files

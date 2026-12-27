@@ -111,6 +111,12 @@ Look for `local` in `layout.json`. The build must admit the requested family, us
 
 The installed tool placed 3,112 local plants at River Bend and 868 at Cinder. Both cold builds produced identical files in reverse page order. All 74 Metal views passed the clipping check. On each crossing the native player followed 31 knots over 13.50 m in 455 ticks, with no blocks or wading. The measured texture costs were 67,041,568 and 67,037,632 bytes in ASTC 4×4. Both are close to the 64 MiB ceiling. The plant is a test of registration and placement using an existing template.
 
+### Review a game's art
+
+Use `--craft --crossing --cold --metal` in the [layout study](../factory/scripts/grove/integration/layout-study.mjs). It includes `--local`. [The studio exercise](../factory/scripts/grove/integration/studio.mjs) generates a four-organ study from retained photographs. It runs the CLI on both terrain recipes, a bark image, the leaf sheet, a local plant, the rock family and each game GLB. Inspect `proof/craft.json`. Every review file must match its hash, contain no game checkout path and include six views with no missed cameras. Game files in this fixture have no release record. Only the stock family can report MIT.
+
+The structure fixtures must have one supported assembly each. The check rejects even a single collapsed UV triangle, open edge or non-manifold join. Look at the shelter from above for trim protruding through the roof and from below for space between the brace and beam. Repeat the walk after a change to the mesh.
+
 ### Compare published kits with procedural builds
 
 Run the [cache study](../factory/scripts/grove/integration/cache-study.mjs) with `node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/cache-study.mjs "$THRUM_RUN/kits"'`. Append species IDs inside the quotes for a subset. This publishes into the temporary run only. It checks every requested level, forces an empty library and a verified cache hit in separate output directories and compares the SHA-256 of every resulting kit file.

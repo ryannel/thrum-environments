@@ -14,8 +14,8 @@ import {addCrossing} from './crossing.mjs'
 import {localGarden} from './local-garden.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local','--craft'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -41,7 +41,9 @@ function cli(...args){
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
 const crossing=flags.includes('--crossing'),terraces=crossing||flags.includes('--terraces')
-const extensions=flags.includes('--local')
+const craft=flags.includes('--craft')
+assert(!planning||!craft,'Inspect finished assets in a separate run from --plan')
+const extensions=flags.includes('--local')||craft
 const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines||extensions
 if(embed&&!planning){
   const {catalog}=await import('../catalog.mjs')
@@ -70,6 +72,10 @@ if(extensions){
   const [{inventory}]=cli('doctor')
   for(const kind of ['species','material','biome',...planning?[]:['prop']])
     assert(inventory.extensions.some(row=>row.kind===kind),'Missing local '+kind)
+  if(craft){
+    const {studio}=await import('./studio.mjs')
+    await studio({game,cli,inventory,proof,retain})
+  }
 }
 async function checkShelter(dir,scene,site){
   const {foundationDistance}=await import('../foundation.mjs')

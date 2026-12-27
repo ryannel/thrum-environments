@@ -10,6 +10,7 @@ import sharp from 'sharp'
 import {Document} from '../gltf.mjs'
 import {asModel} from '../read.mjs'
 import {basis} from '../basis.mjs'
+import {save as saveJSON} from '../files.mjs'
 
 function workshop(root,use,seed=6){
   const doc=new Document({wind:false,processPart:part=>{
@@ -36,10 +37,25 @@ function workshop(root,use,seed=6){
   const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function add(id,g,[x,y,z],rotation,axis){
     const a=bins.get(id),b=a.p.length/3,dx=r(),dy=r()
-    const t=g.attributes.position
+    // Keep a metric grain along the timber, including around the bevels.
+    // Projecting every face along the beam collapses UVs at both ends.
+    const {position:t,uv}=g.attributes
+    g.computeBoundingBox()
+    const extent=g.boundingBox.getSize(new Vector3()).toArray()
+    const box=g instanceof BoxGeometry
     for(let i=0;i<t.count;i++){
-      const u=t.getX(i),v=t.getY(i),w=t.getZ(i)
-      a.uv.push(dx+(axis===0?v+w:u+(axis===2?v:w))*.89,dy+[u,v,w][axis]*.61)
+      const u=uv.getX(i)-.5,v=uv.getY(i)-.5
+      if(!box){
+        // The last radial sample at 2π must meet the first at exactly 0.
+        if(Math.abs(t.getX(i))<1e-12)t.setX(i,0)
+        a.uv.push(u+.5,v+.5)
+        continue
+      }
+      const face=Math.floor(i*3/t.count)
+      const [across,up]=[[2,1],[0,2],[0,1]][face]
+      const s=u*extent[across],tall=v*extent[up]
+      const along=axis===across
+      a.uv.push(dx+(along?tall:s)*.89,dy+(along?-s:tall)*.61)
     }
     if(rotation)g.applyQuaternion(rotation)
     g.translate(x,y,z)
@@ -153,11 +169,15 @@ export async function makeShelter(root,kit){
   for(const s of [-1,1]){
     for(let k=-15;k<=15;k++){
       const x=k*.16,h=.965-Math.abs(x)*.37
-      box(wood(),x,2.468+h/2,s*1.858,.16,h,.109,.004)
+      // Small rebate between courses keeps neighbouring plank edges
+      // distinct and leaves no daylight through the gable.
+      box(wood(),x,2.468+h/2,s*(1.858+(k%2?.003:0)),.162,h,.109,.004)
     }
-    box('eaves',0,2.479,s*1.858,5.72,.129,.277)
-    box('structural',0,2.508,s*2.33,5.84,.137,.188)
-    box('oxide',0,2.582,s*2.429,5.8,.047,.036,.004)
+    // Keep the ends under the soffit, including the uphill corner of
+    // the painted flashing. The roof falls 373 mm per metre of run.
+    box('eaves',0,2.479,s*1.858,5.48,.129,.277)
+    box('structural',0,2.508,s*2.33,5.29,.137,.188)
+    box('oxide',0,2.582,s*2.429,5.10,.047,.036,.004)
     for(const d of [-1,1]){
       box('structural',d*.761,2.792,s*2.34,1.484,.087,.12,.005,d*.364)
       box('timber',d*2.194,2.128,s*2.019,1.064,.132,.138,.008,d*-.698)
@@ -185,6 +205,11 @@ export async function makeShelter(root,kit){
   box('oxide',0,2.828,-2.471,.408,.408,.028,.009,Math.PI/4)
   for(const s of [-1,1])box('brass',s*.074,2.83,-2.49,.222,.031,.023,.003,-s*.85)
   box('brass',0,2.784,-2.49,.024,.15,.022,.004)
+  saveJSON(join(root,'shelter.json'),{label:'Ridge shelter',front:'-z',closed:true,inspect:[
+    {name:'Door jamb',point:[.95,.36,-1.89],eye:[.35,.61,-3.45],width:1.04},
+    {name:'Enamel marker',point:[0,2.833,-2.445],eye:[.49,2.649,-3.38],width:.86},
+    {name:'Eave joinery',point:[2.21,2.2,-2.036],eye:[2.75,1.42,-3.16],width:1.31}
+  ]})
   return save('shelter','refuge')
 }
 

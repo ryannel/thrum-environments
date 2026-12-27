@@ -17,6 +17,9 @@ const help=`Grove • asset families and game worlds
   adopt <brief.json>              Add a family recipe to this game's library
   list [search terms]              Find a family
   asset <family|brief.json>       Publish standalone GLBs and material data
+  craft <species|family|prop> id  Check the mesh, bearing and levels. --size N sets panel width
+  craft <leaves|bark> id image    Prepare and inspect a game-owned study
+  craft material id role          Inspect a named terrain layer in its intended slot
   revisions <old kit> <new kit> [ids] Compare geometry and silhouettes at matched distances
   outlines <family|brief.json> [ids]  Check shape changes, loose fragments and leaf intersections
   review <family|brief.json> [ids]  Inspect exported models, e.g. fir-2,fir-4
@@ -90,6 +93,7 @@ GODOT_BIN points to the editor for desktop texture compression.`
 
 function optionsFor(args){
   const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate','as'].map(k=>[k,{type:'string'}]))
+  options.size={type:'string'}
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
   // Negative map coordinates and yaw are positional values. Keep unknown
   // option names strict and still allow the usual explicit -- separator.
@@ -104,6 +108,7 @@ function optionsFor(args){
   if(f.edition!=null)assert(/^[a-f0-9]{20}$/.test(f.edition)&&!f.against&&['workload','continuity'].includes(cmd),'Use --edition ID with workload or continuity, without --against')
   if(f.world!=null)assert(f.world&&['review','outlines'].includes(cmd),'Use --world ID with review or outlines')
   if(f.as!=null)assert(cmd==='material','Use --as with material')
+  if(f.size!=null)assert(cmd==='craft','Use --size with craft')
   assert(!(f.trial&&f.wild),'Choose either --trial or --wild')
   return {cmd,pos,f}
 }
@@ -166,6 +171,10 @@ async function dispatch(root,cmd,pos,f){
     return log(compare(pos.map(d=>resolve(d))))
   }
   if(cmd==='doctor')return log(doctor(root))
+  if(cmd==='craft'){
+    const {craft}=await import('./verify-asset.mjs')
+    return log(await craft(root,pos,f))
+  }
   if(cmd==='init')return log(init(root,...pos))
   if(cmd==='reference'){
     assert(pos[0],'Give a reference file and optional intent')

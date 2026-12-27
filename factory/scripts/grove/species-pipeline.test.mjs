@@ -166,13 +166,14 @@ test('dynamic species pipeline works end-to-end across gltf, recipe, components,
   assert(Object.entries(families).some(([k])=>k==='testdyn'))
   assert(search('dynamica').some(r=>r.kind==='testdyn'))
   assert.deepEqual(families.testdyn.assets,[])
-  assert.deepEqual(families.testdyn.sources,['maple','wax','salal','flush'])
+  const allSources=['maple','wax','salal','flush','bark','drift','moss']
+  assert.deepEqual(families.testdyn.sources,allSources)
 
   const famSpec=familySpec({kind:'testdyn'})
   const famPrep=assembly(famSpec)
   assert.deepEqual(famPrep.includes,[])
-  assert.deepEqual(famPrep.sources,['maple','wax','salal','flush'])
-  for(const src of ['maple','wax','salal','flush'])assert(famPrep.inputs.includes(src))
+  assert.deepEqual(famPrep.sources,allSources)
+  for(const src of allSources)assert(famPrep.inputs.includes(src))
 
   const dynFiles=catalogFiles(['testdyn'])
   assert(dynFiles.includes('species-registry.mjs'))
@@ -192,7 +193,7 @@ test('dynamic species pipeline works end-to-end across gltf, recipe, components,
   assert(observedLeafForms.length===3&&observedLeafForms.every(r=>r.count===4),
     `Expected traced 4-panel leafForms in standalone grow(): ${JSON.stringify(observedLeafForms)}`)
   const standaloneInputs=json(join(standalone.dir,'inputs.json'))
-  for(const src of ['maple','wax','salal','flush']){
+  for(const src of allSources){
     assert(Object.hasOwn(standaloneInputs.sources,src),`Standalone inputs.json missing source ${src}`)
   }
   const standaloneMaps=json(join(standalone.dir,'maps.json'))
@@ -206,7 +207,7 @@ test('dynamic species pipeline works end-to-end across gltf, recipe, components,
   const combined=await catalog(out,{canopy:'fir',variants:[4],understory:{maple:[0],testdyn:[0]}})
   assert.equal(combined.report.verification.errors,0)
   const combinedInputs=json(join(combined.dir,'inputs.json'))
-  for(const src of ['maple','wax','salal','flush']){
+  for(const src of allSources){
     assert(Object.hasOwn(combinedInputs.sources,src),`Combined inputs.json missing source ${src}`)
   }
   const combinedMaps=json(join(combined.dir,'maps.json'))

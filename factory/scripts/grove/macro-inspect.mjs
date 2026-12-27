@@ -152,7 +152,7 @@ export async function checkContinuity(model,textureDir){
 export async function inspectSurfaces(model,textures,outFile,panelSize=512,options={}){
   mkdirSync(join(outFile,'..'),{recursive:true})
   assert(Number.isSafeInteger(panelSize)&&panelSize>=128&&panelSize<=1536,'Choose a panel size of 128–1536 px')
-  const bounds=modelBounds(model),full=overviews(model,bounds)
+  const bounds=modelBounds(model),full=overviews(model,bounds,options.front)
   const cameras=(model.tags?.inspect??[]).slice(0,3)
   const panels=[],views=[],misses=[]
   const size=panelSize*(panelSize<=768?2:1)

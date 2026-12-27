@@ -71,7 +71,7 @@ export async function decodeProp(bytes){
   }}))
   const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
   scene.updateMatrixWorld(true)
-  const geometry=[],bounds=new Box3(),paints=new Map()
+  const geometry=[],bounds=new Box3(),paints=new Map(),textured=new Set()
   const {maps,texture}=images(doc,bin)
   const point=new Vector3()
   let triangles=0,meshBytes=0
@@ -104,6 +104,7 @@ export async function decodeProp(bytes){
   assert(triangles>0&&!bounds.isEmpty(),'No triangles in the active GLB scene')
   for(const {slot} of geometry)if(!paints.has(slot)){
     const mat=doc.materials?.[slot]??{},pbr=mat.pbrMetallicRoughness??{}
+    if(pbr.baseColorTexture||mat.normalTexture)textured.add(slot)
     assert((mat.alphaMode??'OPAQUE')==='OPAQUE','Use opaque surfaces for solid structures')
     assert(!pbr.metallicRoughnessTexture&&!mat.occlusionTexture&&!mat.emissiveTexture&&
       !(mat.emissiveFactor??[]).some(Boolean),'Bake occlusion and use scalar metalness and roughness for this structure')
@@ -124,7 +125,7 @@ export async function decodeProp(bytes){
   // Bake child transforms but retain a single placement matrix for the game.
   for(const {attributes:{POSITION:p}} of geometry)for(let i=0;i<p.length;i+=3)
     point.fromArray(p,i).sub(pivot).toArray(p,i)
-  return {hash:sha(bytes),bytes,geometry,paints,maps,triangles,meshBytes,pivot:pivot.toArray(),
+  return {hash:sha(bytes),bytes,geometry,paints,maps,textured,triangles,meshBytes,pivot:pivot.toArray(),
     size:bounds.getSize(new Vector3()).toArray(),warnings:issues.numWarnings}
 }
 

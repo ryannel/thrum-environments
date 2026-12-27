@@ -162,6 +162,48 @@ node tools/grove.mjs review ashmat ashmat-0
 - A module can export `atlasGroups` with a named cutout, for example `{lichen: {source: {file: 'art/lichen.png', sha256: '…'}, windGrid: 2}}`. Use the actual 64-character lowercase SHA-256. Set `spec.atlas` to `['lichen']` and `foliageMat` to `'lichen'`. Keep any other required groups, such as a bark atlas. Use a square RGBA PNG of 16–4096 pixels per side, a power of two. Optional `traceGrid` and `windGrid` give cells per side.
 - Add `"ashmat":[0,1]` to `understory` and `"ashmat":0.075` to `floor.density` or a local biome’s `density`. Run `check` and inspect `counts`, the admitted `palette`, actual device bytes and saved choices. The family and world caches include the module hash. Niche or spacing changes must also invalidate placements. The game retains its own module and images.
 
+## Inspect an asset offline
+
+Start from the game root. Only run species modules you trust. These examples use existing game files and need no API key.
+
+```sh
+node tools/grove.mjs craft family rock
+node tools/grove.mjs craft species ashmat
+node tools/grove.mjs craft prop shelter --size 512
+node tools/grove.mjs craft material rust gravel
+node tools/grove.mjs craft leaves summer art/four-leaves.png
+node tools/grove.mjs craft bark pine art/trunk.png
+```
+
+Look in the returned `directory` under `build/grove/craft` or `--out DIR`. The JSON result points to `product.json` and the sheets. Each review has a content key. Keep a previous review to compare the same shots after a change. `--size` adjusts each panel from 128 to 1536 pixels without changing the model or textures. Review is local. It never writes to the shared asset library.
+
+- **Family** accepts a built-in generator or a named `world/families/<id>.json` brief. Check the registry for the cost and topology of every exported tier. Each form has a sheet of its nearest model. Use `asset` to keep the standalone GLBs.
+- **Species** checks every form and all three detail levels, including bearing, rooted wind weights, collars and silhouette continuity. Look for an unexpected gap in the foliage-stripped wood. Read `misses` before accepting the close-ups. The middle of an open canopy can be empty, so an unavailable camera falls back to a visible surface.
+- **Prop** reads `world/props/<id>.glb`. The ground contact polygon uses referenced vertices within 0.1 mm of the lowest surface. The verifier traces connected parts to those feet and rejects reversed faces, degenerate triangles and collapsed UVs on textured materials. Open edges and non-manifold joins are reported. Set `closed` to require sealed parts. Use `embed` afterwards to verify the site, including the doorway and terrain.
+- **Material** reads `world/materials/<id>.json` and takes the intended terrain role as its last argument. Inspect the base colour, tangent normals, packed occlusion, roughness and metalness, a two-by-two repeat and the relief under left and right light.
+- **Leaves** takes a square two-by-two study with white or transparent gutters. Leave room around each organ. Inspect the cutouts on dark and light backgrounds before using the RGBA atlas. The four enlarged cells show the opaque coverage at the game cutout threshold. Copy the selected sheet to a stable game path and pin its SHA-256 from `files` when registering an atlas.
+- **Bark** prepares a repeating colour tile, tangent normal and packed surface channels as lossless PNGs. Inspect the wraps and ridges under both lights. A strong repeat in a small tile may need a larger field photograph. The reported period is a comparison cue.
+
+An optional `world/props/shelter.json` beside the GLB sets the label, camera direction, up to three details and any lower-detail meshes to check. The initial level is always the selected GLB. The following example also requires `world/props/shelter-far.glb`. Omit `lods` for a single model.
+
+```json
+{
+  "label": "Ridge shelter",
+  "front": "-z",
+  "closed": true,
+  "inspect": [
+    { "name": "Door jamb", "point": [0.95, 0.36, -1.89], "eye": [0.35, 0.61, -3.45], "width": 1.04 }
+  ],
+  "lods": [{ "id": "shelter-far", "distance": 28 }]
+}
+```
+
+Distances and widths are in metres. Cameras use the placement frame with the origin at the centre of the base. Choose `+z`, `-z`, `+x` or `-x` as the front. Each subsequent GLB must save resident mesh bytes and triangles, preserve the pivot within 1 mm and keep dimensions within 5% or 1 mm. This comparison checks the supplied meshes for authoring. A world still embeds the GLB selected in its layout. Check wind, reflections and material response in the target engine.
+
+### Keep review and release separate
+
+The verifier checks retained stock ingredients against the approved source records. For game files it returns `license: null` and a path under `world/rights/<kind>/<id>.json` until the owner records a release decision. A private game needs no such file. For an approved MIT release, record `"decision": "approved"`, `"license": "MIT"`, the actual `copyright` line and `source`, plus `files` copied exactly from `provenance.files`. Check permission for every ingredient first. The verifier checks the declaration and byte hashes. A changed input invalidates that decision. Retire the outdated record before reviewing a new revision. Never promote a private study solely because the geometry passed.
+
 ## What belongs to the project
 
 `grove.json` records the engine, intent, player dimensions, speed, stepping and wading limits, target device budgets and world paths. Each world's recipe names its terrain and species. The engine-specific files under `world` control camera, route, weather and runtime presentation. A route is a review of a finished world. It never increases detail, smooths terrain or plants extra flowers near a camera.

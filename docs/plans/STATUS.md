@@ -12,9 +12,7 @@ The orchestrate script writes this page from the plan files and record files aft
 
 ### Choices made for you
 
-A planner or the lead chose each of these where your words left it open. Each stands until you say otherwise.
-
-- A name in the glossary waits for your agreement: Atlas group (by the planner, 2026-12-26. Not yet agreed by the user)
+- Nothing.
 
 ### Now and next
 

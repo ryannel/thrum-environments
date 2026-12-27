@@ -38,7 +38,7 @@ test('offline recovery refuses a changed archive, an edited source and a symlink
   assert.equal(await recover(root,archive),0)
 })
 
-test('a later master comes from the local LFS cache without opening the historical archive',async t=>{
+test('a later master comes from cache or a fresh LFS transfer without the historical archive',async t=>{
   const root=mkdtempSync(join(tmpdir(),'grove-new-master-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
   const git=(args,input)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid',
@@ -47,7 +47,7 @@ test('a later master comes from the local LFS cache without opening the historic
   const folder='factory/environments/grove/sources',file=join(root,folder,'bark.png')
   mkdirSync(join(root,folder),{recursive:true})
   writeFileSync(join(root,'.gitattributes'),'*.png filter=lfs diff=lfs merge=lfs -text\n')
-  const bytes=Buffer.from('updated source with the same name')
+  const bytes=Buffer.alloc(64*1024,73)
   const pointer=git(['lfs','clean'],bytes)
   writeFileSync(file,pointer)
   git(['add','--','.gitattributes',folder])
@@ -55,4 +55,14 @@ test('a later master comes from the local LFS cache without opening the historic
   assert.equal(await recover(root),1)
   assert.deepEqual(readFileSync(file),bytes)
   assert.equal(await recover(root),0)
+  // An actual transfer writes progress on stderr as well as binary data
+  // on stdout. Exercise that path against a local origin, offline.
+  const clone=mkdtempSync(join(tmpdir(),'grove-skip-smudge-'))
+  t.after(()=>rmSync(clone,{recursive:true,force:true}))
+  execFileSync('git',['clone','-q','--no-local',root,clone],{env:{...process.env,GIT_LFS_SKIP_SMUDGE:'1'}})
+  const fresh=join(clone,folder,'bark.png')
+  assert.deepEqual(readFileSync(fresh),pointer)
+  assert.equal(await recover(clone),1)
+  assert.deepEqual(readFileSync(fresh),bytes)
+  assert.equal(execFileSync('git',['status','--porcelain'],{cwd:clone}).length,0)
 })

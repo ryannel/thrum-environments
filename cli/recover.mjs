@@ -78,8 +78,14 @@ export async function recover(dir,archive){
       if(!f.legacy){
         // A later original cannot be in the archive. Let Git LFS check
         // its local cache first and fetch just this object if missing.
-        bytes=execFileSync('git',['lfs','smudge',f.name],{cwd:root,input:f.pointer,
-          env:{...process.env,GIT_LFS_SKIP_SMUDGE:'0'},maxBuffer:Math.max(f.size,4096)})
+        // Progress on stderr also counts toward Node's synchronous
+        // output limit. Keep the binary stream separate from it.
+        const output=openSync(staged,'w')
+        try{
+          execFileSync('git',['lfs','smudge',f.name],{cwd:root,input:f.pointer,
+            env:{...process.env,GIT_LFS_SKIP_SMUDGE:'0'},stdio:['pipe',output,'inherit']})
+        }finally{closeSync(output)}
+        bytes=readFileSync(staged)
       }else if(dirname(f.name)===sources){
         bytes=readFileSync(join(stage,name))
         if(sha(bytes)!==f.hash&&name.endsWith('.png')){
@@ -91,7 +97,7 @@ export async function recover(dir,archive){
       }
       assert.equal(sha(bytes),f.hash,'Recovery cannot reproduce the pinned revision of '+f.name)
       assert.equal(bytes.length,f.size,'Unexpected LFS size for '+f.name)
-      writeFileSync(staged,bytes)
+      if(f.legacy)writeFileSync(staged,bytes)
       // Hydrate the local LFS cache as well. A later branch checkout can
       // then smudge these files offline. This never updates the Git index.
       const input=openSync(staged,'r')

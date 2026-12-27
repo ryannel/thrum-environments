@@ -30,7 +30,32 @@
         "task": "The design review of HEMLOCK at .orchestrate/evidence/HEMLOCK/design-review.md asked for changes, with its 3 Must Fix fi",
         "at": "2026-12-26T21:20:46Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "3115da4094a0cda8e1a4496c10ee0702f149ea4e",
+        "checked": "3115da4094a0cda8e1a4496c10ee0702f149ea4e",
+        "at": "2026-12-27T01:07:24Z",
+        "reused": [
+          "WP1.1"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 22559775,
+          "output": 264403,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 22559775,
+          "output": 264403,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

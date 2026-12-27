@@ -1163,7 +1163,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const twigLat=point(-shootDir.z,0,shootDir.x).normalize()
       const awayCamSign=twigLat.dot(shootSideHoriz)>0?-1:1
       shootBackLat=twigLat.clone().multiplyScalar(awayCamSign)
-      shootLen=clamp(len*.20,.36,.52)
+      shootLen=clamp(len*.25,.44,.58)
       const shootSegs=6
       const sPts=[],sRads=[]
       const endR=Math.min(bRad.at(-1),.0028)
@@ -1274,18 +1274,21 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const smallBoost=isSmall?1.20:1
       const upperBoost=mix(1.0,isMature?1.36:1.28,crownT)
       const baseScale=(terminal?.48:lod===2?1.22:lod===1?.78:.50)*smallBoost*upperBoost
-      const sprayLen=clamp(len*baseScale*(1-.16*u)*r(.88,1.14),.30,lod===0?1.24:2.15)
+      // Naturally taper outer bough lateral sprays on cone-bearing boughs toward the
+      // delicate weeping outer cone shootlet (broad mid-bough -> fine outer branchlets)
+      const tipTaper=lod===0&&isConeBough?mix(1.0,.52,ramp(.58,.90,u)):1.0
+      const sprayLen=clamp(len*baseScale*(1-.16*u)*tipTaper*r(.88,1.14),.30,lod===0?1.24:2.15)
       const sprayWid=sprayLen*(lod===2?1.34:.90)
       const ao=mix(.74,1.08,clamp(hT*.45+u*.55))
 
       if(terminal){
-        // On cone-bearing boughs, keep full flanking & dorsal terminal sprays clothing
-        // bPath completely past u=1.00 while letting the collinear outer 3D cone shootlet
-        // carry the forward-most terminal plume and forked pendant cones!
+        // On cone-bearing boughs, fan medium-fine flanking & dorsal terminal sprays cleanly
+        // around the base of the collinear weeping outer cone shootlet so the bough tapers
+        // naturally with full lush cover and zero oversized cards intruding on the outer cones!
         const termFan=lod===0?(isConeBough?[
-          {yaw:-.70,pitch:-.22,roll:-.22,lM:.88,wM:.84,tile:0,back:.26},
-          {yaw:.70,pitch:-.22,roll:.22,lM:.88,wM:.84,tile:1,back:.26},
-          {yaw:0,pitch:.10,roll:.04,lM:.72,wM:.76,tile:2,back:.32}
+          {yaw:-.78,pitch:-.18,roll:-.20,lM:.76,wM:.76,tile:0,back:.32},
+          {yaw:.78,pitch:-.18,roll:.20,lM:.76,wM:.76,tile:1,back:.32},
+          {yaw:0,pitch:.10,roll:.04,lM:.68,wM:.72,tile:2,back:.36}
         ]:[
           {yaw:0,pitch:-.18,roll:0,lM:1.06,wM:.88,tile:2,back:.14},
           {yaw:-.50,pitch:-.28,roll:-.24,lM:.94,wM:.86,tile:0,back:.22},
@@ -1372,23 +1375,23 @@ export function grow(species,variant,lod=0,env=null,helpers){
     if(isConeBough){
       const backLat=shootBackLat,outHoriz=shootOutHoriz,sideHoriz=shootSideHoriz
 
-      // Clothe the inner half of the outer shootlet (u=0.16..0.46) with lush feathery
-      // lateral sprays so the bough reads 100% continuous and full from walk-up distance
-      // while leaving the outer cone-bearing tip (u=0.64..0.98) cleanly readable!
-      for(const [uMid,sScale] of [[.16,1.0],[.32,.84],[.46,.66]]){
+      // Clothe the inner half of the outer shootlet (u=0.14..0.46) with layered feathery
+      // lateral sprays so the bough tapers smoothly and stays 100% lush at walk-up distance
+      // while leaving the outer weeping cone tip (u=0.64..0.98) crisp and unobstructed!
+      for(const [uMid,sScale] of [[.14,1.0],[.28,.84],[.42,.68]]){
         const {p:mOrig,tang:mTang}=samplePath(shootPath,shootRad,uMid)
         const mLat=point(-mTang.z,0,mTang.x).normalize()
         for(const sgn of [-1,1]){
-          const mDir=mTang.clone().multiplyScalar(.58)
-            .addScaledVector(mLat,sgn*.78)
-            .addScaledVector(UP,-.12+r(-.05,.05))
+          const mDir=mTang.clone().multiplyScalar(.46)
+            .addScaledVector(mLat,sgn*.86)
+            .addScaledVector(UP,-.10+r(-.05,.05))
             .normalize()
-          const mLen=clamp(shootLen*.58*sScale,.18,.38)
-          emitHemlockSpray(mOrig,mDir,sgn*.22,mLen,mLen*.84,sgn>0?2:0,hT,.92,bPhase,1.02,-mLen*.14,isHeroCone)
+          const mLen=clamp(shootLen*.50*sScale,.16,.28)
+          emitHemlockSpray(mOrig,mDir,sgn*.20,mLen,mLen*.84,sgn>0?2:0,hT,.92,bPhase,1.02,-mLen*.12,isHeroCone)
         }
       }
 
-      // Fork delicate 3D outer sub-twiglets near the exterior weeping shoot tip (u=0.62..0.78)
+      // Fork delicate 3D outer sub-twiglets near the exterior weeping shoot tip (u=0.66..0.78)
       // on EVERY cone-bearing bough (rooted strictly inside the non-pointed shootlet tube!)
       const mkFork=(uStart,lenF,yawBack,dropY)=>{
         const {p:f0,rad:rF0,tang:fT}=samplePath(shootPath,shootRad,uStart)
@@ -1399,7 +1402,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const fp=[],fr=[]
         for(let k=0;k<=3;k++){
           const u=k/3
-          fp.push(plus(f0,fDir,lenF*u).addScaledVector(UP,-.009*u*u))
+          fp.push(plus(f0,fDir,lenF*u).addScaledVector(UP,-.007*u*u))
           fr.push(Math.max(.00062,mix(rF0*.56,.00062,u)))
         }
         helpers.barkTube(wood,fp,fr,4,strip,{
@@ -1409,8 +1412,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
         })
         return {path:fp,rad:fr,dir:fDir}
       }
-      const forkA=mkFork(.66,.044,-.22,-.34)
-      const forkB=isHeroCone?mkFork(.78,.038,.24,-.26):null
+      const forkA=mkFork(.68,.032,-.20,-.34)
+      const forkB=isHeroCone?mkFork(.78,.030,.22,-.26):null
 
       // Frame the pendant-cone macro camera gently from below-sideways looking slightly
       // upward across the hanging cones so all 3 cones and their forked 3D twiglets

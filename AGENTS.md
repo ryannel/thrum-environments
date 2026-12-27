@@ -1,6 +1,13 @@
 # Thrum Environments
 
-The developer directs the experience. Let their game own the map, intentional edits and budgets. Improve the reusable generator, then judge the change in more than one biome. Use the [development map](docs/development.md) and [verification notes](docs/verification.md).
+The developer directs the experience. Let their game own the map, intentional edits and budgets. Improve the reusable generator, then judge the change in more than one biome.
+
+## Core pointers
+
+- **Vision & roadmap**: [Vision](docs/plans/VISION.md) · [Roadmap](docs/plans/ROADMAP.md) · [Development map](docs/development.md) · [Verification notes](docs/verification.md)
+- **Adding biomes, species & assets**: [Extending guide](docs/extending.md) (per-species modules under `factory/scripts/grove/species/`, `verify-species.mjs`, `publish-asset.mjs`, `registerBiome()` / `planPalette()`, and local Git LFS MIT ingredients)
+- **Repo skills**: [Build a game world](skills/build-game-world/SKILL.md) · [Build an asset family](skills/build-asset-family/SKILL.md) · [Review a game asset](skills/review-game-asset/SKILL.md)
+- **Repository split**: `thrum-environments` owns procedural generators and lossless MIT raw ingredients (`factory/environments/grove/sources/` in Git LFS) so any asset can always be built offline. `../thrum-assets` holds only finished, verified ready-to-use asset kits (quantized glTF 2.0 + shared lossless PBR textures + `manifest.json` + `preview.png`) used directly by game developers and as a cache-first / procedural-fallback store by `catalog.mjs`.
 
 Apply the `prompting-agents` skill before handing a prompt to another agent.
 

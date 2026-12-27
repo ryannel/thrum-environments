@@ -1,0 +1,67 @@
+# Extending Thrum Environments (Biomes, Species & Assets)
+
+Thrum Environments separates reusable generators and lossless MIT raw ingredients (`thrum-environments`, stored in Git LFS) from finished, ready-to-use asset kits (`../thrum-assets`). Adding a new species or biome requires no edits to the shared rendering, wind, glTF, or packaging pipeline.
+
+See [VISION.md](plans/VISION.md) for the long-term direction and [ROADMAP.md](plans/ROADMAP.md) for upcoming extension points (game-local `world/` plugins, spatial `blueprint`/`paths`/`features`, `embed` for structures/props, and `grove describe`).
+
+---
+
+## 1. Add a new botanical species
+
+Every species owns one self-contained module under `factory/scripts/grove/species/<id>.mjs` and is exported from `factory/scripts/grove/species/index.mjs`. Use [salmonberry.mjs](../factory/scripts/grove/species/salmonberry.mjs) as the reference example.
+
+1. **Create `factory/scripts/grove/species/<id>.mjs`** exporting:
+   - `spec`: declarative species metadata (`id`, `label`, `scientific`, `biome` or `biomes`, `archetype`, `layer`, `variants`, `atlas`, `foliageMat`, optional `accentMat`/`woodMat`, `ranges` `[lod0, lod1, lod2]`, `pitch`, `crownRadius`, `stemRadius`, `soilDepth`, `niche`, `wind`, `transmission`, `roughness`, `forms`, `estMeshKiB`, optional `sources`).
+   - `atlasGroups` *(optional)*: custom photographic cutout or bark atlas entries registered automatically into `ATLAS_GROUPS`:
+     - `file`, `width`, `height`, `rgba8Mips`, `blockMips`, `cutout`, `compile(dir)`
+     - `traceGrid` (e.g. `2` for a 2×2 multi-stage leaf sheet traced into `env.leafForms`)
+     - `windGrid` (defaults to `traceGrid`; set `0` or `false` to use vertex `_WIND` tip weights when non-axial 3D organ UVs share the sheet)
+     - `sources` (MIT source IDs from `factory/environments/grove/sources/inputs.json`)
+     - `priority`, `material`, `rough`, `transmission` (optional overrides)
+   - `grow(species, variant, lod, env, helpers)` *(optional)*: bespoke growth function receiving `SHARED_HELPERS` (`barkTube`, `growWoodStem`, `emitStalk`, `emitCurvedPedicel`, `sprayFrame`, `windTuple`, `slotRect`, `halfSlotRect`, `quarterSlotRect`, `defaultFourPanelForms`) plus reusable 3D sculptors from [organ-mesh.mjs](../factory/scripts/grove/organ-mesh.mjs). If omitted, `archetypes.mjs` dispatches to one of the 10 universal biome archetypes (`conifer`, `broadleaf-tree`, `palm-rosette-tree`, `shrub`, `fern`, `forb`, `graminoid`, `succulent`, `fungi`, `bryophyte`).
+2. **Register it** by adding `import * as <id> from './<id>.mjs'` to [species/index.mjs](../factory/scripts/grove/species/index.mjs) (or dynamically at runtime via `registerAtlasGroup()` + `registerSpecies()` from [species-registry.mjs](../factory/scripts/grove/species-registry.mjs)).
+   - The shared pipeline (`gltf.mjs`, `catalog.mjs`, `wind.mjs`, `banks.mjs`, `exhibit.mjs`, `in-situ.mjs`, `browser-fit.mjs`, `recipe.mjs`, `components.mjs`) discovers your species' materials, wind masks, transmission, priorities, and MIT source fingerprints automatically.
+3. **Verify geometry, continuity, and close-up craft**:
+   ```sh
+   node factory/scripts/grove/verify-species.mjs <id> --out tmp/evidence/<id>
+   ```
+   Inspect `<id>-v0.png`, `<id>-v1.png`, and `<id>-atlas.png` side-by-side against [docs/references/](references/README.md) following [skills/review-game-asset/SKILL.md](../skills/review-game-asset/SKILL.md).
+4. **Publish ready-to-use kit to `thrum-assets`** (once reviewed):
+   ```sh
+   node factory/scripts/grove/publish-asset.mjs <id> --out ../thrum-assets
+   ```
+   This validates glTF, topology, bearing, wood collars, and continuity, optimizes lossless PNG-9 textures, writes `assets/<biome>/<id>/` (`<id>.gltf`, `<id>.bin`, `textures/`, `manifest.json`, `preview.png`), and rebuilds `../thrum-assets/index.json`. `catalog.mjs` automatically uses `../thrum-assets` (or `THRUM_ASSETS`) as a verified pre-built cache and falls back to procedural generation whenever `thrum-assets` is absent or stale.
+
+---
+
+## 2. Add a new biome
+
+Nine world biome profiles are already registered in [species-registry.mjs](../factory/scripts/grove/species-registry.mjs) (`temperate`, `boreal`, `alpine`, `arid`, `tropical`, `wetland`, `savanna`, `chaparral`, `volcanic`). To add a new biome or tailor one for a game:
+
+1. **Register the biome profile** with `registerBiome(id, { label, climate, archetypes })` in `species-registry.mjs` (or from your species/biome module), declaring climate defaults (`moisture`, `temperature`, `sun`, `canopyCover`) and target archetypes.
+2. **Add or assign species** whose `biome` / `biomes` and `niche` (`dy`, `slope`, `moisture`, `sun`, `shade`, `trail`) match the biome's micro-habitats, reusing the 10 universal archetypes or bespoke `grow()` functions.
+3. **Budget the biome palette** using `planPalette(speciesIds, budgets)` in `species-registry.mjs` so combined kit + terrain textures fit within target device limits (Mac Metal `64 MiB` ASTC4x4, `96 MiB` mesh; Chrome WebGPU RGBA8 budgets).
+4. **Author terrain, ground materials, and world recipes**:
+   - Define ground material layers via `grove material <role> <base> [normal|-] [orm]` (see [factory/scripts/grove/README.md](../factory/scripts/grove/README.md)).
+   - Configure relief, drainage/river, trail, sky, climate, `understory` species selection, and `zones` in the game's `world/*.json` files (use `examples/world/stand.json` and `examples/world/cinder.json` as contrasting templates).
+5. **Prove in-engine in a temporary run**:
+   - Follow [skills/build-game-world/SKILL.md](../skills/build-game-world/SKILL.md) and [docs/verification.md](verification.md) using `npm run scratch`, checking `build`, `check`, `deliver`, and Thrum Metal / WebGPU stills, and verify no regression in an existing contrasting biome (e.g., River Bend or Cinder Reach).
+
+---
+
+## 3. Add raw procedural source ingredients (MIT only)
+
+Raw macro scans, bark/moss/rock tiles, and Blender unions used by procedural generators belong in `factory/environments/grove/sources/` inside **`thrum-environments`** (tracked via Git LFS in `.gitattributes`), never in `../thrum-assets`:
+
+1. Keep every input MIT-compatible and losslessly compressed (`compressionLevel: 9, adaptiveFiltering: true` PNG verified pixel-exact).
+2. Record its provenance, SHA-256, and review decision in `factory/environments/grove/sources/inputs.json` and `rights.json`, then update `assets.lock.json` and verify with `npm run assets && node --test cli/rights.test.mjs`.
+
+---
+
+## 4. Upcoming extension surfaces (Roadmap)
+
+- **Spatial blueprints, branching paths & landforms**: planned in [ROADMAP.md — Phase 1](plans/ROADMAP.md#phase-1-declarative-spatial-building-blocks-blueprint-paths-features).
+- **Universal structure/prop embedding & spline dressers**: planned in [ROADMAP.md — Phase 2](plans/ROADMAP.md#phase-2-universal-structure--prop-embedding--spline-dressers).
+- **Zero-fork game-local `world/` plugins & `grove craft` / `verify-asset.mjs`**: planned in [ROADMAP.md — Phase 3](plans/ROADMAP.md#phase-3-zero-fork-game-local-extensions--generalized-asset-studio).
+- **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).
+- **Towns & cities**: covered in [VISION.md](plans/VISION.md); urban/architectural asset pipelines are explicitly parked for now.

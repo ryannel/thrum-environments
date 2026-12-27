@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdirSync,writeFileSync,readFileSync,readdirSync,lstatSync} from 'node:fs'
 import {brotliCompressSync,brotliDecompressSync,constants} from 'node:zlib'
 import assert from 'node:assert/strict'
-import {tools,publish,sha,fileHash,stamp,save} from './files.mjs'
+import {tools,repo,sources,json,publish,sha,fileHash,stamp,save} from './files.mjs'
 import {programFiles,isSnippet,maps,openPackage} from './browser-server.mjs'
 const server=join(tools,'browser-server.mjs')
 const archive=join(tools,'distribution/archive.py')
@@ -21,23 +21,24 @@ export function productType(bytes){
   assert([145,146,157,158].includes(format),'Unknown KTX2 format')
   return 'unused'
 }
-function playGuide(config){
+function playGuide(config,wet){
   return ['# '+config.title+' · Thrum WebGPU','',
     'This private playtest runs from a local folder. You need Node.js 22+ and Chrome with hardware WebGPU.',
     'Unpack it, open a terminal in this folder and run `node serve.mjs`. Open the printed address in Chrome.',
-    'The first load compiles shaders and prepares the valley. Keep this terminal open while playing.',
+    'The first load compiles shaders and prepares the landscape. Keep this terminal open while playing.',
     'Press Ctrl+C in the terminal to stop. No credentials, engine checkout or package installation are needed.','',
     'Walk with WASD, hold Shift to run and use the arrow keys to look around.',
     'Click the view to lock the mouse. Escape releases it. Press R to return to the start.','',
-    'Walk up the bank and explore away from the river. Steep slopes, deeper water, solid obstacles and terrain bounds limit movement.',
+    'Steep slopes, '+(wet?'deep water, ':'')+'solid obstacles and the terrain boundary limit movement.',
     'The landscape loads on entry. Foliage detail changes with distance.'+
       (config.scatter?' Small ground details stream from this local server as you walk.':''),'',
-    'The package selects RGBA8 and allows '+(config.textureLimit/1048576)+' MiB for cooked textures.',
+    'The package selects RGBA8 and allows '+(config.textureLimit/1048576)+' MiB for textures'+(config.scatter?', including live ground cover':'')+'.',
     'That allowance excludes render targets, geometry, staging buffers and WebAssembly memory.','',
+    'The asset notice is in THRUM-ASSETS-LICENSE.txt. Check the game, engine and dependency notices before distribution.','',
     '## Use in your browser game','',
-    'On your Node server, import openPackage from ./serve.mjs. Call openPackage(folder).mount("/worlds/bend/") once.',
+    'On your Node server, import openPackage from ./serve.mjs. Call openPackage(folder).mount("/worlds/sample/") once.',
     'The returned function takes (req, res). If it returns true the request is handled. Keep your normal origin policy.',
-    'In the browser import openWorld from /worlds/bend/world.js and await openWorld(canvas).',
+    'In the browser import openWorld from /worlds/sample/world.js and await openWorld(canvas).',
     'Your game owns its camera, input and frame clock. The module sets the canvas resolution.',
     'Use world.opening for the first eye and target. Call world.camera(eye, target, verticalFovDegrees) and world.frame(elapsedMs).',
     'A busy frame returns false. Call world.close() to release the running world before leaving.',
@@ -52,7 +53,9 @@ export async function exportBrowser(game,base,tar=true){
   const {id,config,packageId,webAssembly,portableHead}=game.report
   assert(config.portable,'Export with --fallback to target all supported devices')
   assert(/^[a-z0-9_-]+$/.test(id)&&hashRE.test(portableHead))
-  const key=stamp([packageId,portableHead,fileHash(server),fileHash(join(tools,'browser-export.mjs')),process.versions.brotli])
+  const notice=regular(join(sources,'LICENSE')),digestNotice=sha(notice)
+  assert.equal(digestNotice,json(join(repo,'assets.lock.json')).sha256['sources/LICENSE'],'Unverified asset notice')
+  const key=stamp([packageId,portableHead,!!game.channel,digestNotice,fileHash(server),fileHash(join(tools,'browser-export.mjs')),process.versions.brotli])
   const dir=join(base,'browser','exports',id+'-web-'+key)
   const report=await publish(dir,async path=>{
     const files={},index={}
@@ -61,7 +64,8 @@ export async function exportBrowser(game,base,tar=true){
       files[name]=sha(raw)
     }
     write('serve.mjs',regular(server))
-    write('README.md',playGuide(config))
+    write('README.md',playGuide(config,game.channel))
+    write('THRUM-ASSETS-LICENSE.txt',notice)
     mkdirSync(join(path,'payload'))
     const counts={mesh:0,manifest:0,rgba:0,unused:0}
     let decoded=0,encoded=0

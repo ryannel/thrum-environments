@@ -106,7 +106,9 @@ export function openPackage(dir){
   }
   const receipt=JSON.parse(readFileSync(local('product.json'),'utf8'))
   assert(receipt.format==='grove-web-v1'&&receipt.config.portable,'Expected a portable Grove game')
-  for(const name of ['serve.mjs','README.md','index.json'])
+  const verified=['serve.mjs','README.md','index.json']
+  if(Object.hasOwn(receipt.files,'THRUM-ASSETS-LICENSE.txt'))verified.push('THRUM-ASSETS-LICENSE.txt')
+  for(const name of verified)
     assert.equal(checksum(local(name)),receipt.files[name],'Changed file '+name)
   const data=JSON.parse(readFileSync(local('index.json'),'utf8'))
   const snippets=receipt.snippets??[]

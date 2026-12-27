@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os'
 import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readFileSync,copyFileSync,symlinkSync,renameSync} from 'node:fs'
 import {program,programFiles,maps,openPackage} from './browser-server.mjs'
 import {exportBrowser,productType} from './browser-export.mjs'
-import {sha,json,save,fileHash} from './files.mjs'
+import {sha,json,save,fileHash,sources} from './files.mjs'
 import {brotliDecompressSync} from 'node:zlib'
 
 function ktx(kind){
@@ -54,6 +54,20 @@ test('the offline browser export is repeatable and contains only the portable ge
   assert.throws(()=>productType(ktx(144)),/Unknown/)
   assert.throws(()=>productType(Buffer.alloc(56)),/Unexpected/)
   await assert.rejects(exportBrowser({...game,report:{...game.report,config:{portable:false}}},game.dir),/fallback/)
+})
+test('playtest instructions reflect actual water and carry the pinned asset notice outside the web root',async t=>{
+  const game=fixture(t)
+  const dry=await exportBrowser(game,game.dir,false)
+  const wet=await exportBrowser({...game,channel:true},game.dir,false)
+  assert.notEqual(wet.key,dry.key)
+  assert.doesNotMatch(readFileSync(join(dry.dir,'README.md'),'utf8'),/river|bank|water|valley/i)
+  assert.match(readFileSync(join(wet.dir,'README.md'),'utf8'),/deep water/)
+  const name='THRUM-ASSETS-LICENSE.txt',file=join(wet.dir,name)
+  const index=json(join(wet.dir,'index.json'))
+  assert(index['/water.bin']&&!index['/'+name])
+  assert.equal(fileHash(file),fileHash(join(sources,'LICENSE')))
+  writeFileSync(file,'edited notice')
+  assert.throws(()=>openPackage(wet.dir),/Changed file THRUM-ASSETS-LICENSE/)
 })
 test('inline wasm-bindgen modules travel with the game and remain required after relocation',async t=>{
   const game=fixture(t),folder='snippets/thrum-app-6900351f07c2a841'

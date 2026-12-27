@@ -4,7 +4,7 @@
     {
       "id": "WP1",
       "name": "Upgrade Pacific bleeding heart (Dicentra formosa) to AAA botanical craft",
-      "status": "in_progress",
+      "status": "ready_for_review",
       "depends_on": [
         "SPECIES-PIPELINE:WP1"
       ],

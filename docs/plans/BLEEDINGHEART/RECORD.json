@@ -30,7 +30,32 @@
         "task": "The design review of BLEEDINGHEART at .orchestrate/evidence/BLEEDINGHEART/design-review.md asked for changes, with its 1",
         "at": "2026-12-26T21:29:22Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "3f37cd0b98973c90c179ca946edd8f60a990370e",
+        "checked": "3f37cd0b98973c90c179ca946edd8f60a990370e",
+        "at": "2026-12-27T02:36:30Z",
+        "reused": [
+          "WP1.1"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 33796927,
+          "output": 475685,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 33796927,
+          "output": 475685,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

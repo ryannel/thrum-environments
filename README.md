@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **This repository has moved and is now archived.**
+>
+> Active development continues in **`landscapes/`** at **[thrum-engine/thrum-world-builder](https://github.com/thrum-engine/thrum-world-builder)** (`https://github.com/thrum-engine/thrum-world-builder`). This legacy repository is kept as a read-only archive.
+
 # Thrum Environments
 
 **Build a playable landscape from a conversation, a reference image or an existing game world.**

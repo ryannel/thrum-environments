@@ -3,6 +3,7 @@ import {hasLayout,layoutFor} from './layout.mjs'
 import {bearing,wallBodies,foundationDistance} from './foundation.mjs'
 import {verifyLine} from './line-seat.mjs'
 import {lineConflict} from './line-clearance.mjs'
+import {distanceTo} from '../world/habitat.mjs'
 import {rigidProp} from './prop-fit.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
@@ -108,6 +109,7 @@ export function census(source,{full=true}={}){
   const design=hasLayout(world)?layoutFor(world):null
   const groups=new Map(design?.sites.filter(f=>f.kind==='boulders').map(f=>[f.id,{...f,placed:0,talus:0}]))
   const foundations=new Map(design?.embeds.map(f=>[f.id,{f,collar:{},skirt:{blocks:0,fragments:0}}]))
+  const abutments=new Map(design?.lines.filter(f=>f.wall).map(f=>[f.id,{f,collar:{}}]))
   let next=0,shapes=0,samples=0,maxError=0
   const cell=(x,z)=>cells[Math.floor((z-az)/edge)*cols+Math.floor((x-ax)/edge)]
   const {check,probes,fits}=supportCheck(source)
@@ -118,6 +120,12 @@ export function census(source,{full=true}={}){
     if(c.examples.length<3)c.examples.push({name,id})
     counts[kind]=(counts[kind]||0)+1
     populations[name]=(populations[name]||0)+1
+    if(id.startsWith('abutment/')){
+      const [,owner,index]=id.split('/'),group=abutments.get(owner)
+      const body=group?.f.bodies[index],d=body&&distanceTo(body,x,z)
+      assert(d>0&&d<=2.001,'Misplaced wall cover '+id)
+      group.collar[kind]=(group.collar[kind]??0)+1
+    }
     if(foundations.size&&id.startsWith('collar/')){
       const {f,collar}=foundations.get(id.split('/')[1])
       const d=foundationDistance(f,x,z)
@@ -196,7 +204,7 @@ export function census(source,{full=true}={}){
     assert.equal(placed,count,'Lost boulders from '+id)
     boulders.push({id,placed,talus})
   }
-  const rails=new Map(solids.filter(s=>s.asset==='rail'||s.asset==='post').map(p=>[p.id,p]))
+  const rails=new Map(solids.filter(s=>s.asset==='rail'||s.asset==='post'||s.asset==='panel').map(p=>[p.id,p]))
   for(const line of design?.lines??[])for(const body of line.bodies){
     assert.deepEqual(rails.get(body.id),body,'Missing or changed line collision '+body.id)
     assert(!lineConflict(world,design,body),'Line blocks a route '+body.id)
@@ -219,6 +227,7 @@ export function census(source,{full=true}={}){
   }
   return {stand:standReview(source,solids),edge,cells:cells.length,peak,shapes,count:next,counts,populations,fits,samples,maxError,verifiedAllKeys:full,
     ...(embeds.length?{embeds}:{}),
+    ...(abutments.size?{wallCover:Object.fromEntries([...abutments].map(([key,v])=>[key,v.collar]))}:{}),
     ...(boulders.length?{boulders}:{})}
 }
 export function preflight(out,id,{full=true,format='blocks'}={}){
@@ -269,7 +278,7 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     }
     if(lines.length)metrics.lines=lines.map(f=>verifyLine(f,placements.filter(p=>p.line===f.id),
       s.ground,scene.world.grid,1/scene.ground.step))
-    assert.equal(placements.length,buildings.length+(metrics.lines??[]).reduce((n,f)=>n+f.posts+f.rails,0))
+    assert.equal(placements.length,buildings.length+(metrics.lines??[]).reduce((n,f)=>n+f.posts+f.rails+(f.panels??0),0))
     for(const [name,map] of Object.entries(images))textures.push({name,...map})
   }
   for(const model of works?.models??[])for(const surface of model.parts()){

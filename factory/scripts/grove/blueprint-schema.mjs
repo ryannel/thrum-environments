@@ -4,6 +4,7 @@ const number={type:'number'},text={type:'string'},positive={type:'number',exclus
 const list=items=>({type:'array',items})
 const tuple=n=>({...list(number),minItems:n,maxItems:n})
 const point=tuple(2)
+const modules={anyOf:[text,{...list(text),minItems:1}]}
 const record=(properties,optional=[])=>({type:'object',properties,
   required:Object.keys(properties).filter(k=>!optional.includes(k)),additionalProperties:false})
 const issue=record({code:{enum:['grade','depth','width','bounds','footing']},path:text,at:point,limit:number,actual:number})
@@ -13,12 +14,14 @@ const path=record({id:text,kind:{enum:['trail','footpath','road']},width:positiv
 const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline','boulders','ledge',
   'embed','line','pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
   path:text,spacing:positive,start:number,end:positive,offset:number,gaps:list(point),
-  rail:record({asset:text,heights:list(positive),scale:positive},['scale']),
-  width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:text,talus:{type:'number',minimum:0,maximum:2},
+  rail:record({asset:modules,heights:list(positive),scale:positive},['scale']),
+  wall:record({asset:modules,height:positive,step:{type:'number',minimum:.01},datum:number,
+    cap:{type:'number',minimum:0},scale:positive},['datum','cap','scale']),
+  width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:modules,talus:{type:'number',minimum:0,maximum:2},
   count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive,depth:positive,
   entry:record({side:{enum:['+x','-x','+z','-z']},width:positive,depth:positive,offset:number},['offset'])},
   ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth','entry','talus',
-    'path','spacing','start','end','offset','gaps','rail'])
+    'path','spacing','start','end','offset','gaps','rail','wall'])
 const line=record({id:text,radius:positive,length:positive,spans:list({...list({type:'integer',minimum:0}),minItems:2,maxItems:2}),
   posts:list(record({id:text,center:point,station:number,yaw:number,level:number}))})
 const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},

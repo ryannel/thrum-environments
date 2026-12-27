@@ -34,7 +34,7 @@ export function nav(source,dir,bounds,limits){
   for(const s of scene.solids)add(s)
   // Keep the full footprint even if the owner page of a long wall lies
   // outside the crop. Fine streamed cover uses the same keep-out areas.
-  const footprints=[],posts=[]
+  const footprints=[],posts=[],panels=[]
   const design=scene.world.features?.length?layoutFor(scene.world):null
   for(const f of design?.footprints??[]){
     const {size,center,cos,sin,apron}=f,[x,z]=center
@@ -46,7 +46,10 @@ export function nav(source,dir,bounds,limits){
   for(const f of design?.lines??[]){
     for(const body of f.bodies){
       const {x,z,endX=x,endZ=z,radius:r}=body
-      if(Math.max(x,endX)+r>=x0&&Math.min(x,endX)-r<=x1&&Math.max(z,endZ)+r>=z0&&Math.min(z,endZ)-r<=z1)add(body)
+      if(Math.max(x,endX)+r>=x0&&Math.min(x,endX)-r<=x1&&Math.max(z,endZ)+r>=z0&&Math.min(z,endZ)-r<=z1){
+        add(body)
+        if(f.wall)panels.push(body)
+      }
     }
     // Grass can grow under a high rail. Clear only the post bases.
     for(const {center:[x,z],id} of f.posts){
@@ -60,7 +63,8 @@ export function nav(source,dir,bounds,limits){
   const canReplay=points.every(([x,z])=>x>l&&z>t&&x<r&&z<b)
   const data={player,origin:[x0,z0],step,size,bounds:[l,t,r,b],sha256:fileHash(join(dir,'floor.f32')),
     water:river.enabled===false?null:[river.datum??0,river.fall],
-    ...(posts.length?{posts}:{}),...(footprints.length?{footprints}:{}),solids:[...solids.values()],path:canReplay?points:[]}
+    ...(posts.length?{posts}:{}),...(panels.length?{panels}:{}),...(footprints.length?{footprints}:{}),
+    solids:[...solids.values()],path:canReplay?points:[]}
   save(join(dir,'walk.json'),data)
   return data
 }

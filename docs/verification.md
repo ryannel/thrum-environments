@@ -60,6 +60,19 @@ The installed, offline run produced 22 unclipped Metal views per game. Its rever
 
 Separate review runs with extra close cameras checked 27 Metal stills and 30 Chrome WebGPU views per game. No Metal view clipped. In Godot 4.5.1 headless, 108 rail ends reconstructed from the engine mesh bounds and transforms met their target positions within 0.006 mm. All 81 rays across rail sections hit collision and 12 rays through the openings passed. For a different game, repeat on both sides of each gap, at the tightest turn and where the slope changes fastest.
 
+### Check a stepped retaining wall
+
+Use `--walls --cold --metal` for the same route with a retaining wall below the shelter. The fixture alternates two pier meshes and three panel meshes. Inspect the base at the low corner, the joint where the direction changes and the view over the coping. A taller pier should finish above both adjoining panels. The minimum seat measures the shallowest burial across the entire base. Exposure measures the least height above the ground under a module.
+
+| World | Piers | Panels | Minimum seat | Minimum exposure | Shared mesh bytes | ASTC4x4 bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| River Bend | 7 | 6 | 940 mm | 411 mm | 49,306,632 | 66,838,928 |
+| Cinder Reach | 6 | 5 | 606 mm | 318 mm | 19,369,412 | 67,026,288 |
+
+The offline study on Thrum 822bd8f captured 26 unclipped views per map. Both cold builds matched. None of the 194,851 and 60,049 fine placements crossed a base or the entrance. A separate Chrome WebGPU pass with extra cameras reported no issues in 36 views per game.
+
+For physics, set `GODOT_BIN` to a Godot 4 editor and run the study in a new directory with `--godot`. It includes the walls, rails and shelter. The [headless check](../factory/scripts/grove/integration/host/footing.gd) reads back the engine meshes and transforms. It compares the joints, checks ground along both edges and the centre of each panel, and casts rays from both sides. A collision with the adjacent panel fails the check even if it would block the player. The first paired run on Godot 4.5.1 found 66 correct panel hits, 81 rail hits, 24 wall hits beside the door and 30 clear rays through doors and gates.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

@@ -2,76 +2,25 @@
 // the lowest point of their bearing box and pitch each rail between them.
 import assert from 'node:assert/strict'
 import {Matrix4,Vector3} from 'three'
-import {traverse} from './path-profile.mjs'
-
-// Extrema of a plane over triangular ground occur at a rectangle corner,
-// a grid vertex in the rectangle or an edge crossing (including diagonals).
-// The orientation is given by the unit vector u,v. The reference elevation
-// may vary linearly along the rectangle's long axis.
-export function clearance(grid,resolution,ground,{x,z,u,v,half,width,level=0,grade=0}){
-  const [ox,oz]=grid.origin
-  const dx=Math.abs(u)*half+Math.abs(v)*width,dz=Math.abs(v)*half+Math.abs(u)*width
-  const corners=[[-half,-width],[half,-width],[half,width],[-half,width]]
-    .map(([a,b])=>[x+a*u-b*v,z+a*v+b*u])
-  const state={min:Infinity,max:-Infinity,samples:0}
-  function visit(a,b){
-    const along=(a-x)*u+(b-z)*v
-    const d=ground(a,b)-(level+along*grade)
-    if(d<state.min)state.min=d
-    if(d>state.max)state.max=d
-    state.samples++
-  }
-  for(let i=0;i<4;i++)traverse(grid,corners[i],corners[(i+1)%4],visit,resolution)
-  for(let j=Math.ceil((z-dz-oz)*resolution);j<=(z+dz-oz)*resolution;j++){
-    const b=oz+j/resolution
-    for(let i=Math.ceil((x-dx-ox)*resolution);i<=(x+dx-ox)*resolution;i++){
-      const a=ox+i/resolution
-      if(Math.abs((a-x)*u+(b-z)*v)<=half&&Math.abs((b-z)*u-(a-x)*v)<=width)visit(a,b)
-    }
-  }
-  assert(Number.isFinite(state.max)&&Number.isFinite(state.min),'Invalid support surface')
-  return state
-}
-
-function columns(matrix){
-  return [0,4,8,12].map(i=>matrix.elements.slice(i,i+4))
-}
-
-// The importer has centred each model on its lowest vertices. Rails use
-// the centre of the complete section instead, even with asymmetric bevels.
-function measure(model){
-  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
-  let baseX=0,baseZ=0,radius=0
-  for(const {attributes:{POSITION:p},indices} of model.geometry)for(const i of new Set(indices)){
-    const x=p[3*i],y=p[3*i+1],z=p[3*i+2]
-    radius=Math.max(radius,Math.hypot(x,z))
-    if(y<=.0001){
-      baseX=Math.max(baseX,Math.abs(x))
-      baseZ=Math.max(baseZ,Math.abs(z))
-    }
-    for(let j=0;j<3;j++){
-      lo[j]=Math.min(lo[j],p[3*i+j])
-      hi[j]=Math.max(hi[j],p[3*i+j])
-    }
-  }
-  return {radius,baseX,baseZ,size:hi.map((n,i)=>n-lo[i]),centre:hi.map((n,i)=>(n+lo[i])/2)}
-}
-function pose(id,asset,model,transform){
-  const cooked=columns(transform)
-  const [x,y,z]=model.pivot
-  const matrix=columns(transform.multiply(new Matrix4().makeTranslation(-x,-y,-z)))
-  return {id,asset,cooked,matrix,at:cooked[3].slice(0,3)}
-}
+import {clearance,modules,pose} from './support.mjs'
+import {seatWall,verifyWall} from './wall-seat.mjs'
+export {clearance}
 
 export function seatLine(f,assets,models,ground,grid,resolution=1){
   const {id,scale,radius,rail,posts,spans}=f
-  const pole=models.get(assets.post),shape=measure(pole)
-  const half=shape.baseX*scale,width=shape.baseZ*scale,height=shape.size[1]*scale
-  assert(half>0&&width>0&&height>0,id+' needs a post with a flat base')
-  assert(Math.max(shape.radius*scale,Math.hypot(half,width))<=radius+.0001,
-    id+' post extends outside its radius. Increase radius or reduce scale.')
+  const pole=modules(assets.post,models)
+  const uprights=posts.map((p,i)=>{
+    const {key,model,shape}=pole(i)
+    const half=shape.baseX*scale,width=shape.baseZ*scale,height=shape.size[1]*scale
+    assert(half>0&&width>0&&height>0,p.id+' needs a post with a flat base')
+    assert(Math.max(shape.radius*scale,Math.hypot(half,width))<=radius+.0001,
+      p.id+' post extends outside its radius. Increase radius or reduce scale.')
+    return {key,model,half,width,height}
+  })
+  if(f.wall)return seatWall(f,uprights,modules(assets.panel,models),ground,grid,resolution)
   const placements=[],levels=[]
-  for(const p of posts){
+  for(const [i,p] of posts.entries()){
+    const {key,model,half,width,height}=uprights[i]
     const [x,z]=p.center,angle=p.yaw*Math.PI/180
     const footprint={x,z,u:Math.cos(angle),v:Math.sin(angle),half,width}
     const bed=clearance(grid,resolution,ground,footprint)
@@ -79,14 +28,15 @@ export function seatLine(f,assets,models,ground,grid,resolution=1){
     assert(burial<height,p.id+' disappears into the slope. Move the line or use taller posts.')
     const transform=new Matrix4().makeRotationY(-angle).scale(new Vector3(scale,scale,scale)).setPosition(x,bottom,z)
     levels.push({level,top:bottom+height})
-    placements.push({...pose(p.id,assets.post,pole,transform),line:id,kind:'post',station:p.station,level,
+    placements.push({...pose(p.id,key,model,transform),line:id,kind:'post',station:p.station,level,
       support:{footprint,burial,samples:bed.samples,maxError:Math.max(0,bottom-bed.min)}})
   }
   if(!rail)return placements
-  const beam=models.get(assets.rail),profile=measure(beam)
-  const [length,h,d]=profile.size,k=rail.scale??1,thickness=h*k/2,side=d*k/2
-  assert(length>0&&thickness>0&&side>0&&side<=radius,id+' rail needs length, height and a depth within the post diameter')
+  const beam=modules(assets.rail,models)
   for(const [index,[a,b]] of spans.entries()){
+    const {key,model,shape:profile}=beam(index)
+    const [length,h,d]=profile.size,k=rail.scale??1,thickness=h*k/2,side=d*k/2
+    assert(length>0&&thickness>0&&side>0&&side<=radius,id+' rail needs length, height and a depth within the post diameter')
     const [ax,az]=posts[a].center,[bx,bz]=posts[b].center
     const dx=bx-ax,dz=bz-az,dy=levels[b].level-levels[a].level
     const run=Math.hypot(dx,dz),span=Math.hypot(run,dy),angle=Math.atan2(dz,dx),pitch=Math.atan2(dy,run)
@@ -106,7 +56,7 @@ export function seatLine(f,assets,models,ground,grid,resolution=1){
       const transform=new Matrix4().makeRotationY(-angle).multiply(new Matrix4().makeRotationZ(pitch))
         .scale(new Vector3(span/length,k,k)).setPosition(x,level+raise,z)
         .multiply(new Matrix4().makeTranslation(-cx,-cy,-cz))
-      placements.push({...pose(name,assets.rail,beam,transform),line:id,kind:'rail',ends:[posts[a].id,posts[b].id],
+      placements.push({...pose(name,key,model,transform),line:id,kind:'rail',ends:[posts[a].id,posts[b].id],
         sockets:[[cx-length/2,cy,cz],[cx+length/2,cy,cz]],
         support:{footprint,gap,base:raise-depth,samples:bed.samples}})
     }
@@ -117,6 +67,7 @@ export function seatLine(f,assets,models,ground,grid,resolution=1){
 // Independently check the transforms read back from the site against the
 // final terrain pages. A drawn span must meet the specified pair of posts.
 export function verifyLine(f,placed,ground,grid,resolution){
+  if(f.wall)return verifyWall(f,placed,ground,grid,resolution)
   const rows=new Map(placed.map(p=>[p.id,p]))
   const report={id:f.id,posts:f.posts.length,spans:f.spans.length,rails:0,maxError:0,maxBurial:0,samples:0}
   const tolerance=.001

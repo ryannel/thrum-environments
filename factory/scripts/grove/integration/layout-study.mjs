@@ -5,15 +5,17 @@ import {execFileSync} from 'node:child_process'
 import {copyFileSync,existsSync,mkdirSync,readdirSync,readFileSync} from 'node:fs'
 import {join,resolve,basename} from 'node:path'
 import {tools,json,save,fileHash} from '../files.mjs'
-import {init} from '../project.mjs'
+import {init,doctor} from '../project.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--check','--cold','--metal','--embed','--lines'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--check] [--cold] [--metal] [--embed] [--lines]')
+assert(folder&&flags.every(f=>['--check','--cold','--metal','--embed','--lines','--walls','--godot'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--godot]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
-init(game,'thrum','both')
+const metal=flags.includes('--metal'),godot=flags.includes('--godot')
+assert(!godot||!metal,'Choose a separate game directory for each engine')
+init(game,godot?'godot':'thrum','both')
 const choices=join(game,'world/grove/river-bend.choices.json'),prior=fileHash(choices)
 const report={},proof=join(root,'proof')
 mkdirSync(proof)
@@ -29,12 +31,12 @@ function cli(...args){
 
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
-const lines=flags.includes('--lines'),embed=flags.includes('--embed')||lines
+const walls=godot||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines
 if(embed){
   const {gamePlan}=await import('../game.mjs')
   const {landscape}=await import('../build.mjs')
   const {catalog}=await import('../catalog.mjs')
-  const {makeShelter,makeRails}=await import('./refuge.mjs')
+  const {makeShelter,makeRails,makeWalls}=await import('./refuge.mjs')
   const [plan]=gamePlan(game,'river-bend')
   const {spec}=landscape(plan.file,plan)
   const kit=await catalog(join(base,'products'),spec,game)
@@ -45,13 +47,19 @@ if(embed){
     makeRails(props)
     for(const name of ['post.glb','rail.glb','marker.glb'])retain(join(props,name),name)
   }
+  if(walls){
+    await makeWalls(props,kit.dir)
+    for(const name of ['pier.glb','gatepost.glb','panel.glb','bond.glb','returns.glb'])retain(join(props,name),name)
+  }
 }
 async function checkShelter(dir,scene,site){
   const {foundationDistance}=await import('../foundation.mjs')
+  const {distanceTo}=await import('../../world/habitat.mjs')
   const {stats:{scatter,embeds},textures}=json(join(dir,'projection.json'))
-  const {bounds,posts=[]}=json(join(dir,'walk.json'))
+  const {bounds,posts=[],panels=[]}=json(join(dir,'walk.json'))
   assert.equal(embeds.placements,scene.placements)
   if(lines)assert.equal(posts.length,scene.posts)
+  if(walls)assert.equal(panels.length,scene.panels)
   const root=join(base,'scatter',scatter.version)
   let scanned=0
   for(const page of json(join(root,'product.json')).layer.pages){
@@ -60,6 +68,7 @@ async function checkShelter(dir,scene,site){
       const x=raw.readFloatLE(i),z=raw.readFloatLE(i+8),r=raw.readFloatLE(i+12)
       assert(foundationDistance(site,x,z)>r-.0001,'Fine cover inside the shelter or apron')
       for(const post of posts)assert(Math.hypot(x-post.x,z-post.z)>r+post.radius-.0001,'Fine cover inside '+post.id)
+      for(const panel of panels)assert(distanceTo(panel,x,z)>r-.0001,'Fine cover inside '+panel.id)
       scanned++
     }
   }
@@ -109,6 +118,14 @@ for(const id of ['river-bend','cinder']){
       {...fence,id:'high-rail',points:outer,gaps:[[5.2,7.6]]},
       {kind:'line',id:'markers',path:'spur',asset:'../props/marker.glb',start:3.14,end:13.9,offset:-2.16,spacing:11,radius:.33})
   }
+  if(walls){
+    const {foundation,worldXZ}=await import('../foundation.mjs')
+    const f=foundation(world.features[0],()=>true)
+    const stations=c?[[1.27,-3.93],[2.12,-2.08],[2.56,2.4],[2.12,4.96]]:[[1.63,-5.7],[2.95,-2.65],[3.03,1.58],[2.26,4.91]]
+    world.features.push({kind:'line',id:'buttress',points:stations.map(([d,m])=>worldXZ(f,-2.7-d,m)),
+      asset:['../props/pier.glb','../props/gatepost.glb'],radius:.405,spacing:2.5,
+      wall:{asset:['../props/panel.glb','../props/returns.glb','../props/bond.glb'],height:.31,step:.27,cap:.08}})
+  }
   if(flags.includes('--cold')){
     pond.center[1]-=1.5
     save(terrain,world)
@@ -116,66 +133,77 @@ for(const id of ['river-bend','cinder']){
     pond.center[1]+=1.5
   }
   save(terrain,world)
-  const settings=join(game,'world',id+'.thrum.json'),s=json(settings)
-  s.projection.rect=c?[-38,-67,40,22]:[-38,-55,48,33]
-  s.projection.views=[
-    {name:'Rise',x:x+5,z:-22,yaw:c?12:37,pitch:-8,height:1.65},
-    {name:'Spur',x:x+5,z:-20,yaw:174,pitch:-10,height:1.65},
-    {name:'Lookout',x:points.at(-1)[0],z:points.at(-1)[1],yaw:-90,pitch:-18,height:1.65},
-    {name:'Stones',x:stones+4,z:-8,yaw:-35,pitch:-8,height:1.31},
-    {name:'Cliff',x:rim-6,z:-22,yaw:147,pitch:6,height:1.62},
-    {name:'Pond',x:pool+2.7,z:3.3,yaw:-20,pitch:-13,height:1.15},
-    {name:'Split',x:-13,z:-27.5,yaw:-141,pitch:-6,height:1.56},
-    {name:'Bar',x:-21.6,z:-14.8,yaw:32,pitch:-13,height:1.47}
-  ]
-  s.opening={name:'Rise',pitch:c?2:-3,yaw:c?12:30,fov:64}
-  s.visit=points.slice(2).map(([a,b])=>[a,b,1.35])
-  delete s.looks
-  let site,gate
+  let site,gate,level
   if(embed){
     const {layoutFor}=await import('../layout.mjs')
-    const {worldXZ}=await import('../foundation.mjs')
     site=layoutFor(world).embeds[0]
     const [seated]=cli('embed',id)
     const {assets,placements}=json(seated.manifest)
-    assert.equal(Object.keys(assets).length,lines?4:1)
+    assert.equal(Object.keys(assets).length,walls?9:lines?4:1)
     assert(Object.values(assets).every(a=>a.warnings===0))
     assert(placements[0].contact.opening&&placements[0].support.maxError<=.001)
-    const {level}=placements[0]
-    function view(name,u,v,height,a,b,pitch){
-      const [x,z]=worldXZ(site,u,v)
-      const angle=Math.atan2(a-u,v-b)*180/Math.PI+site.yaw
-      return {name,x,z,eyeY:level+height,height,yaw:((angle+540)%360)-180,pitch}
-    }
-    s.projection.views.push(view('Trail head',0,-9,1.65,0,0,0),view('Entrance',-5.3,-7.8,1.83,0,0,0),
-      view('Door',0,-4.78,1.59,0,0,0),view('Footing',-1.6,-3.15,.49,-2.36,-1.85,-5),
-      view('Sill',-3.78,-1.8,.82,-2.56,.86,-9),view('Inside',.06,1.34,1.63,0,-2,-4),
-      view('North wall',-5,5.6,2.6,0,0,-8),view('Context',-7,-11,6.6,0,0,-21))
-    s.visit.at(-1)[2]=.44
-    s.visit.push([...site.center,.42])
-    if(lines){
-      const byId=id=>layoutFor(world).lines.find(f=>f.id===id)
-      const road=byId('river-rail'),high=byId('high-rail')
-      const [a,b]=road.posts[0].center,[m,n]=high.posts[0].center,[r,t]=byId('markers').posts[0].center
-      const target=(name,x,z,height,u,v,pitch)=>({name,x,z,height,yaw:Math.atan2(u-x,z-v)*180/Math.PI,pitch})
-      s.projection.views.push(target('Pinned timber',a+1.6,b-1.6,.96,a,b+1.3,-4),
-        target('Ground contact',a+.94,b-.28,.42,a,b,-19),target('Enamel',r-1.56,t-.86,1.54,r,t,0),
-        target('Climb',m+2.25,n+2.71,1.61,m+1.74,n-2.91,1),target('Rails and slope',m+1.87,n-5.31,1.62,m+1.88,n-9,-6),
-        target('Opening',a+3.86,b+6.97,1.54,a,b+6.97,-7))
-      const i=road.spans.findIndex(([a],i)=>i!==a)
-      gate=road.posts[i].center.map((q,j)=>(q+road.posts[i+1].center[j])/2)
-      const [u,v]=gate
-      s.opening={name:'Rise',pitch:-5,yaw:176,fov:66}
-      s.visit.unshift([u+2,v-.38,.46],[u,v,.42],[u-1.6,v+.34,.44],[u-2.84,v-4.64,.75],
-        [x+2.1,-22,.64],[x+5,-22,.54])
-    }
+    level=placements[0].level
   }
-  save(settings,s)
+  if(!godot){
+    const {worldXZ}=await import('../foundation.mjs')
+    const settings=join(game,'world',id+'.thrum.json'),s=json(settings)
+    s.projection.rect=c?[-38,-67,40,22]:[-38,-55,48,33]
+    s.projection.views=[
+      {name:'Rise',x:x+5,z:-22,yaw:c?12:37,pitch:-8,height:1.65},
+      {name:'Spur',x:x+5,z:-20,yaw:174,pitch:-10,height:1.65},
+      {name:'Lookout',x:points.at(-1)[0],z:points.at(-1)[1],yaw:-90,pitch:-18,height:1.65},
+      {name:'Stones',x:stones+4,z:-8,yaw:-35,pitch:-8,height:1.31},
+      {name:'Cliff',x:rim-6,z:-22,yaw:147,pitch:6,height:1.62},
+      {name:'Pond',x:pool+2.7,z:3.3,yaw:-20,pitch:-13,height:1.15},
+      {name:'Split',x:-13,z:-27.5,yaw:-141,pitch:-6,height:1.56},
+      {name:'Bar',x:-21.6,z:-14.8,yaw:32,pitch:-13,height:1.47}
+    ]
+    s.opening={name:'Rise',pitch:c?2:-3,yaw:c?12:30,fov:64}
+    s.visit=points.slice(2).map(([a,b])=>[a,b,1.35])
+    delete s.looks
+    if(embed){
+      function view(name,u,v,height,a,b,pitch){
+        const [x,z]=worldXZ(site,u,v)
+        const angle=Math.atan2(a-u,v-b)*180/Math.PI+site.yaw
+        return {name,x,z,eyeY:level+height,height,yaw:((angle+540)%360)-180,pitch}
+      }
+      s.projection.views.push(view('Trail head',0,-9,1.65,0,0,0),view('Entrance',-5.3,-7.8,1.83,0,0,0),
+        view('Door',0,-4.78,1.59,0,0,0),view('Footing',-1.6,-3.15,.49,-2.36,-1.85,-5),
+        view('Sill',-3.78,-1.8,.82,-2.56,.86,-9),view('Inside',.06,1.34,1.63,0,-2,-4),
+        view('North wall',-5,5.6,2.6,0,0,-8),view('Context',-7,-11,6.6,0,0,-21))
+      s.visit.at(-1)[2]=.44
+      s.visit.push([...site.center,.42])
+      if(lines){
+        const byId=id=>layoutFor(world).lines.find(f=>f.id===id)
+        const road=byId('river-rail'),high=byId('high-rail')
+        const [a,b]=road.posts[0].center,[m,n]=high.posts[0].center,[r,t]=byId('markers').posts[0].center
+        const target=(name,x,z,height,u,v,pitch)=>({name,x,z,height,yaw:Math.atan2(u-x,z-v)*180/Math.PI,pitch})
+        s.projection.views.push(target('Pinned timber',a+1.6,b-1.6,.96,a,b+1.3,-4),
+          target('Ground contact',a+.94,b-.28,.42,a,b,-19),target('Enamel',r-1.56,t-.86,1.54,r,t,0),
+          target('Climb',m+2.25,n+2.71,1.61,m+1.74,n-2.91,1),target('Rails and slope',m+1.87,n-5.31,1.62,m+1.88,n-9,-6),
+          target('Opening',a+3.86,b+6.97,1.54,a,b+6.97,-7))
+        if(walls){
+          const bank=(d,m)=>worldXZ(site,-2.7-d,m)
+          s.projection.views.push(target('Masonry',...bank(c?5.3:7.9,.12),1.58,...bank(2,0),9),
+            target('Mortar',...bank(4.27,-1.7),.86,...bank(2.5,0),9),
+            target('Transition',...bank(5.75,-6.84),1.61,...bank(2.73,-2),7),
+            target('Coping',...bank(.36,1.12),1.21,...bank(2.4,0),-29))
+        }
+        const i=road.spans.findIndex(([a],i)=>i!==a)
+        gate=road.posts[i].center.map((q,j)=>(q+road.posts[i+1].center[j])/2)
+        const [u,v]=gate
+        s.opening={name:'Rise',pitch:-5,yaw:176,fov:66}
+        s.visit.unshift([u+2,v-.38,.46],[u,v,.42],[u-1.6,v+.34,.44],[u-2.84,v-4.64,.75],
+          [x+2.1,-22,.64],[x+5,-22,.54])
+      }
+    }
+    save(settings,s)
+    retain(settings,id+'.thrum.json')
+  }
   const start=performance.now()
   const [preview]=cli('blueprint',id,lines?'--bounds=8,-49,48,-1':'--bounds=-36,-48,48,8')
   const study=report[id]={previewMs:Math.round(performance.now()-start),map:retain(preview.map,id+'.png'),
     summary:retain(preview.summary,id+'.json'),terrain:retain(terrain,id+'-terrain.json')}
-  retain(settings,id+'.thrum.json')
   if(c)retain(preview.schema,'blueprint.schema.json')
   const chart=json(preview.summary)
   assert.deepEqual(chart.conflicts,[])
@@ -183,8 +211,7 @@ for(const id of ['river-bend','cinder']){
   assert(chart.paths.every(p=>!p.issues.length)&&chart.water.profiles.every(p=>p.wet))
   assert(chart.earthwork.cutM3>0&&chart.earthwork.fillM3>0)
   if(!flags.length)continue
-  const metal=flags.includes('--metal')
-  const [built,checked]=cli(metal?'deliver':'check',id)
+  const [built,checked]=cli(metal||godot?'deliver':'check',id)
   const result=json(checked.report)
   assert(result.ok&&result.budget.ok&&result.verifiedAllKeys)
   assert.equal(result.heights,chart.heights)
@@ -202,11 +229,14 @@ for(const id of ['river-bend','cinder']){
     retain(join(built.site,'embeds.json'),id+'-embeds.json')
   }
   if(lines){
-    assert.equal(result.lines.length,3)
+    assert.equal(result.lines.length,walls?4:3)
     for(const line of result.lines){
       const plan=chart.lines.find(f=>f.id===line.id)
       assert.equal(line.posts,plan.posts.length)
-      assert.equal(line.rails,plan.spans.length*2)
+      if(line.panels){
+        assert.equal(line.panels,plan.spans.length)
+        assert(line.minExposure>=.31-1e-6&&line.minSeat>=.009999)
+      }else assert.equal(line.rails,plan.spans.length*2)
       assert(line.maxError<=.001&&line.maxBurial>0&&(!line.rails||line.minClearance>0))
     }
     study.lines=result.lines
@@ -227,7 +257,28 @@ for(const id of ['river-bend','cinder']){
     }
     study.rebuild={reusedPages,newPages,coldParity:true}
   }
+  if(godot){
+    const editor=doctor(game).tools.godot
+    assert(editor,'Set GODOT_BIN to a Godot 4 executable')
+    cli('native',id,'physics')
+    const {directory}=json(join(base,'godot',id+'.json'))
+    const text=execFileSync(editor,['--headless','--path',join(base,'godot',directory),
+      '--script',join(tools,'integration/host/footing.gd'),'--quit-after','600','--',id],{encoding:'utf8'})
+    const summary=text.split('\n').find(line=>line.startsWith('GROVE FOOTING '))
+    assert(summary,'Godot did not finish testing the layout')
+    const check=JSON.parse(summary.slice('GROVE FOOTING '.length))
+    assert.deepEqual(check.failures,[])
+    const total=key=>study.lines.reduce((n,f)=>n+(f[key]??0),0)
+    assert.equal(check.panels.joins,total('panels')*2)
+    assert.equal(check.panels.hits,total('panels')*6)
+    assert.equal(check.rails.joins,total('rails')*2)
+    assert.equal(check.rails.hits,total('rails')*3/2)
+    assert.equal(check.rails.clear,6)
+    assert.deepEqual(check.door,{hits:12,clear:9})
+    study.physics=check
+  }
   if(metal){
+    const s=json(join(game,'world',id+'.thrum.json'))
     const [capture]=cli('native',id,'stills',...(c?[]:['--light','golden']))
     assert(capture.summary.images.every(q=>!q.clipped))
     study.stills=capture.summary.images.map(q=>({name:q.name,flow:q.flow,file:retain(join(capture.out,q.file),id+'-'+q.file)}))
@@ -235,8 +286,9 @@ for(const id of ['river-bend','cinder']){
     if(embed){
       const dir=join(base,'exhibit',basename(resolve(capture.out,'..')))
       const posts=(study.lines??[]).reduce((n,f)=>n+f.posts,0)
-      const placements=1+posts+(study.lines??[]).reduce((n,f)=>n+f.rails,0)
-      study.approach=await checkShelter(dir,{id,visit:s.visit,posts,placements,gate},site)
+      const panels=(study.lines??[]).reduce((n,f)=>n+(f.panels??0),0)
+      const placements=1+posts+panels+(study.lines??[]).reduce((n,f)=>n+f.rails,0)
+      study.approach=await checkShelter(dir,{id,visit:s.visit,posts,placements,panels,gate},site)
     }
   }
 }

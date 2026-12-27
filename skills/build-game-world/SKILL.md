@@ -15,6 +15,8 @@ For a game-owned GLB, measure the wall line and doorway in local metres. End a p
 
 Use a `line` feature for a run of signs, fence posts or rails. Place openings in plan after offsetting the line. Read `lines` and `conflicts` in the blueprint. Check the deepest burial, lowest rail and worst joint in the finished report. Walk through each opening from both sides.
 
+On steep banks, use `line.wall` for level masonry between piers. Set the step to one course. Inspect the lowest exposed face, the deepest seat and soil contact below the wall. Repeat with `--walls` in the layout study.
+
 For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
 
 Judge generator improvements in more than one biome. Show what changed in play, including the awkward places and close-up joints. Name the renderer, measure the cost and say what still needs judgment.

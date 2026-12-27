@@ -6,6 +6,7 @@ import {seatLine,clearance,verifyLine} from './line-seat.mjs'
 import {fitAttributes,rigidProp} from './prop-fit.mjs'
 import {obstacleIndex,lineConflict,touches} from './line-clearance.mjs'
 import {compileLayout} from './layout.mjs'
+import {wallCollar} from './collar.mjs'
 
 const grid={origin:[-20,-20],width:40,length:40}
 const inside=p=>Array.isArray(p)&&p.length===2&&p.every(q=>Number.isFinite(q)&&Math.abs(q)<=20)
@@ -152,4 +153,82 @@ test('rail clearance includes interior grid vertices, split diagonals, pitch and
   assert.throws(()=>seat(line({radius:.1})),/outside its radius/)
   assert.throws(()=>seat(line({rail:{...fence.rail,heights:[1.5]}})),/above its support/)
   assert.throws(()=>seat(line({rail:{...fence.rail,heights:[.55,.59]}})),/overlaps the rail/)
+})
+
+const wall={asset:'panel.glb',height:.32,step:.27,datum:-.15,cap:.085}
+const masonry=opt=>line({asset:'pier.glb',rail:undefined,wall,radius:.35,spacing:2.5,gaps:[[3,5]],...opt})
+const stone=new Map([['pier',box(.46,2.7,.46)],['face',box(2,2.6,.34)]])
+const panels=(f,ground=floor)=>seatLine(f,{post:'pier',panel:'face'},stone,ground,grid,4)
+
+test('a wall steps in whole courses and buries every corner while admitting a gate',()=>{
+  const f=masonry(),rows=panels(f),seen=new Set()
+  const result=verifyLine(f,rows,floor,grid,4)
+  assert.equal(result.panels,f.spans.length)
+  assert.equal(result.rails,0)
+  assert(result.minSeat>=.01&&result.minExposure>=wall.height&&result.maxError<.00001)
+  assert(f.bodies.every(p=>p.asset==='panel'))
+  assert.equal(obstacleIndex([f])({x:-4,z:-2,radius:.7}),undefined)
+  assert.equal(obstacleIndex([f])({x:-6,z:-2,radius:.7}),'edge')
+  for(const p of rows.filter(p=>p.kind==='panel')){
+    const level=(p.support.top-wall.datum)/wall.step
+    approx(level,Math.round(level))
+    seen.add(Math.round(level))
+    const {ratio,matrix}=rigidProp(p)
+    const scale=new Vector3().setFromMatrixScale(new Matrix4().fromArray(matrix.flat()))
+    approx(scale.x,scale.z)
+    approx(ratio,p.support.footprint.half)
+    for(const id of p.ends){
+      assert(rows.find(q=>q.id===id).support.top>=p.support.top+wall.cap-1e-6)
+    }
+  }
+  assert(seen.size>2)
+})
+
+test('a hump between piers sets the coping and a hollow under a panel rejects the run',()=>{
+  const f=masonry({points:[[-1,0],[1,0]],path:undefined,offset:0,gaps:[]})
+  const high=(x,z)=>Math.max(0,1.02-5*Math.hypot(x,z))
+  const rows=panels(f,high)
+  const report=verifyLine(f,rows,high,grid,4)
+  assert(report.minExposure>=wall.height)
+  const panel=rows.at(-1)
+  assert(panel.support.top>=1.02+wall.height)
+  panel.cooked[3][1]+=.008
+  assert.throws(()=>verifyLine(f,rows,high,grid,4),/Misplaced wall/)
+  assert.throws(()=>panels(f,(x,z)=>-4*high(x,z)),/exposed base/)
+  assert.throws(()=>panels(masonry({wall:{...wall,scale:1.75}})),/width of each pier/)
+  assert.throws(()=>panels(masonry({wall:{...wall,height:3}})),/exposed base/)
+  for(const option of [{rail:fence.rail},{wall:null},{wall:{...wall,step:0}},{wall:{...wall,cap:-1}},
+    {wall:{...wall,datum:Infinity}},{wall:{...wall,asset:'panel.obj'}},{wall:{...wall,heights:[2]}}])
+    assert.throws(()=>masonry(option))
+})
+
+test('ordered game modules alternate across turns and keep their own scale, pivot and bearing',()=>{
+  const f=masonry({asset:['b.glb','c.glb'],wall:{...wall,asset:['wall-a.glb','wall-b.glb']}})
+  const stock=new Map([...stone,['b',box(.39,2.52,.38)],['c',box(2.4,3.21,.32)]])
+  const rows=seatLine(f,{post:['pier','b'],panel:['face','c']},stock,floor,grid,4)
+  const result=verifyLine(f,rows,floor,grid,4)
+  assert(result.minSeat>.01&&result.maxError<.00001)
+  assert.deepEqual(rows.slice(0,4).map(q=>q.asset),['pier','b','pier','b'])
+  assert.deepEqual(rows.slice(result.posts,result.posts+4).map(q=>q.asset),['face','c','face','c'])
+  assert.throws(()=>line({asset:[]}))
+  assert.throws(()=>line({rail:{...fence.rail,asset:['beam.glb','beam.obj']}}))
+  assert.throws(()=>masonry({wall:{...wall,asset:[null]}}))
+})
+
+test('wall gravel crosses a page seam without duplication and live cover needs soil',()=>{
+  const f=masonry()
+  function grow(bounds,depth=1,density=1){
+    const placed=[]
+    wallCollar(f,bounds,{stock:{rock:[1,3],fern:[1],tuft:[0],sorrel:[2],litter:[1]},margin:()=>.1,seed:8593,
+      bank:()=>({dy:1,y:1,slope:.18,dx:.18,dz:0,clearance:2}),soil:()=>({soilDepth:depth,bedrock:0,wetness:.5,fertility:.61}),
+      density:()=>density,put:(...p)=>placed.push(p)})
+    return placed
+  }
+  const full=[-20,-20,20,20],all=grow(full)
+  assert(all.length>50&&all.some(([,asset])=>asset.startsWith('tuft')))
+  const byId=([a],[b])=>a<b?-1:a>b?1:0
+  assert.deepEqual([...grow([0,-20,20,20]),...grow([-20,-20,0,20])].sort(byId),all.sort(byId))
+  assert.equal(new Set(all.map(p=>p[0])).size,all.length)
+  assert(grow(full,0).every(([,asset])=>/^(rock|litter)-/.test(asset)))
+  assert.deepEqual(grow(full,1,0),[])
 })

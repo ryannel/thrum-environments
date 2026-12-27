@@ -78,7 +78,7 @@ export function compileLayout(world){
     const {kind,feather=3,yaw=0}=f
     assert(kinds.has(kind),'Unknown feature kind '+kind)
     if(kind==='line'){
-      check(f,['asset','points','path','spacing','radius','offset','yaw','scale','rail','gaps','start','end'])
+      check(f,['asset','points','path','spacing','radius','offset','yaw','scale','rail','wall','gaps','start','end'])
       return dresser(f,routes,inside)
     }
     if(kind==='boulders'){

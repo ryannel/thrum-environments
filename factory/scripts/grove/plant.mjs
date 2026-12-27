@@ -1,6 +1,6 @@
 import {trailEdge,layoutFor,hasLayout,featureDistance} from './layout.mjs'
 import {wallBodies} from './foundation.mjs'
-import {collar} from './collar.mjs'
+import {collar,wallCollar} from './collar.mjs'
 import {random,noise,rounded,seed,ramp,mix,TAU,clamp} from './math.mjs'
 import {strandline} from './strandline.mjs'
 import {planPlates} from './plate-plan.mjs'
@@ -915,13 +915,14 @@ export function grow(spec,world,data,kit,logs,works){
       pocket(id,r,x,z,hit.edge,strength,Math.atan2(sign*dx,sign*-dz))
     })
   }
+  const walls=layout?.lines.filter(f=>f.wall)??[]
+  const dressing={seed:floorSeed,stock:{...understory,rock:gravel,litter:residue},bank,put:plant,
+    density:(kind,x,z)=>art.density(kind,x,z)*Math.min(1,floor.density[kind]??0),
+    margin:asset=>extent.get(asset),soil:context.land.at}
   const detail=bounds=>{
     output=[];owner=bounds;crowns.clear()
-    for(const f of layout?.embeds??[])collar(f,bounds,{
-      seed:floorSeed,stock:{...understory,rock:gravel,litter:residue},bank,put:plant,
-      density:(kind,x,z)=>art.density(kind,x,z)*Math.min(1,floor.density[kind]??0),
-      margin:asset=>extent.get(asset)
-    })
+    for(const f of layout?.embeds??[])collar(f,bounds,dressing)
+    for(const f of walls)wallCollar(f,bounds,dressing)
     drift(bounds)
     if(bed?.wrack!=null&&floor.density.litter&&world.river.enabled!==false){
       strandline({

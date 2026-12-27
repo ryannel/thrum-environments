@@ -44,6 +44,22 @@ test('the 28-byte page format keeps stones embedded in the triangulated bed',()=
   }
 })
 
+test('a solid wall keeps out fine cover through the middle of a span and across page seams',()=>{
+  const panels=[{id:'bank',x:-7,z:0,endX:8,endZ:0,radius:.4}]
+  const all=patches({...spec,panels})
+  const half=(a,b)=>patches({...spec,panels,bounds:[a,-6,b,6]})
+  assert.deepEqual([...half(-12,0),...half(0,12)],all)
+  let clear=0,beyond=0
+  for(const {bytes} of all)for(let i=0;i<bytes.length;i+=28){
+    const x=bytes.readFloatLE(i),z=bytes.readFloatLE(i+8),r=bytes.readFloatLE(i+12)
+    if(x<-7||x>8){if(Math.abs(z)<r+.4)beyond++;continue}
+    assert(Math.abs(z)>=r+.4-1e-6)
+    clear++
+  }
+  assert(clear>0&&beyond>0)
+  assert(all.reduce((sum,q)=>sum+q.bytes.length,0)<patches().reduce((sum,q)=>sum+q.bytes.length,0))
+})
+
 test('contact plates and the runtime reject a changed scatter file and come from the same sites',async()=>{
   const root=mkdtempSync(join(tmpdir(),'ground-cover-'))
   try{

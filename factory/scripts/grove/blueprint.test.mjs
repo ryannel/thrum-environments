@@ -121,6 +121,11 @@ test('blueprints protect choices at rails, clear gates and remove attached lines
   const revised=chart()
   assert.equal(revised.heights,first.heights)
   assert.deepEqual(revised.conflicts,[])
+  delete fence.rail
+  fence.wall={asset:['../props/panel.glb','../props/narrow.glb'],height:.3,step:.24}
+  const wall=chart()
+  assert.deepEqual(wall.lines,revised.lines)
+  assert.equal(wall.features[0].wall.step,.24)
   assert.deepEqual(chart(true).lines.map(q=>q.id),['signs'])
   assert.equal(json(file).features.length,2)
 })

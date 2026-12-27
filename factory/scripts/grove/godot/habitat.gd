@@ -20,6 +20,7 @@ var last_request:=Vector3(1e6,1e6,1e6)
 var max_lag:=0.
 var resident: Dictionary
 var chunks: Dictionary
+var panels: Dictionary
 var tiles: Dictionary
 var meshes: Dictionary
 var batches: Dictionary
@@ -79,6 +80,7 @@ func _ready():
     _library()
     if site.has("infrastructure"): _works()
     for p in site.get("embeds",[]):
+        if p.has("body"): panels[p.body]=p
         var prop:=MeshInstance3D.new()
         prop.name=p.id
         prop.mesh=meshes[p.asset]
@@ -495,13 +497,31 @@ func _physics(id: String):
     for s in tile.solids:
         var a := Vector3(s.x,height_at(s.x,s.z),s.z)
         var shape := CollisionShape3D.new()
-        if s.asset=="wall" or s.asset=="rail":
+        if s.asset=="wall" or s.asset=="rail" or s.asset=="panel":
             var end:=Vector3(s.endX,a.y,s.endZ)
             var other:=height_at(s.endX,s.endZ)
             var wall:=BoxShape3D.new()
-            wall.size=Vector3(a.distance_to(end)+2.*s.radius,site.game.player.eyeHeight+.4+absf(other-a.y),2.*s.radius)
+            var low:=minf(a.y,other)-.05
+            var high:=maxf(a.y,other)+float(site.game.player.eyeHeight)+.35
+            var length:=a.distance_to(end)
+            if s.asset=="panel":
+                var span: Dictionary=panels[s.id]
+                low=span.at[1]
+                high=span.top
+                for cap in span.caps:
+                    var post:=CylinderShape3D.new()
+                    post.radius=s.radius
+                    post.height=cap.top-cap.at[1]
+                    var joint:=CollisionShape3D.new()
+                    joint.shape=post
+                    joint.position=Vector3(cap.at[0],cap.at[1]+post.height*.5,cap.at[2])-body.position
+                    joint.set_meta("placement",cap.id)
+                    body.add_child(joint)
+            else:
+                length+=2.*s.radius
+            wall.size=Vector3(length,high-low,2.*s.radius)
             shape.shape=wall
-            shape.position=(a+end)*.5+Vector3.UP*(wall.size.y*.5-.05+minf(0.,other-a.y))-body.position
+            shape.position=(a+end)*.5+Vector3.UP*((low+high)*.5-a.y)-body.position
             shape.rotation.y=-atan2(end.z-a.z,end.x-a.x)
         elif s.has("endX"):
             var b:=Vector3(s.endX,height_at(s.endX,s.endZ),s.endZ)

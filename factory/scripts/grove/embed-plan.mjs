@@ -43,17 +43,26 @@ export async function planEmbeds(terrain,root,world,player){
     instances.push({id:f.id,asset,contact,walls})
   }
   const lines=[]
+  async function sequence(id,asset,count){
+    if(!Array.isArray(asset))return load({asset,id})
+    // Load only the parts used by this run. Repeated entries are allowed
+    // so the game can choose a cadence such as post, post, lantern.
+    const keys=[]
+    for(const file of asset.slice(0,count))keys.push(await load({asset:file,id}))
+    return keys
+  }
   for(const f of design.lines){
     for(const body of f.bodies){
       const hit=lineConflict(world,design,body)
       assert(!hit,body.id+' overlaps '+hit+'. Move the line or add a gap through the crossing.')
     }
-    const post=await load(f)
-    const rail=f.rail?await load({asset:f.rail.asset,id:f.id+' rail'}):undefined
-    lines.push({id:f.id,post,...(rail?{rail}:{})})
+    const post=await sequence(f.id,f.asset,f.posts.length)
+    const rail=f.rail?await sequence(f.id+' rail',f.rail.asset,f.spans.length):undefined
+    const panel=f.wall?await sequence(f.id+' panel',f.wall.asset,f.spans.length):undefined
+    lines.push({id:f.id,post,...(rail?{rail}:{}),...(panel?{panel}:{})})
   }
   const manifest={assets,images,instances,lines}
-  const code=['embed-plan','prop','foundation',...(lines.length?['dresser','line-clearance','line-seat','path-profile']:[])]
+  const code=['embed-plan','prop','foundation',...(lines.length?['dresser','line-clearance','line-seat','path-profile','wall-seat','support']:[])]
   return {models,manifest,key:stamp([manifest,...code.map(k=>fileHash(join(tools,k+'.mjs')))])}
 }
 

@@ -6,6 +6,7 @@ import {mix} from './math.mjs'
 import {crossingSpan} from './line-clearance.mjs'
 
 const glb=file=>typeof file==='string'&&/\.glb$/i.test(file)
+const modules=asset=>glb(asset)||Array.isArray(asset)&&asset.length>0&&asset.every(glb)
 const finite=Number.isFinite
 const epsilon=1e-7
 
@@ -35,22 +36,30 @@ function course(id,points,offset){
 }
 
 export function dresser(f,routes,inside){
-  const {id,asset,rail,spacing,radius,scale=1,yaw=0,offset=0,start=0,gaps=[]}=f
+  const {id,asset,rail,wall,spacing,radius,scale=1,yaw=0,offset=0,start=0,gaps=[]}=f
   const reference=routes.find(p=>p.id===f.path)
   assert((f.points!==undefined)!==(f.path!==undefined),id+' needs either points or a path ID')
   if(f.path!==undefined)assert(reference,id+' refers to unknown path '+f.path)
   const points=reference?.points??f.points
   assert(Array.isArray(points)&&points.length>=2&&points.every(inside),id+' needs at least two points in the survey')
-  assert(glb(asset)&&finite(scale)&&scale>0&&finite(yaw)&&finite(offset),
+  assert(modules(asset)&&finite(scale)&&scale>0&&finite(yaw)&&finite(offset),
     id+' needs a post GLB, positive scale and finite yaw and offset')
   assert(finite(radius)&&radius>=.025&&finite(spacing)&&spacing>2*radius&&spacing<=16,
     id+' needs a radius of at least 0.025 m and spacing greater than the diameter and at most 16 m')
   if(rail!==undefined){
-    assert(rail&&glb(rail.asset)&&Object.keys(rail).every(k=>['asset','heights','scale'].includes(k))&&
+    assert(rail&&modules(rail.asset)&&Object.keys(rail).every(k=>['asset','heights','scale'].includes(k))&&
       (rail.scale===undefined||finite(rail.scale)&&rail.scale>0),id+' rail needs a GLB and positive scale')
     assert(Array.isArray(rail.heights)&&rail.heights.length&&rail.heights.every((h,i)=>
       finite(h)&&h>0&&(!i||h>rail.heights[i-1])),id+' needs increasing positive rail heights')
   }
+  if(wall!==undefined){
+    assert(!rail&&wall&&modules(wall.asset)&&Object.keys(wall).every(k=>
+      ['asset','height','step','datum','cap','scale'].includes(k)),id+' needs either a rail or a wall panel GLB')
+    const {height,step,datum=0,cap=.08,scale=1}=wall
+    assert([height,step,datum,cap,scale].every(finite)&&height>0&&step>=.01&&cap>=0&&scale>0,
+      id+' needs positive wall height, step of at least 0.01 m, finite datum, non-negative cap and positive scale')
+  }
+  const member=wall?'panel':rail?'rail':null
   const {length,segments}=course(id,points,offset)
   const {end=length}=f
   assert(finite(start)&&finite(end)&&start>=0&&end<=length+epsilon&&end>start,id+' must fit within '+length+' m')
@@ -70,7 +79,7 @@ export function dresser(f,routes,inside){
   let edge=0,corner=0
   for(const [lo,hi] of runs){
     const stops=[lo]
-    if(rail)while(segments[corner]?.end<hi-epsilon){
+    if(member)while(segments[corner]?.end<hi-epsilon){
       const {end}=segments[corner++]
       if(end>lo+epsilon)stops.push(end)
     }
@@ -88,11 +97,11 @@ export function dresser(f,routes,inside){
         assert(inside([x-radius,z-radius])&&inside([x+radius,z+radius]),id+' post outside survey at '+station+' m')
         const index=posts.length
         const p={id:id+'--post-'+index,center:[x,z],yaw:angle,station}
-        if(prev&&rail){
+        if(prev&&member){
           const [u,v]=prev.center
-          bodies.push({x:u,z:v,endX:x,endZ:z,id:'rail/'+id+'/'+spans.length,asset:'rail',owner:id,radius})
+          bodies.push({x:u,z:v,endX:x,endZ:z,id:member+'/'+id+'/'+spans.length,asset:member,owner:id,radius})
           spans.push([index-1,index])
-        }else if(!rail)bodies.push({x,z,id:'post/'+id+'/'+index,asset:'post',owner:id,radius})
+        }else if(!member)bodies.push({x,z,id:'post/'+id+'/'+index,asset:'post',owner:id,radius})
         posts.push(p)
         prev=p
       }
@@ -109,7 +118,7 @@ export function dresser(f,routes,inside){
     if(!bins.has(key))bins.set(key,[])
     bins.get(key).push([x,z])
   }
-  const crossed=rail&&crossingSpan(bodies)
+  const crossed=member&&crossingSpan(bodies)
   assert(!crossed,id+' crosses itself at '+crossed?.id+'. Open the bend or leave a gap.')
   return {...f,scale,length,posts,spans,bodies}
 }

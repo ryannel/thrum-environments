@@ -130,7 +130,7 @@ export function localContact(source,side,gutter=0){
   // closest surface at corners so crossing walls do not double the shade.
   if(source.scene.embeds){
     const design=layoutFor(source.scene.world)
-    for(const f of design.lines)for(const {center:[x,z]} of f.posts){
+    for(const f of design.lines)if(!f.wall)for(const {center:[x,z]} of f.posts){
       const reach=f.radius+.41
       const a=Math.max(0,Math.floor((x-reach-x0)*dx+gutter)),b=Math.min(side,Math.ceil((x+reach-x0)*dx+gutter))
       const c=Math.max(0,Math.floor((z-reach-z0)*dz+gutter)),d=Math.min(side,Math.ceil((z+reach-z0)*dz+gutter))
@@ -140,10 +140,8 @@ export function localContact(source,side,gutter=0){
         data[i+j*side]*=1-.5*Math.exp(-gap*13)
       }
     }
-    for(const f of design.embeds){
-      const [x,z]=f.center,reach=f.reach
-      if(x+reach<x0-1||x-reach>x1+1||z+reach<z0-1||z-reach>z1+1)continue
-      const walls=wallBodies(f)
+    function strip(x,z,reach,walls){
+      if(x+reach<x0-1||x-reach>x1+1||z+reach<z0-1||z-reach>z1+1)return
       const a=Math.max(0,Math.floor((x-reach-x0)*dx+gutter)),b=Math.min(side,Math.ceil((x+reach-x0)*dx+gutter))
       const c=Math.max(0,Math.floor((z-reach-z0)*dz+gutter)),d=Math.min(side,Math.ceil((z+reach-z0)*dz+gutter))
       for(let j=c;j<d;j++)for(let i=a;i<b;i++){
@@ -152,6 +150,11 @@ export function localContact(source,side,gutter=0){
         for(const wall of walls)gap=Math.min(gap,distanceTo(wall,u,v))
         data[i+j*side]*=1-.48*Math.exp(-Math.max(0,gap)*9.4)
       }
+    }
+    for(const f of design.embeds)strip(...f.center,f.reach,wallBodies(f))
+    for(const f of design.lines)if(f.wall)for(const p of f.bodies){
+      const {x,z,endX,endZ,radius}=p
+      strip((x+endX)/2,(z+endZ)/2,Math.hypot(endX-x,endZ-z)/2+radius+.5,[{...p,radius:radius*.43}])
     }
   }
   if(source.rims?.size){

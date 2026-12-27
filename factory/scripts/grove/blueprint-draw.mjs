@@ -110,7 +110,7 @@ export async function drawBlueprint(chart,file){
         const blocked=p=>s.conflicts.some(c=>c.id===p)
         for(const [i,[a,b]] of spans.entries()){
           const [x,z]=posts[a].center,[u,v]=posts[b].center
-          line(X(x),Y(z),X(u),Y(v),blocked('rail/'+feat.id+'/'+i)?red:ink,Math.max(1.7,scale*radius*2))
+          line(X(x),Y(z),X(u),Y(v),blocked((feat.wall?'panel/':'rail/')+feat.id+'/'+i)?red:ink,Math.max(1.7,scale*radius*2))
         }
         for(const [i,{center:[x,z]}] of posts.entries()){
           const color=blocked('post/'+feat.id+'/'+i)?red:ink
@@ -186,7 +186,7 @@ export async function drawBlueprint(chart,file){
       }
       for(const f of s.features){
         const p=f.kind==='line'?s.lines.find(line=>line.id===f.id).posts[0].center:f.center??f.points[0]
-        const kind=f.kind==='line'?(f.rail?'rail':'posts'):f.kind==='embed'?'structure':f.kind
+        const kind=f.kind==='line'?(f.wall?'wall':f.rail?'rail':'posts'):f.kind==='embed'?'structure':f.kind
         marks.unshift({x:X(p[0]),y:Y(p[1]),name:f.id,kind})
       }
       const labels=[]

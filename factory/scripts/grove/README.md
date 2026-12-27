@@ -302,6 +302,31 @@ Add these entries to `features` beside the [spur road](#block-out-paths-and-feat
 - Leave out `rail` for separate signs or lamp posts. With rails, each bend gets a post. Model the beam along +X. The fitter centres the ends of its bounding box on the post axes, stretches along X, and pitches between the two ground elevations. The optional `rail.scale` changes the cross section. Give increasing centre heights above local ground. Keep the beam below the post tops and clear of the slope. Each connected run blocks walking along its full length.
 - Run `blueprint` to see stations, gaps and conflicts, then `embed` to test the meshes against the survey. The finished `check` measures post burial and rail clearance on the final triangles. Read `lines[].maxError` in metres for the worst seat or joint error (limit 0.001). If a rail cuts a hump, reduce spacing or raise the rail. If a post stands too near a corner, move the opening. The generator leaves the terrain and held placements intact.
 
+For a repeating sequence, give `asset` an ordered array of paths. Posts advance once per station. The `rail.asset` or `wall.asset` sequence advances once per span, so both rails of a single span use the same beam. The sequence continues across a gap. Each distinct file has its own bearing and dimensions. Repeated entries reuse the mesh and let the game choose a rhythm such as two plain posts followed by a lamp.
+
+### Fit a stepped masonry wall
+
+This River Bend feature follows the downhill side of the shelter. Use `--walls` in the [layout study](../../../docs/verification.md#fit-and-traverse-the-rails) to generate the example modules. Supply any solid pier and panel that meet the same dimensions and contact rules.
+
+```json
+{
+  "kind":"line","id":"buttress",
+  "points":[[35.9854,-26.6471],[34.2538,-23.8105],[33.5859,-19.6328],[33.8849,-16.2281]],
+  "asset":["../props/pier.glb","../props/gatepost.glb"],
+  "radius":0.405,"spacing":2.5,
+  "wall":{
+    "asset":["../props/panel.glb","../props/returns.glb","../props/bond.glb"],
+    "height":0.31,"step":0.27,"cap":0.08
+  }
+}
+```
+
+Give each line either `rail` or `wall` for connected runs. A wall stays level between piers. Model the panel along X with a flat bottom and horizontal coping. Keep its full depth including overhang within both pier bases. The fitter stretches only X. The other dimensions use `wall.scale`, default 1. Each pier should enclose the end of the panel at every turn.
+
+- `wall.height` is the minimum visible height in metres above the highest ground under a panel and its two piers. The top rounds up to the next whole `step` from the optional absolute `datum` (default 0). Use the rise of one masonry course, at least 0.01 m. `cap` is the pier projection above the higher neighbouring panel (default 0.08 m).
+- The full height of each module must span the exposed face plus at least 1 cm of buried stone on the lowest side. An insufficient section fails with the required height. Inspect `lines[].minSeat`, `minExposure`, `maxBurial` and `maxError`. These values cover the site triangles under the whole section. Check the road view and the return around each corner. The wall follows the existing bank. It does not change elevations.
+- Ground cover keeps clear of the whole wall. The game’s stone, litter and plant palette supplies small pockets along it. `wallCover` in the check report counts delivered pieces by kind. Zero local density suppresses a family. Rooted growth needs soil. Inspect the result after rotating the line or changing terrain resolution.
+
 ### Cut a pond and a side channel
 
 These two entries in `features` join the river in two places and leave a separate pool on River Bend's west bank. Inspect with `blueprint river-bend --bounds=-38,-39,12,8`. The dashed lines show the design. Shaded water follows the graded triangles.

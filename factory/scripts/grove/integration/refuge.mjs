@@ -11,7 +11,7 @@ import {Document} from '../gltf.mjs'
 import {asModel} from '../read.mjs'
 import {basis} from '../basis.mjs'
 
-function workshop(root,use){
+function workshop(root,use,seed=6){
   const doc=new Document({wind:false,processPart:part=>{
     if(!doc.g.materials[doc.materials.get(part.material)].normalTexture)return part
     part.attributes.TANGENT=new Float32Array(part.attributes.POSITION.length/3*4)
@@ -24,6 +24,7 @@ function workshop(root,use){
     if(texture)pbr.baseColorTexture=doc.texture(texture+'.png')
     const m={name:id,pbrMetallicRoughness:pbr}
     if(texture==='drift')m.normalTexture={...doc.texture('drift.normal.png'),scale:.36}
+    if(texture==='gneiss'&&use?.includes('grout'))m.normalTexture={...doc.texture('gneiss.normal.png'),scale:.65}
     doc.materials.set(id,doc.g.materials.push(m)-1)
     bins.set(id,{p:[],n:[],uv:[],i:[]})
   }
@@ -32,7 +33,6 @@ function workshop(root,use){
   paint('masonry','gneiss',[.59,.66,.68]);paint('coping','gneiss',[.87,.88,.85])
   paint('roof','gneiss',[.068,.165,.174],.58,.38);paint('seam','gneiss',[.14,.28,.27],.5,.48)
   paint('oxide','drift',[.72,.123,.064],.65);paint('iron',null,[.044,.041,.039],.5,.47);paint('brass',null,[.78,.44,.155],.43,.57)
-  let seed=6
   const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function add(id,g,[x,y,z],rotation,axis){
     const a=bins.get(id),b=a.p.length/3,dx=r(),dy=r()
@@ -57,6 +57,11 @@ function workshop(root,use){
     add(id,mesh,[x,y,z],new Quaternion().setFromUnitVectors(new Vector3(0,1,0),new Vector3(axis==='x'?sign:0,0,axis==='z'?sign:0)),1)
   }
   function save(file,name=file){
+    // A short pier can skip one of the stone colours. Empty primitives
+    // have no tangent basis. Remove unused slots before indexing them.
+    for(const [id,b] of bins)if(!b.i.length)bins.delete(id)
+    doc.g.materials=doc.g.materials.filter(m=>bins.has(m.name))
+    doc.materials=new Map(doc.g.materials.map(({name},i)=>[name,i]))
     const parts=[...bins].map(([material,{p,n,uv,i}])=>({material,indices:Uint32Array.from(i),attributes:{
       POSITION:Float32Array.from(p),NORMAL:Float32Array.from(n),TEXCOORD_0:Float32Array.from(uv)}}))
     const info=doc.add(asModel({name,parts}))
@@ -64,7 +69,7 @@ function workshop(root,use){
     doc.glb(join(root,file+'.glb'),root)
     return info
   }
-  return {r,box,nail,wood,save}
+  return {r,box,nail,wood,save,paint,add}
 }
 
 export async function makeShelter(root,kit){
@@ -196,4 +201,47 @@ export function makeRails(root){
     for(const y of [1.328,1.705])marker.nail(0,y,s*.14,s,'z',.011,'iron')
   }
   marker.save('marker')
+}
+
+// Two game-side modules share the shelter's stone. The generator only
+// sees their GLBs. Lay the blocks in staggered courses with individual
+// dressed edges, a recessed core and projecting coping stones.
+export async function makeWalls(root,kit){
+  await sharp(join(kit,'gneiss.normal.jpg')).resize(256,256).png().toFile(join(root,'gneiss.normal.png'))
+  for(const [name,seed] of [['panel',58],['returns',106],['bond',311],['pier',9],['gatepost',58]]){
+    const pier=name==='pier'||name==='gatepost'
+    const palette=['grout','schist','shale','silt','granite','slate']
+    const {box,add,paint,r,save}=workshop(root,palette,seed)
+    const tones=[[.19,.175,.162],[.45,.441,.397],[.38,.418,.412],[.56,.482,.398],[.56,.574,.547],[.32,.365,.36]]
+    for(let i=0;i<tones.length;i++)paint(palette[i],'gneiss',tones[i])
+    const w=pier?.44:2.2,step=.27,count=10,h=step*count
+    box('grout',0,h/2,0,w,h,pier?.44:.26,0)
+    function stone(mat,x,y,w,height,d,b){
+      const g=new RoundedBoxGeometry(w,height,d,1,b)
+      const p=g.attributes.position
+      const shift=r()*6.28
+      for(let i=0;i<p.count;i++){
+        const u=p.getX(i),v=p.getY(i),z=p.getZ(i)
+        p.setXYZ(i,u+.011*Math.sin(v*13+z*9+shift),
+          v+.009*Math.sin(u*11+z*7+shift),z+.012*Math.sin(u*6+v*11-shift))
+      }
+      g.computeVertexNormals()
+      add(mat,g,[x,y,0],null,0)
+    }
+    for(let j=0;j<count;j++){
+      const n=pier?1:3+((j+seed)%3)
+      let a=-w/2
+      for(let i=0;i<n;i++){
+        const b=i===n-1?w/2:w*((i+1)/n-.5)+(r()-.5)*.24
+        const mat=palette[1+Math.floor(r()*5)]
+        // Keep the entire first course above the level bearing face.
+        stone(mat,(a+b)/2,(j+.51)*step+(j===0?.004:0),b-a-.012,step-.011,pier?.472:.31+.05*r(),.021+.019*r())
+        a=b
+      }
+    }
+    const n=pier?1:name==='bond'?4:3
+    for(let i=0;i<n;i++)box(i===1?'schist':'granite',w*((i+.5)/n-.5),h+.078,0,
+      pier?.548:w/n-.011,.17,pier?.548:.407,.017)
+    save(name)
+  }
 }

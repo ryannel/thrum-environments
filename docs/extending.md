@@ -66,6 +66,8 @@ The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's exis
 
 [Landforms](../factory/scripts/grove/landforms.mjs) shape the underlying relief before pads and paths. Compare the resulting cut and fill in `earthwork`. For a directed ledge, reverse the point sequence and exchange left and right to verify that the same cliff remains on the same side.
 
+[Ponds and streams](../factory/scripts/grove/README.md#cut-a-pond-and-a-side-channel) use the reach's shared stage. Preserve deeper beds where features meet. Test a rotated basin, a ford and a split channel on both the survey and the delivered ground. [Through flow](../factory/scripts/grove/current.mjs) follows the 00–11 diagonal in both directions. Keep [both water outputs](../factory/scripts/grove/wake.mjs) in agreement on current, wakes and disconnected water.
+
 ## 5. Upcoming extension surfaces (Roadmap)
 
 - **Universal structure/prop embedding & spline dressers**: planned in [ROADMAP.md — Phase 2](plans/ROADMAP.md#phase-2-universal-structure--prop-embedding--spline-dressers).

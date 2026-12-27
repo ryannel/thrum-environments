@@ -2,9 +2,9 @@ import {blueprintSchema} from './blueprint-schema.mjs'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
-import {survey} from './survey.mjs'
-import {pathProfiles,sightline} from './path-profile.mjs'
-import {layoutFor} from './layout.mjs'
+import {survey,sample,section} from './survey.mjs'
+import {pathProfiles,waterProfiles,sightline} from './path-profile.mjs'
+import {layoutFor,featureDistance} from './layout.mjs'
 import {clamp,rounded} from './math.mjs'
 import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
 import {drawBlueprint} from './blueprint-draw.mjs'
@@ -62,7 +62,14 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     if(feature)conflicts.push({code:'placement',feature,id,at:[x,z],
       suggestion:'Move '+feature+' clear of '+id+' or revise the placement in the game.'})
   }
-  for(const p of choices)if(p.center)protect(p.id,p.center)
+  for(const p of choices)if(p.center){
+    protect(p.id,p.center)
+    if(!dry&&sample(data,world,...p.center)<=section(world,p.center[1]).stage){
+      const source=design.water.find(f=>featureDistance(f,...p.center)<f.feather)
+      conflicts.push({code:'placement',feature:source?.id??'river',id:p.id,at:p.center,
+        suggestion:'Keep the ground under '+p.id+' above water. Adjust the bank or water level.'})
+    }
+  }
   for(const p of features){
     if(p.kind==='anchor')protect(p.id,p.center)
     if(p.kind==='log')protect(p.id,p.points[0],p.radius,p.points[1])
@@ -71,7 +78,7 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     earthwork:spec.grading?.earthwork??null,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
     heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),
-    water:{enabled:!dry,submergedSampleFraction:rounded(wet/data.h.length,5),
+    water:{enabled:!dry,submergedSampleFraction:rounded(wet/data.h.length,5),profiles:waterProfiles(world,data),
       course:dry?[]:world.river.course.map(([z,x])=>[x,z])},
     player:{radius:player.radius,maxGrade:player.maxGrade??1,wadingDepth:player.wadingDepth},
     paths,features,choices,conflicts,sightlines:cameras.map(v=>sightline(world,data,v))}
@@ -92,5 +99,5 @@ export async function publishBlueprint(out,land,player,bounds){
   })
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
     elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
-    conflicts:summary.conflicts,sightlines:summary.sightlines.length}
+    waterProfiles:summary.water.profiles,conflicts:summary.conflicts,sightlines:summary.sightlines.length}
 }

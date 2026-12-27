@@ -98,6 +98,22 @@ test('dry imported survey renders on a negative grid, with stable relief and no 
   assert.throws(()=>landscape(plan.file,plan),/surface.detail/)
 })
 
+test('a bank edit reports a submerged held tree and measured channel depths before planting',t=>{
+  const root=fresh(t),plan=gamePlan(root,'river-bend')[0],file=join(dirname(plan.file),'world.json')
+  const w=json(file)
+  w.features=[
+    {kind:'pond',id:'pool',center:[-25,-36],size:[8,5],yaw:28,depth:1},
+    {kind:'stream',id:'braid',points:[[-2,-34],[-17,-28],[-20,-21],[-6,-12]],width:4.7,depth:.74}
+  ]
+  save(file,w)
+  const {summary:s}=blueprint(landscape(plan.file,plan),plan.profile.player)
+  assert(validate(s),JSON.stringify(validate.errors))
+  assert.equal(s.water.profiles.length,2)
+  assert(s.water.profiles.every(p=>p.wet&&p.minDepth>.5))
+  assert.equal(s.choices[0].action,'keep')
+  assert.deepEqual(s.conflicts.map(c=>[c.feature,c.id]),[['pool','fir/-6/-8']])
+})
+
 test('Cinder catches an over-limit switchback before population and accepts a contour route',t=>{
   const root=fresh(t),plan=gamePlan(root,'cinder')[0],file=join(dirname(plan.file),'cinder-terrain.json')
   const w=json(file)

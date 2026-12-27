@@ -10,7 +10,7 @@ export async function plan(world,works,file){
   const pixels=Buffer.alloc(nx*nz*3)
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
     const k=j*nx+i,y=h[k],dx=h[k-(i?1:0)]-h[k+(i<w?1:0)],dz=h[k-(j?nx:0)]-h[k+(j<l?nx:0)]
-    const stage=world.river.enabled===false?-Infinity:-(z0+j)*world.river.fall
+    const stage=world.river.enabled===false?-Infinity:(world.river.datum??0)-(z0+j)*world.river.fall
     const light=clamp((1.35-.8*dx-.67*dz)/Math.hypot(dx,dz,2),0,1)
     const high=ramp(2,51,y)
     const factor=(.38+.72*light)*(Math.abs(y/10-Math.round(y/10))<.021?.73:1)

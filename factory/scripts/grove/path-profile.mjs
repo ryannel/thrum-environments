@@ -98,6 +98,28 @@ export function pathProfiles(world,data,player={},{includeTrail=true,height,reso
   })
 }
 
+// Measure the water above the final bed. Because stage and height are
+// affine on a triangle, the minimum over a span occurs at an endpoint.
+export function waterProfiles(world,data,{height,resolution=1}={}){
+  const ground=height??((x,z)=>sample(data,world,x,z))
+  return layoutFor(world).water.map(f=>{
+    let min=Infinity,max=-Infinity,at,samples=0
+    function probe(x,z){
+      const depth=section(world,z).stage-ground(x,z)
+      if(depth<min){min=depth;at=[mm(x),mm(z)]}
+      max=Math.max(max,depth)
+      samples++
+    }
+    if(f.center)probe(...f.center)
+    else for(let i=1;i<f.points.length;i++){
+      traverse(world.grid,f.points[i-1],f.points[i],(x,z,t)=>{
+        if(i===1||t>0)probe(x,z)
+      },resolution)
+    }
+    return {id:f.id,kind:f.kind,samples,shallowest:at,minDepth:mm(min),maxDepth:mm(max),wet:min>0}
+  })
+}
+
 export function sightline(world,data,view){
   const {origin:[ax,az],width,length}=world.grid
   const {x,z,height,yaw,pitch,name}=view

@@ -11,4 +11,6 @@ Use the [local toolchain](references/game.md) to do repeatable work cheaply. Sel
 
 Start layout work with `blueprint <world>`. Check the sightlines and route warnings, then adjust the terrain recipe’s `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
 
+For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
+
 Judge generator improvements in more than one biome. Show what changed in play, including the awkward places and close-up joints. Name the renderer, measure the cost and say what still needs judgment.

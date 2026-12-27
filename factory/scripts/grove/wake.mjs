@@ -2,7 +2,7 @@
 // velocity locally. This is a steady visual approximation, not a flood solver.
 // Texture channels are signed XZ speed, rough water and the breaking lip.
 import assert from 'node:assert/strict'
-import {balance,current} from './current.mjs'
+import {balance,current,throughFlow} from './current.mjs'
 import {clamp,ramp} from './math.mjs'
 
 const SPEED=2.5
@@ -10,10 +10,11 @@ const bell=x=>Math.exp(-x*x)
 
 // Modify the same [bed, stage, vx, vz] chart that the engine consumes. Gather
 // driving speeds before stamping to keep neighbouring obstacles independent.
-export function obstructions(chart,nx,nz,step,[left,near],solids,marks=null,power=null){
+export function obstructions(chart,nx,nz,step,[left,near],solids,marks=null,power=null,through){
   assert(Number.isInteger(nx)&&Number.isInteger(nz)&&nx>=2&&nz>=2&&nx*nz*4===chart.length&&step>0)
   assert(!marks||marks.length===nx*nz*2)
   assert(!power||power.length===nx*nz)
+  assert(!through||through.length===nx*nz)
   const anchors=[]
   for(const p of solids){
     if(!p.asset.startsWith('rock-')&&!p.asset.startsWith('column-'))continue
@@ -34,6 +35,7 @@ export function obstructions(chart,nx,nz,step,[left,near],solids,marks=null,powe
       for(let j=Math.max(0,Math.floor(x)-r);j<=Math.min(nx-1,x+r);j++){
         if((j-x)**2+(k-z)**2>r*r)continue
         const n=4*(k*nx+j)
+        if(through&&!through[n/4])continue
         if(chart[n+1]<=chart[n]+.018)continue
         const w=Math.min(1,(chart[n+1]-chart[n])*4)
         vx+=w*chart[n+2];vz+=w*chart[n+3];sum+=w
@@ -51,6 +53,7 @@ export function obstructions(chart,nx,nz,step,[left,near],solids,marks=null,powe
     for(let k=Math.max(0,Math.floor(z)-R);k<=Math.min(nz-1,z+R);k++){
       for(let j=Math.max(0,Math.floor(x)-R);j<=Math.min(nx-1,x+R);j++){
         const i=4*(j+k*nx)
+        if(through&&!through[i/4])continue
         const height=chart[i+1]-chart[i]
         if(height<=0)continue
         const u=(j-x)/r,v=(k-z)/r
@@ -95,6 +98,16 @@ export function obstructions(chart,nx,nz,step,[left,near],solids,marks=null,powe
   return {stones:anchors.length,visits:changed}
 }
 
+// The engine's chart and the portable atlas use the same flow pass.
+export function driveWater(chart,nx,nz,step,origin,world,solids,{marks,power,guard=0}={}){
+  const through=world.features?.some(f=>f.kind==='pond'||f.kind==='stream')?
+    throughFlow(chart,nx,nz):undefined
+  const velocity=current(chart,nx,nz,step,world.river,through)
+  const wake=obstructions(chart,nx,nz,step,origin,solids,marks,power,through)
+  const flow=balance(chart,nx,nz,step,velocity.targetM3s,guard,through)
+  return {velocity,wake,flow}
+}
+
 // Keep the water atlas tight around the entire channel. Increase the cell
 // pitch in larger worlds instead of letting an optional surface exceed 8 MiB.
 export function surfaceField(data,world,solids,{maxCells=2097152,subdivision=4}={}){
@@ -105,7 +118,7 @@ export function surfaceField(data,world,solids,{maxCells=2097152,subdivision=4}=
   const {grid,river}=world,[x0,z0]=grid.origin,dx=grid.step
   let l=nx,r=-1,t=nz,b=-1
   for(let j=0;j<nz;j++){
-    const stage=-(z0+dx*j)*river.fall
+    const stage=(river.datum??0)-(z0+dx*j)*river.fall
     for(let i=0;i<nx;i++)if(h[i+nx*j]<stage){
       l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j)
     }
@@ -122,7 +135,7 @@ export function surfaceField(data,world,solids,{maxCells=2097152,subdivision=4}=
   const chart=new Float32Array(w*d*4)
   for(let j=0;j<d;j++){
     const row=Math.min(nz-1,t+j*step/dx),y=Math.min(nz-2,Math.floor(row)),v=row-y
-    const stage=-(origin[1]+j*step)*river.fall
+    const stage=(river.datum??0)-(origin[1]+j*step)*river.fall
     for(let i=0;i<w;i++){
       const col=Math.min(nx-1,l+i*step/dx),x=Math.min(nx-2,Math.floor(col)),u=col-x
       const k=x+y*nx,a=4*(i+j*w)
@@ -131,10 +144,8 @@ export function surfaceField(data,world,solids,{maxCells=2097152,subdivision=4}=
       chart[a+1]=stage
     }
   }
-  const stats=current(chart,w,d,step,river)
   const marks=new Uint8Array(w*d*2)
-  const wake=obstructions(chart,w,d,step,origin,solids,marks)
-  const flow=balance(chart,w,d,step,stats.targetM3s)
+  const {velocity:stats,wake,flow}=driveWater(chart,w,d,step,origin,world,solids,{marks})
   const bytes=Buffer.alloc(w*d*4)
   const encode=v=>128+Math.round(clamp(v/SPEED,-1,1)*127)
   let peak=0,moving=0,fastest=0,crest=0,crossing=0

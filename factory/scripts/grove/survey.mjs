@@ -15,6 +15,7 @@ export {sample}
 export function section(world,z){
   const row=slice(world,z)
   if(world.river.enabled===false)row.stage=world.river.datum
+  else if(world.river.datum)row.stage+=world.river.datum
   return row
 }
 export function attach(spec,world,base){
@@ -22,6 +23,7 @@ export function attach(spec,world,base){
   const {width:w,length:l,step,origin:[ax,az]}=world.grid
   assert(step===1&&[w,l].every(n=>Number.isSafeInteger(n)&&n>=8&&n<=2048),'Expected 8–2048 one-metre intervals per side')
   assert(Number.isFinite(ax+az)&&Number.isSafeInteger(world.seed))
+  assert(world.river?.datum===undefined||Number.isFinite(world.river.datum),'Expected a finite river datum')
   if(!spec.surface)return
   const {file,sha256,detail=false}=spec.surface
   assert(typeof detail==='boolean'&&typeof file==='string'&&file.length,'Supply surface.file and optional detail flag')
@@ -41,13 +43,24 @@ export function attach(spec,world,base){
     world.river={enabled:false,datum:min-2.5,width:0,depth:0,fall:0,course:[[az,ax+w/2],[az+l,ax+w/2]]}
   }else{
     const {course,width,fall}=world.river
-    assert(width>0&&Number.isFinite(fall)&&course.length>1&&course[0][0]<=az&&course.at(-1)[0]>=az+l)
+    assert(width>0&&Number.isFinite(width)&&Number.isFinite(fall)&&Array.isArray(course)&&course.length>1&&
+      course.every((p,i)=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&(!i||p[0]>course[i-1][0]))&&
+      course[0][0]<=az&&course.at(-1)[0]>=az+l,'Expected finite river width, fall and ordered [z,x] knots spanning the survey')
   }
   assert(!world.edits?.some(e=>e.raise),'Shape the source elevation field before importing it')
   return {h,min,max}
 }
 export function survey(world,input){
-  if(!input)return build(world)
+  if(!input){
+    const data=build(world)
+    // The procedural fixture is relative to zero. A game datum shifts
+    // both surfaces together. Imported heights are already absolute.
+    if(world.river.datum&&world.river.enabled!==false){
+      for(const row of data.rows)row.stage+=world.river.datum
+      for(let i=0;i<data.h.length;i++)data.h[i]+=world.river.datum
+    }
+    return data
+  }
   const {h}=input
   const {width,length,origin:[ax,az]}=world.grid
   const nx=width+1,nz=length+1,rows=[],surface=new Uint32Array(nx*nz)

@@ -45,6 +45,49 @@ export function liftLedges(world,data,sites,h,visit){
   }
 }
 
+// All basins share the stage the motor and renderer see. Use the deeper
+// bed at confluences. A wet channel can never be plugged by a later bank.
+export function cutWater(world,water,h,visit){
+  if(!water.length)return
+  const base=water.length>1?h.slice():h
+  for(const f of water){
+    const key=seed(world.seed,f.id,'shore')
+    function cut(k,{x,z,row,d,r=f.width/2,lobe=0}){
+      // Protect a full cell diagonal along the centreline. Even a narrow
+      // oblique channel needs wet corners wherever a triangle crosses it.
+      const shore=ramp(Math.SQRT2,r,d)
+      const gravel=noise(x*.73,z*.73,key+1)-.5
+      const bend=noise(x*.24,z*.24,key)-.5
+      const grain=Math.min(.36*r,.73*f.feather,1.65)*(.97*bend+.36*gravel)
+      const edge=d-r+shore*(1-ramp(0,f.feather,d-r))*(grain+lobe)
+      const basin=clamp(1+edge/r)
+      const depth=f.depth*(1-basin*basin)*(1+basin*(.13*gravel+.18*bend))
+      const bank=ramp(0,f.feather,edge)
+      const y=mix(row.stage-depth,base[k],bank)
+      if(y>=h[k])return
+      if(world.trail.enabled!==false&&Math.abs(x-row.path)<=world.trail.width/2&&
+        y<=row.stage&&base[k]>row.stage)
+        assert.fail(f.id+' floods the trail at '+x+','+z+'; move the bank or author an explicit ford')
+      h[k]=y
+    }
+    if(f.segments)ribbon(f,visit,cut)
+    else{
+      const [a,b]=f.center,rx=f.radius??f.size[0]/2,rz=f.radius??f.size[1]/2
+      const reach=Math.max(rx,rz)+f.feather
+      visit(a-reach,b-reach,a+reach,b+reach,(k,x,z,row)=>{
+        const u=((x-a)*f.cos+(z-b)*f.sin)/rx,v=((z-b)*f.cos-(x-a)*f.sin)/rz
+        const d=Math.hypot(x-a,z-b),r=d?d/Math.hypot(u,v):Math.min(rx,rz)
+        if(d>=r+f.feather)return
+        // A broad inlet and smaller points break up the surveyed oval.
+        // Fade them before the edge of the game-owned blend distance.
+        const t=Math.atan2(v,u),phase=key*.0001
+        const lobe=Math.min(.16*r,.4*f.feather)*(.77*Math.sin(3*t+phase)+.36*Math.cos(5*t-phase))
+        cut(k,{x,z,row,d,r,lobe})
+      })
+    }
+  }
+}
+
 // Integrate the difference of the two surveyed surfaces on their shared
 // 00–11 diagonal. A triangle can contain both a cut and a fill. Split it
 // at zero height difference before measuring either volume.

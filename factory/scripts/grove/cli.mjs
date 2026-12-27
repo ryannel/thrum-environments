@@ -480,7 +480,8 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     const checks=join(base,'checks')
     mkdirSync(checks,{recursive:true})
     receipt(checks,id,stats)
-    log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,pathIssues:stats.paths?.flatMap(p=>p.issues),contact:stats.fits,stand:stats.stand})
+    log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,pathIssues:stats.paths?.flatMap(p=>p.issues),
+      waterIssues:stats.waterProfiles?.filter(p=>!p.wet),contact:stats.fits,stand:stats.stand})
     if(!stats.ok)throw Error('The game checks failed for '+id+'. See the report before packaging.')
     if(cmd!=='deliver'&&cmd!=='attach')continue
     const dest=join(base,engine)

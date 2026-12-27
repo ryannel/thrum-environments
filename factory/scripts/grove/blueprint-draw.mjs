@@ -103,6 +103,20 @@ export async function drawBlueprint(chart,file){
     }
     for(const feat of s.features){
       const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
+      // The relief already carries the true shore and depth. Only mark
+      // the design axis so small bars and shallow water remain visible.
+      if(feat.kind==='stream'){
+        poly(project(feat.points),paper,1.8,'stroke-dasharray="7 6" opacity=".85"')
+        continue
+      }
+      if(feat.kind==='pond'){
+        const x=X(feat.center[0]),y=Y(feat.center[1])
+        if(feat.size){
+          const [a,b]=feat.size.map(d=>fmt(d*scale/2))
+          svg+=`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${feat.yaw??0} ${x} ${y})" fill="none" stroke="${teal}" ${style}/>`
+        }else circle(x,y,Math.max(3,scale*feat.radius),'none',teal,style)
+        continue
+      }
       if(feat.points){
         if(feat.kind==='ledge'){
           const face=feat.face==='right'?1:-1

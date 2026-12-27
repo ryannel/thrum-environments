@@ -25,8 +25,7 @@ import {mineralFooting} from './mineral-footing.mjs'
 import {stoneDetail} from './mineral.mjs'
 import {motionMasks} from './wind.mjs'
 import {harmonise} from './throat.mjs'
-import {current,balance} from './current.mjs'
-import {obstructions} from './wake.mjs'
+import {driveWater} from './wake.mjs'
 import {makeScatter,patchContacts} from './scatter.mjs'
 import {nav,support} from './walk.mjs'
 import assert from 'node:assert/strict'
@@ -197,10 +196,8 @@ export function bed(source,file,bounds,step){
     if(data[a]<data[a+1]){wet=true;break}
   }
   if(!wet)return null
-  const velocity=current(data,nx,nz,step,source.scene.world.river)
   const power=new Float32Array(nx*nz)
-  const wake=obstructions(data,nx,nz,step,[a,b],source.scene.solids,null,power)
-  const flow=balance(data,nx,nz,step,velocity.targetM3s,2)
+  const {velocity,wake,flow}=driveWater(data,nx,nz,step,[a,b],source.scene.world,source.scene.solids,{power,guard:2})
   const breaking=[]
   for(let i=0;i<power.length;i++){
     if(power[i]>=.5)breaking.push([i,Math.round(power[i])])

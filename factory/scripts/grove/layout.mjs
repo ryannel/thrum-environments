@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict'
 import {clamp,mix,ramp} from './math.mjs'
 import {sample} from '../world/terrain.mjs'
-import {liftLedges} from './landforms.mjs'
+import {liftLedges,cutWater} from './landforms.mjs'
 
 const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
 export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
 const positive=x=>Number.isFinite(x)&&x>0
 const boxes=new Set(['pad','terrace','parcel','plaza'])
 const flat=new Set(['pad','terrace','plaza'])
-const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge'])
+const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge','pond','stream'])
 function spans(points){
   return points.slice(1).map(([a,b],i)=>{
     const [x,z]=points[i],dx=a-x,dz=b-z
@@ -31,6 +31,11 @@ export function featureDistance(f,x,z){
   }
   const a=x-f.center[0],b=z-f.center[1]
   if(!f.size)return Math.hypot(a,b)-f.radius
+  if(f.kind==='pond'){
+    const r=Math.hypot(a,b)
+    if(!r)return -Math.min(...f.size)/2
+    return r-r/Math.hypot((a*f.cos+b*f.sin)*2/f.size[0],(b*f.cos-a*f.sin)*2/f.size[1])
+  }
   const u=Math.abs(a*f.cos+b*f.sin)-f.size[0]/2,v=Math.abs(b*f.cos-a*f.sin)-f.size[1]/2
   return Math.hypot(Math.max(0,u),Math.max(0,v))+Math.min(0,Math.max(u,v))
 }
@@ -78,6 +83,25 @@ export function compileLayout(world){
       return {...f,count,scale}
     }
     assert(positive(feather)&&feather<=64,'Invalid feather on '+f.id)
+    if(kind==='pond'||kind==='stream'){
+      const pond=kind==='pond'
+      check(f,['depth','feather',...(pond?['center','radius','size','yaw']:['points','width'])])
+      assert(world.river&&world.river.enabled!==false,f.id+' needs an active river stage')
+      const {width,depth,speed=.64}=world.river
+      assert(positive(width)&&positive(depth)&&Number.isFinite(speed)&&speed>=0,
+        f.id+' needs positive river width and depth and a non-negative speed')
+      assert(positive(f.depth)&&f.depth>=.12&&f.depth<=12&&feather>=1,
+        f.id+' needs depth in [0.12,12] m and feather of at least 1 m')
+      if(pond){
+        const valid=f.size===undefined?positive(f.radius)&&f.radius>=2:
+          f.radius===undefined&&Array.isArray(f.size)&&f.size.length===2&&f.size.every(n=>Number.isFinite(n)&&n>=4)
+        assert(inside(f.center)&&valid&&Number.isFinite(yaw),
+          f.id+' needs a survey centre, finite yaw and either radius ≥ 2 m or two dimensions ≥ 4 m')
+        return {...f,feather,cos:Math.cos(yaw*Math.PI/180),sin:Math.sin(yaw*Math.PI/180)}
+      }
+      assert(f.width>=3,f.id+' needs at least 3 m of width on the survey grid')
+      return {...f,feather,segments:line(f)}
+    }
     if(kind==='sightline'){
       check(f,['points','width','feather'])
       return {...f,feather,segments:line(f)}
@@ -139,7 +163,7 @@ export function compileLayout(world){
     return result
   }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
-  const envelopes=sites.filter(f=>f.kind!=='boulders'&&f.kind!=='ledge').map(f=>{
+  const envelopes=sites.filter(f=>boxes.has(f.kind)||['clearing','meadow','sightline'].includes(f.kind)).map(f=>{
     const r=(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2)+f.feather
     const points=f.points??[f.center]
     const box={f,l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}
@@ -192,8 +216,9 @@ export function compileLayout(world){
       if(u>=0&&u<=1&&v>=0&&v<=1)return p.id
     }
   }
-  const grades=routes.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
-  return {routes,sites,grades,nearest,windows,cover,reserved,blocker}
+  const water=sites.filter(f=>f.kind==='pond'||f.kind==='stream')
+  const grades=routes.length>0||water.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
+  return {routes,sites,water,grades,nearest,windows,cover,reserved,blocker}
 }
 
 // Pedestrians favour the centre. On a cart road the wheel tracks compact
@@ -225,7 +250,7 @@ export function trailEdge(world,row,x,z,local=false){
 }
 
 export function gradeLayout(world,data){
-  const {routes,sites}=layoutFor(world)
+  const {routes,sites,water}=layoutFor(world)
   const {grid:{origin:[ax,az],width,length}}=world
   const {nx,h,rows}=data,graded=h.slice()
   function visit(l,t,r,b,fn){
@@ -234,6 +259,7 @@ export function gradeLayout(world,data){
       fn(i+nx*j,ax+i,az+j,rows[j])
   }
   liftLedges(world,data,sites,graded,visit)
+  cutWater(world,water,graded,visit)
   const base={...data,h:graded}
   const pads=sites.filter(f=>flat.has(f.kind)).map(f=>({...f,y:f.elevation??sample(base,world,...f.center)}))
   const occupied=new Map()
@@ -243,7 +269,7 @@ export function gradeLayout(world,data){
       const d=featureDistance(f,a,b)
       if(d>=f.feather)return
       if(world.river.enabled!==false){
-        const wet=h[k]<=row.stage
+        const wet=graded[k]<=row.stage
         assert(d>0||!wet&&f.y>row.stage,f.id+' pad enters water at '+a+','+b)
         if(wet)return
       }
@@ -269,7 +295,7 @@ export function gradeLayout(world,data){
           if(d>=r||occupied.has(k))return
           let w=1-ramp(half,r,d)
           if(world.river.enabled!==false){
-            const dy=h[k]-row.stage
+            const dy=graded[k]-row.stage
             assert(d>half||dy>0||path.crossing==='ford',path.id+' enters water at '+x+','+z+'; mark a ford or reroute')
             w*=ramp(0,.52,dy)
           }

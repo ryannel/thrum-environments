@@ -63,7 +63,7 @@ test('a rotated pad has a level interior, smooth skirt and priority over a visit
 })
 
 test('water requires a declared ford, preserves submerged heights and reports wading limits',()=>{
-  const w={...world,paths:[track],river:{...river,enabled:true,width:6}}
+  const w={...world,paths:[track],river:{...river,enabled:true,datum:0,width:6}}
   const data=terrain(x=>Math.abs(x)-1,w)
   assert.throws(()=>gradeLayout(w,data),/enters water/)
   const ford={...w,paths:[{...track,crossing:'ford'}]}
@@ -162,7 +162,7 @@ test('a ledge has a steep face, a tapering back and a dry shelf that can carry a
   const field=gradeLayout({...land,features:[pad,f]},data)
   assert.equal(field[index(-3,1)],5)
   assert.deepEqual(gradeLayout({...land,features:[f,pad]},data),field)
-  const wet={...land,river:{...river,enabled:true,width:3}}
+  const wet={...land,river:{...river,enabled:true,datum:0,width:3}}
   const cross=terrain(x=>Math.abs(x)-1,wet)
   assert.equal(gradeLayout(wet,cross)[index(0,0)],-1)
   assert.throws(()=>gradeLayout(wet,terrain(()=>-1,wet)),/needs dry ground/)

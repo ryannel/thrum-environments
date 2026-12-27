@@ -1,4 +1,4 @@
-import {pathProfiles} from './path-profile.mjs'
+import {pathProfiles,waterProfiles} from './path-profile.mjs'
 import {hasLayout,layoutFor} from './layout.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
@@ -188,7 +188,7 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
   assert.equal(siteReport.heights,area.files['heights.f32'])
   const settings=json(join(s.site,'inputs.json'))
   const grading=settings.spec.grading
-  if(grading)assert.equal(grading.result,siteReport.heights,'The path and pad elevations differ from the design')
+  if(grading)assert.equal(grading.result,siteReport.heights,'The graded elevations differ from the design')
   const original=grading?.source??siteReport.heights
   if(settings.spec.course){
     assert(settings.spec.construction&&scene.construction===settings.spec.construction,'Missing engineered surface')
@@ -224,13 +224,17 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     packedBytes:siteReport.packedBytes,roamMetres:scene.roam?.metres,checkedCanopy:scene.roam?.checkedCanopy,
     description:'Compressed profile and cold upload frames are estimates. The payload excludes runtime overhead and local root attachments.'}
   if(grading)result.earthwork=grading.earthwork
+  if(scene.world.features?.length&&layoutFor(scene.world).water.length){
+    result.waterProfiles=waterProfiles(scene.world,s.data,{height:s.ground,resolution:settings.spec.ground.resolution})
+  }
   if(scene.world.paths?.length){
     result.paths=pathProfiles(scene.world,s.data,scene.game?.player,{
       includeTrail:false,height:s.ground,resolution:settings.spec.ground.resolution
     }).map(p=>p.summary)
   }
   if(scene.game?.delivery)result.budget=budget(result,scene.game.delivery,format)
-  result.ok=!result.paths?.some(p=>p.issues.length)&&(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
+  result.ok=!result.paths?.some(p=>p.issues.length)&&!result.waterProfiles?.some(p=>!p.wet)
+    &&(result.budget?.ok??true)&&!Object.values(metrics.fits).some(s=>s.exposed||s.suspended)
     &&!metrics.stand?.collisions&&!metrics.stand?.overLimit
   return result
 }

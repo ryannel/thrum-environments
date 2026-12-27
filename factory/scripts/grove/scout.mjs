@@ -48,7 +48,7 @@ export function scout(world,layout,{height,page},seed,player={radius:.24},hidden
     if(v.height>3)return v
     const a=v.yaw*Math.PI/180
     const clear=(x,z)=>{
-      if(clearance(x,z)<capsule+.25||!dry&&height(x,z)+z*world.river.fall<-.13)return false
+      if(clearance(x,z)<capsule+.25||!dry&&height(x,z)+z*world.river.fall-(world.river.datum??0)<-.13)return false
       const eye=height(x,z)+v.height
       for(const d of [0,.28,.59,.9,1.25,1.67,2.1,2.54]){
         const u=x+Math.sin(a)*d,w=z-Math.cos(a)*d

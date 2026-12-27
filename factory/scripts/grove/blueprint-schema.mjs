@@ -11,17 +11,20 @@ const path=record({id:text,kind:{enum:['trail','footpath','road']},width:positiv
   length:positive,ascent:number,descent:number,maxGrade:number,gradeLimit:positive,steepest:{anyOf:[point,{type:'null'}]},
   maxDepth:number,issues:list(issue)})
 const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline','boulders','ledge',
-  'anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
+  'pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
   width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:text,
-  count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive},
-  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise'])
+  count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive,depth:positive},
+  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth'])
+const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},
+  shallowest:point,minDepth:number,maxDepth:number,wet:{type:'boolean'}})
 export const blueprintSchema={
   $schema:'http://json-schema.org/draft-07/schema#',
   title:'Grove world blueprint',
   ...record({schema:{const:1},id:text,name:text,units:{const:'metres'},bounds:tuple(4),detail:tuple(4),
     elevation:point,contourInterval:positive,heights:{type:'string',pattern:'^[a-f0-9]{64}$'},
     earthwork:{anyOf:[{type:'null'},record({areaM2:number,cutM3:number,fillM3:number,maxCutM:number,maxFillM:number})]},
-    water:record({enabled:{type:'boolean'},submergedSampleFraction:{type:'number',minimum:0,maximum:1},course:list(point)}),
+    water:record({enabled:{type:'boolean'},submergedSampleFraction:{type:'number',minimum:0,maximum:1},
+      course:list(point),profiles:list(wetProfile)},['profiles']),
     player:record({radius:positive,maxGrade:positive,wadingDepth:{type:'number',minimum:0}}),
     paths:list(path),features:list(feature),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),

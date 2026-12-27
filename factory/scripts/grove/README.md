@@ -243,6 +243,25 @@ All layout coordinates use `[x,z]` in metres. The older river recipe uses `[z,x]
 - **Boulders** use the world's `understory.rock` variants. Add `{"kind":"boulders","id":"narrows","center":[20.85,-14],"radius":7.6,"count":7,"scale":1.75,"yaw":78}` to River Bend's `features` for a riverside outcrop. The radius bounds the whole group. Choose 1–64 main stones (default 5), a largest stone scale of 0.3–3 (default 32% of the radius, capped at 1.6) and optional bedding direction in degrees. Smaller pieces settle down the slope. The generator reports when it cannot place the full count. Increase the radius or reduce scale before removing a protected feature. The final `boulders` report counts main stones and loose talus separately.
 - **Protected surveys** remain unchanged on disk. Imported heights need `surface.detail: true` for grading. Keep racing courses and open layouts on separate surveys. Resolve conflicts with a held tree by adjusting the layout. The generator never releases a choice.
 
+### Cut a pond and a side channel
+
+These two entries in `features` join the river in two places and leave a separate pool on River Bend's west bank. Inspect with `blueprint river-bend --bounds=-38,-39,12,8`. The dashed lines show the design. Shaded water follows the graded triangles.
+
+```json
+[
+  {"kind":"pond","id":"oxbow","center":[-24,-4],"size":[8.6,13.8],"yaw":-19,"depth":1.16,"feather":4},
+  {"kind":"stream","id":"braid","points":[[-2,-34],[-10,-31],[-17,-28],[-20,-21],[-16,-16],[-6,-12]],"width":4.7,"depth":0.74,"feather":3.5}
+]
+```
+
+Give a pond a `radius` of at least 2 m or a full `size` of at least 4 m per axis. Optional `yaw` uses degrees like a pad. Use a stream width of 3–64 m. Both take a `depth` of 0.12–12 m and a bank `feather` of 1–64 m (default 3). The deepest bed wins at a junction. This pass only excavates. An existing deep reach can exceed the requested depth.
+
+The whole reach shares one surface at `river.datum - z * river.fall`. Datum defaults to zero. A datum shift moves procedural relief with the river. Imported elevations remain absolute. Water needs an enabled river with width, depth and a course covering the survey. Set `fall` and `speed` to zero for a level, still lake. A perched lake at a second elevation needs a separate reach.
+
+Read `water.profiles` on the map report, then `waterProfiles` on the finished check. These measure the pond centre and every triangle crossing along the stream axis. A dry crossing fails delivery. The current model follows channels connected upstream and downstream along +Z. A closed pool keeps its water without taking river discharge. Keep both junctions and a dry margin around isolated ponds inside custom water bounds. Check `water.velocity.disconnectedSamples` and `water.flow` in the projection. Surface waves and reflections come from the engine.
+
+### Review the layout
+
 Footpaths wear fastest along the centre. Roads at least 2.4 m wide develop two compacted tracks. The ground recipe's `sweep` controls pockets of gravel and litter beside the tread. Set it to zero to disable the sweep. Open paths default to 0.74 when the recipe omits it. The game must already allow those families and floor densities. The procedure uses world coordinates so crossing paths share a single deposit.
 
 The `earthwork` report measures the combined survey edit before fine ground detail. `areaM2` counts triangles with any changed vertex. `cutM3` and `fillM3` integrate the removed and added material separately, even across a single triangle. `maxCutM` and `maxFillM` measure the largest vertical changes. A layout without grading returns `null`.

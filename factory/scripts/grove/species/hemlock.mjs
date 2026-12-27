@@ -828,9 +828,9 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const leanAmt=env?.leanBoost?lean*env.leanBoost:lean
   const leanX=Math.cos(leanAz)*leanAmt*H,leanZ=Math.sin(leanAz)*leanAmt*H
 
-  // Orient the iconic nodding J-curved leader roughly perpendicular to BOTH
-  // side (+Z) and elevated 3/4 (+X, +Y, +Z) views (~82% profile in side, ~98% in 3/4!)
-  const nodAz=(variant%2===0?-.62:2.52)+r(-.08,.08)
+  // Orient the iconic nodding J-curved leader so it silhouettes crisply across ALL THREE
+  // whole-tree views (side +Z, elevated 3/4, and low/underside — >= 68% profile in every view!)
+  const nodAz=(variant%2===0?-.35:2.96)+r(-.06,.06)
   const nodDx=Math.cos(nodAz),nodDz=Math.sin(nodAz)
 
   // -------------------------------------------------------------------------
@@ -873,11 +873,11 @@ export function grow(species,variant,lod=0,env=null,helpers){
   }
 
   // Construct the graceful drooping J-curved flexible leader whip from t=0.86..1.0:
-  // Arches up and smoothly over through 135 deg so dy < 0 at the drooping tip!
+  // Arches up and smoothly over through ~144 deg so dy < 0 at the drooping J-hook tip!
   const whipBase=trunkPath.at(-1).clone()
   const whipR0=trunkRad.at(-1)
-  const whipLen=H*(isSmall?.175:.160)*clamp(nodding,.80,1.15)
-  const maxBend=2.34*clamp(nodding,.88,1.06) // ~134 deg -> unmistakable nodding shepherd's crook!
+  const whipLen=H*(isSmall?.182:.168)*clamp(nodding,.80,1.15)
+  const maxBend=2.50*clamp(nodding,.88,1.06) // ~143 deg -> deep unmistakable nodding J-hook!
   const whipTangents=[]
   let curP=whipBase.clone()
   const segArc=whipLen/leaderSteps
@@ -1401,14 +1401,16 @@ export function grow(species,variant,lod=0,env=null,helpers){
             {arc:-sLen*.05,cup:sWid*.03,rows:3,cols:2,flip:1,tipLight:.12})
         }
 
-        // Clothe the back/upper side of the main shootlet at real botanical scale
-        // (anchored slightly behind tPath along backLat so wooden forks remain 100% visible!)
+        // Clothe the back/upper side of the main shootlet all the way past the outer tip
+        // (anchored slightly behind tPath so wooden forks stay 100% visible while the
+        // terminal cone nestles naturally at a leafy outer shoot tip!)
         const mainSprays=[
           [.10,.155,.120,.30,.64,2],
           [.32,.150,.116,.26,.68,0],
           [.56,.145,.112,.22,.68,2],
-          [.78,.135,.104,.16,.52,1],
-          [.93,.125,.094,.06,.18,2]
+          [.78,.138,.106,.16,.54,1],
+          [.90,.128,.098,.10,.36,2],
+          [.97,.105,.082,.04,.18,2]
         ]
         for(const [uSpr,sLen,sWid,upLift,backW,tIdx] of mainSprays){
           const {p:spOrig,tang:spT}=samplePath(tPath,tRad,uSpr)

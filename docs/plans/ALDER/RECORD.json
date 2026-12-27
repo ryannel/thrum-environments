@@ -103,7 +103,7 @@
         {
           "verdict": "fail",
           "commit": "73a006d083c2aa729c8fc1f5b44efdabf7ec1125",
-          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "review": ".orchestrate/evidence/ALDER/WP1-review-3.md",
           "items": {
             "WP1.1": "pass",
             "WP1.2": "pass",
@@ -132,6 +132,31 @@
             "turns": 1
           },
           "at": "2026-12-27T00:41:26Z"
+        },
+        {
+          "verdict": "pass",
+          "commit": "07dc0c39eb42ae976972346d7671dca95c93008d",
+          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes (`WP1.1`, `WP1.2`, `WP1.3`, and `WP1.4` all `pass` with zero Must Fix findings). Commit `6b49d0e` (`e7cdaaa63ae5`) resolves Round 3's single Must Fix defect in [alder.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/alder.mjs): outer Order-3 fruiting twigs now retain `2.58\u20132.66 mm` woody radius (`1.66\u00d7\u20131.89\u00d7` thicker than the `1.41\u20131.61 mm` peduncle root) into a short `<= 4.5 mm` closed bud tip, seating every **3D organ** strobile+catkin peduncle `-8 mm` inside the parent twig centerline with zero backward overhangs or sky gaps across `2.6\u00d7` macro zooms, all `8` turntable angles (including `+75\u00b0` side and `-52\u00b0` underside), and all `12` fruiting clusters across `v1`\u2013`v3`. Seen whole and close up beside the [gold-maple.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-maple.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) **gold references**, Red alder (*Alnus rubra*) reads as a natural Pacific Northwest riparian broadleaf tree with fluted pale silver-grey lenticel bark, **collared forks**, photographic doubly-serrated leaves on 3D petioles, and clean MIT-isolated `512\u00d7512` **atlas group** and `< 983 KiB` mesh budgets.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 7462491,
+            "output": 84458,
+            "turns": 1
+          },
+          "at": "2026-12-27T01:13:10Z"
         }
       ],
       "authorised": {
@@ -164,6 +189,13 @@
           "output": 82052,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "07dc0c39eb42ae976972346d7671dca95c93008d",
+        "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+        "checked": "e7cdaaa63ae53a5e750ac579ae33fcfada886a5b",
+        "at": "2026-12-27T01:13:10Z"
       }
     }
   },

@@ -70,7 +70,7 @@
         {
           "verdict": "fail",
           "commit": "038b52dbb3c33701c5ec1b77283e9eb9b0dbdf35",
-          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "review": ".orchestrate/evidence/ALDER/WP1-review-2.md",
           "items": {
             "WP1.1": "pass",
             "WP1.2": "fail",
@@ -99,6 +99,39 @@
             "turns": 1
           },
           "at": "2026-12-27T00:06:08Z"
+        },
+        {
+          "verdict": "fail",
+          "commit": "73a006d083c2aa729c8fc1f5b44efdabf7ec1125",
+          "review": ".orchestrate/evidence/ALDER/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "fail",
+            "WP1.4": "pass"
+          },
+          "findings": [
+            {
+              "name": "Fruiting 3D strobile peduncles hang from sub-pixel pointed twig tips as visually floating capped stalks",
+              "item": "WP1.3",
+              "different": "Round 1's WP1.3 failures (twigs piercing leaf blades without LeafSpace wood registration, and 0.235 m in-crown cameras near-clipping foreground leaves into bare petiole spikes) remain resolved, but commit 2331c08's steeper primary-limb taper (1 - u * 0.94) and wider reach stretch pointed:true fruiting twigs over 25-35 cm down to 0.074-0.10 mm radius at the 95% strobile hook (< 0.5 px wide), leaving the 36x-thicker 5.4 mm capped brown peduncle protruding 4 mm backward into empty air as a visually floating stalk across macro close-ups and turntable angles.",
+              "repeat": false
+            }
+          ],
+          "summary": "WP1 fails (`WP1.1`, `WP1.2`, and `WP1.4` pass; `WP1.3` fails on one new Must Fix regression). Commit `2331c08` resolves Round 2's single Must Fix defect (`WP1.2`): each trunk now curves smoothly above `46\u201350% H` into a continuous arching primary broadleaf crown bough tapering to a `3.5 mm` leafy shoot tip alongside `1\u20132` collared co-dominant sibling boughs, eliminating the mid-crown `16\u201324 cm` pencil-cone stubs across all four variants in macro, play-scale, and standing-player walk-up views while keeping single-tree LOD-0 meshes (`559.5\u2013917.8 KiB < 983 KiB`) and `LeafSpace` leaf-petiole craft intact. However, `2331c08`'s steeper primary-limb taper (`1 - u * 0.94`) and wider crown reach stretch `pointed: true` outer fruiting twigs over `25\u201335 cm` down to `0.074\u20130.10 mm` radius (`< 0.5 px` wide) at the `95%` strobile attachment point, leaving the `36\u00d7`-thicker `5.4 mm` capped brown strobile peduncle protruding `4 mm` backward into open air as a visually floating stalk across macro close-ups and turntable angles (`WP1.3`).",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 6658113,
+            "output": 100665,
+            "turns": 1
+          },
+          "at": "2026-12-27T00:41:26Z"
         }
       ],
       "authorised": {

@@ -348,23 +348,24 @@ function sculptAlderStrobile(wood,origin,hangDir,cfg={}){
 }
 
 // Sculpt one pendulous scaly 3D Red alder male catkin (3.8-5.0 cm drooping curved
-// russet-olive tassel with distinct scalloped bract rings on Strip 3, rooted inside peduncle).
+// russet-olive tassel with distinct scalloped bract rings on Strip 3, rooted cleanly
+// inside its curved descending stalk).
 function sculptAlderCatkin(wood,origin,outHint,cfg,helpers){
-  const {length=.044,radius=.0032,wind=still,r}=cfg
+  const {length=.044,radius=.0029,wind=still,r}=cfg
   const {barkTube}=helpers
   const segs=10
-  const start=plus(origin,outHint,-.003)
+  const start=plus(origin,UP,.0015)
   const pts=[],rads=[]
-  const curveX=outHint.x*.28+r(-.14,.14)
-  const curveZ=outHint.z*.28+r(-.14,.14)
+  const curveX=outHint.x*.24+r(-.12,.12)
+  const curveZ=outHint.z*.24+r(-.12,.12)
   for(let i=0;i<=segs;i++){
     const t=i/segs
     const drop=length*Math.pow(t,.92)
-    const arc=length*.22*Math.sin(t*Math.PI*.82)
+    const arc=length*.20*Math.sin(t*Math.PI*.82)
     pts.push(point(start.x+curveX*arc,start.y-drop,start.z+curveZ*arc))
-    const profile=t<.10?mix(.42,.95,t/.10):Math.sin(Math.pow(t,.72)*Math.PI*.88+.16)
+    const profile=t<.12?mix(.36,.92,t/.12):Math.sin(Math.pow(t,.72)*Math.PI*.88+.16)
     const bractRing=1+.18*Math.sin(t*10*Math.PI)
-    rads.push(Math.max(.0011,radius*profile*bractRing))
+    rads.push(Math.max(.0010,radius*profile*bractRing))
   }
   barkTube(wood,pts,rads,5,3,{
     cap:true,tile:.038,
@@ -379,29 +380,41 @@ function sculptAlderCatkin(wood,origin,outHint,cfg,helpers){
 
 // Sculpt a realistic hanging raceme of 3-4 dark woody 3D alder strobiles (plus
 // optional pendulous scaly male catkins) on branched 3D woody stalks (Strip 2).
-// Every pedicel penetrates deeply into its strobile core so solid bearing() is 100%!
+// The peduncle roots strictly INSIDE the thicker silver-grey parent twig centerline
+// (-8 mm along -twigTang, radius <= 0.74 * twigR), passes straight through the twig's
+// short tapered bud collar (zero backward overhang, zero floating gap), and arcs
+// gracefully outward/downward into the branched strobiles & catkins. Every pedicel
+// penetrates deeply into its strobile core so solid bearing() is 100%!
 function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
-  const {strobileCount=4,includeCatkins=false,scaleFactor=1,wind=still,r,heroDetail=false,space=null}=cfg
+  const {strobileCount=4,includeCatkins=false,scaleFactor=1,twigR=.0022,wind=still,r,heroDetail=false,space=null}=cfg
   const {barkTube}=helpers
+  const twT=twigTang.clone().normalize()
   const out=outDir.clone().normalize()
   const side=point().crossVectors(UP,out)
   if(side.lengthSq()<1e-5)side.set(1,0,0)
   side.normalize()
 
-  const pedLen=.036*scaleFactor*r(.92,1.10)
-  const p0=plus(origin,out,-.004)
-  const p1=plus(origin,out,pedLen*.48).addScaledVector(UP,-pedLen*.15)
-  const p2=plus(origin,out,pedLen).addScaledVector(UP,-pedLen*.48)
-  const pedR=.0020*scaleFactor
-  barkTube(wood,[p0,p1,p2],[pedR*1.15,pedR*.95,pedR*.82],4,2,{
+  // Slender woody alder peduncle strictly narrower than its silver-grey parent twig!
+  const pedR=Math.min(twigR*.80,.00150*scaleFactor)
+  const pedLen=.034*scaleFactor*r(.92,1.08)
+  const axis1=twT.clone().multiplyScalar(.62).addScaledVector(out,.38).addScaledVector(UP,-.20).normalize()
+  const axis2=out.clone().multiplyScalar(.64).addScaledVector(twT,.22).addScaledVector(UP,-.72).normalize()
+
+  const p0=plus(origin,twT,-.008)
+  const pJoin=plus(origin,twT,.0055)
+  const p1=plus(pJoin,axis1,pedLen*.46)
+  const p2=plus(p1,axis2,pedLen*.56)
+  const rRoot=Math.min(twigR*.72,pedR*.94)
+  const rJoin=Math.min(twigR*.82,pedR*1.02)
+  barkTube(wood,[p0,pJoin,p1,p2],[rRoot,rJoin,pedR*.94,pedR*.78],heroDetail?5:4,2,{
     cap:true,tile:.08,color:[.92,.89,.85],wind:()=>wind
   })
-  if(space)space.path([p0,p1,p2],.014*scaleFactor)
+  if(space)space.path([p0,pJoin,p1,p2],.014*scaleFactor)
 
   const centers=[]
   for(let k=0;k<strobileCount;k++){
-    const u=strobileCount===1?1:mix(.44,1.0,k/(strobileCount-1))
-    const forkPt=u<.5?p0.clone().lerp(p1,u*2):p1.clone().lerp(p2,(u-.5)*2)
+    const u=strobileCount===1?1:mix(.30,1.0,k/(strobileCount-1))
+    const forkPt=u<.5?pJoin.clone().lerp(p1,u*2):p1.clone().lerp(p2,(u-.5)*2)
     const fanSign=k===strobileCount-1?0:(k%2?1:-1)
     const spreadAz=fanSign*r(.54,.96)
     const sDir=out.clone().multiplyScalar(Math.cos(spreadAz)*.74)
@@ -414,7 +427,7 @@ function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
     const hangDir=sDir.clone().multiplyScalar(.42).addScaledVector(UP,-.90).normalize()
     const stalkEnd=plus(coneOrigin,hangDir,coneLen*.45)
     const midStalk=plus(forkPt,sDir,stalkLen*.54).addScaledVector(UP,-.002)
-    barkTube(wood,[plus(forkPt,sDir,-.0025),midStalk,coneOrigin,stalkEnd],[pedR*.84,pedR*.72,pedR*.66,pedR*.58],4,2,{
+    barkTube(wood,[plus(forkPt,sDir,-.0012),midStalk,coneOrigin,stalkEnd],[pedR*.80,pedR*.70,pedR*.64,pedR*.56],4,2,{
       cap:true,tile:.06,color:[.92,.89,.85],wind:()=>wind
     })
     const {center,tip}=sculptAlderStrobile(wood,coneOrigin,hangDir,{
@@ -425,13 +438,17 @@ function sculptAlderFruitingCluster(wood,origin,twigTang,outDir,cfg,helpers){
   }
 
   if(includeCatkins){
-    const catkinAnchor=p1.clone().lerp(p2,.38)
+    const catkinAnchor=p1.clone().lerp(p2,.28)
     for(let c=0;c<2;c++){
       const cSide=c===0?-1:1
-      const cOff=plus(catkinAnchor,side,cSide*.011).addScaledVector(out,.006)
-      barkTube(wood,[catkinAnchor,cOff],[pedR*.72,pedR*.58],3,2,{tile:.06,color:[.92,.89,.85],wind:()=>wind})
+      const cMid=plus(catkinAnchor,side,cSide*.0055).addScaledVector(out,.004).addScaledVector(UP,-.003)
+      const cOff=plus(catkinAnchor,side,cSide*.0105).addScaledVector(out,.006).addScaledVector(UP,-.009)
+      const cEmbed=plus(cOff,UP,-.0045)
+      barkTube(wood,[catkinAnchor,cMid,cOff,cEmbed],[pedR*.68,pedR*.58,pedR*.50,pedR*.44],4,2,{
+        cap:true,tile:.06,color:[.92,.89,.85],wind:()=>wind
+      })
       const tip=sculptAlderCatkin(wood,cOff,out.clone().addScaledVector(side,cSide*.55).normalize(),{
-        length:.044*scaleFactor*r(.90,1.12),radius:.0032*scaleFactor,wind,r
+        length:.044*scaleFactor*r(.90,1.12),radius:.0029*scaleFactor,wind,r
       },helpers)
       if(space)space.path([cOff,tip],.010*scaleFactor)
       centers.push(cOff.clone().lerp(tip,.42))
@@ -509,7 +526,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
   const trunkSides=lod===0?12:lod===1?6:5
   const limbSides=lod===0?7:lod===1?5:4
   const secSides=lod===0?4:lod===1?4:3
-  const twigSides=lod===0?3:3
+  const twigSides=lod===0?4:3
 
   // Natural broadleaf alder leaf scale (~19-29 cm median across sapling to 12 m canopy)
   const treeLeafBase=mix(.200,.295,clamp((H-3.4)/8.8))
@@ -522,7 +539,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
   let bestShootScore=-Infinity
 
   // Exterior hero strobile camera sightline frustum clearance (populated in Phase 2)
-  let heroFocus=null,heroEye=null,heroCamDir=null
+  let heroFocus=null,heroJoin=null,heroEye=null,heroCamDir=null
   // Track placed leaves so we can choose an exterior, zero-piercing leaf-petiole close-up!
   const leafRecords=[]
 
@@ -531,15 +548,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const mid=plus(bladeBase,bladeDir,bladeSize*.5)
     const tip=plus(bladeBase,bladeDir,bladeSize)
     const pts=[bladeBase,mid,tip]
-    // Check both the sightline cone [heroFocus + 0.03*camDir .. heroEye + 0.14*camDir]
-    // AND an exclusion ball around the lens so zero triangles can ever straddle cz <= 0.008!
+    // Check sightline cones from both the strobile cluster centroid AND the twig-to-peduncle
+    // join out to the exterior lens, plus a lens exclusion ball so zero triangles near-clip!
     const segA=plus(heroFocus,heroCamDir,.035)
     const segB=plus(heroEye,heroCamDir,.18)
+    const joinA=heroJoin?plus(heroJoin,heroCamDir,.018):null
     for(const pt of pts){
       const dEye=pt.distanceTo(heroEye)
       if(dEye<.22+bladeSize*.65)return true
       const dSeg=pointToSegmentDist(pt,segA,segB)
       if(dSeg<.12+bladeSize*.48)return true
+      if(joinA&&pointToSegmentDist(pt,joinA,segB)<.06+bladeSize*.34)return true
     }
     return false
   }
@@ -592,7 +611,7 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const rolledAcross=across.clone().applyAxisAngle(along,rollAngle)
         const rolledNormal=normal.clone().applyAxisAngle(along,rollAngle)
 
-        const targetSize=treeLeafBase*sizeScale*mix(1.10,.88,u)*r(.88,1.14)*(lod===2?2.15:lod===1?1.38:1)
+        const targetSize=treeLeafBase*sizeScale*mix(1.10,.88,u)*r(.88,1.14)*(lod===2?2.15:lod===1?1.56:1)
         let placed
         if(lod===0){
           // LeafSpace now sees ALL wood segments registered in Phase 1 + earlier leaves!
@@ -696,18 +715,21 @@ export function grow(species,variant,lod=0,env=null,helpers){
       ))
       const flare=parentSocket?1:(i===0?1.52:i===1?1.20:i===2?1.06:1)
       // Sturdy trunk taper up to splitFrac, then smooth continuous bough taper all the
-      // way down to a slender 3.5 mm leafy shoot tip at t = 1.0!
+      // way down to a slender 1.9 mm leafy shoot tip at t = 1.0!
       const rad=t<=splitFrac
         ?tR*Math.pow(1-t*.66,.88)*flare
-        :mix(rAtSplit,.0035,Math.pow(uCrown,.90))
-      tRad.push(Math.max(.0035,rad))
+        :mix(rAtSplit,.0019,Math.pow(uCrown,.88))
+      tRad.push(Math.max(.0019,rad))
     }
 
     function uCrownWind(t){return clamp((t-splitFrac)/(1-splitFrac),0,1)*.52}
 
     const thisTrunkSides=isTwinSecond&&lod===0?8:trunkSides
-    const trunkSocket=growWoodStem(wood,tPath,tRad,thisTrunkSides,strip,{
-      cap:true,aspect:3.7,
+    const tTipTang=tPath.at(-1).clone().sub(tPath.at(-2)).normalize()
+    const tWoodPath=lod===0?[...tPath,plus(tPath.at(-1),tTipTang,.008)]:tPath
+    const tWoodRad=lod===0?[...tRad,0]:tRad
+    const trunkSocket=growWoodStem(wood,tWoodPath,tWoodRad,thisTrunkSides,strip,{
+      pointed:lod===0,cap:lod>0,aspect:3.7,
       flute:parentSocket
         ?undefined
         :(t,dir,a)=>1+.12*Math.pow(1-t,3.4)*Math.cos(a*5+variant*1.7+ti),
@@ -737,12 +759,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
         plus(base,point(sdx*secLen*.50-sdz*sBend,secRise*.58,sdz*secLen*.50+sdx*sBend),1),
         plus(base,point(sdx*secLen,secRise*.94,sdz*secLen),1)
       ]
-      const sR0=Math.min(parentR*.44,Math.max(.0024,secLen*.024))
-      const sRad=[sR0,sR0*.68,Math.max(.0016,sR0*.40)]
+      const sR0=Math.min(parentR*.46,Math.max(.0034,secLen*.026))
+      const sR1=Math.min(sR0*.88,Math.max(.0028,sR0*.76))
+      const sR2=Math.min(sR1*.86,Math.max(.0018,sR0*.54))
+      const sRad=[sR0,sR1,sR2]
+      const sEndTang=sPath[2].clone().sub(sPath[1]).normalize()
+      const sWoodPath=lod===0?[...sPath,plus(sPath[2],sEndTang,.008)]:sPath
+      const sWoodRad=lod===0?[...sRad,0]:sRad
 
       let secSock=null
       if(lod<2||isLastSec){
-        secSock=growWoodStem(wood,sPath,sRad,secSides,strip,{
+        secSock=growWoodStem(wood,sWoodPath,sWoodRad,secSides,strip,{
           pointed:true,aspect:3.5,
           color:limbBarkColor,
           wind:(u,p)=>pinnedWind(clamp(hNorm+su*.25),clamp(su*.80+u*.18),0,bPhase,p)
@@ -759,7 +786,8 @@ export function grow(species,variant,lod=0,env=null,helpers){
       // Order 3: Fine outer leaf-bearing twigs forking off outer secondary branches (LOD 0)
       if(lod===0&&secSock){
         const twOrigin=sPath[0].clone().lerp(sPath[1],.54)
-        const twR0=Math.min(sRad[1]*.48,Math.max(.0018,.0028))
+        const sRadAtTw=mix(sRad[0],sRad[1],.54)
+        const twR0=Math.min(sRadAtTw*.62,.0038)
         const twSign=-sideSign
         const twAz=subAz+twSign*r(.48,.84)
         const twLen=secLen*r(.44,.58)
@@ -770,8 +798,14 @@ export function grow(species,variant,lod=0,env=null,helpers){
           plus(twOrigin,point(tdx*twLen*.52-tdz*twBend,twLen*.24,tdz*twLen*.52+tdx*twBend),1),
           plus(twOrigin,point(tdx*twLen,twLen*.34,tdz*twLen),1)
         ]
-        const twRad=[twR0,twR0*.68,Math.max(.0014,twR0*.44)]
-        growWoodStem(wood,twPath,twRad,twigSides,strip,{
+        const twR1=Math.min(twR0*.90,Math.max(.0024,twR0*.84))
+        const twR2=Math.min(twR1*.90,Math.max(.0020,twR0*.70))
+        const twRad=[twR0,twR1,twR2]
+        const twEndTang=twPath[2].clone().sub(twPath[1]).normalize()
+        const twTipLen=Math.min(.0045,twR2*2.0)
+        const twWoodPath=[...twPath,plus(twPath[2],twEndTang,twTipLen)]
+        const twWoodRad=[...twRad,0]
+        growWoodStem(wood,twWoodPath,twWoodRad,twigSides,strip,{
           pointed:true,aspect:3.5,
           color:twigBarkColor,
           wind:(u,p)=>pinnedWind(clamp(hNorm+.25),clamp(su*.86+u*.14),0,bPhase,p)
@@ -787,19 +821,24 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const twEnd=twPath[2]
         const outRad=point(twEnd.x,0,twEnd.z)
         const rOut=outRad.length()
-        if(canHoldStrobile&&strobiles>0&&rOut>reach*.42){
-          const azSector=Math.floor((((Math.atan2(twEnd.z,twEnd.x)%TAU)+TAU)%TAU)/(TAU/4))
-          const sunScore=twEnd.x*sunDir.x+twEnd.z*sunDir.z+rOut*1.8+(twEnd.y/H)*.4
-          allStrobileHooks.push({
-            score:sunScore,
-            rOut,
-            azSector,
-            pt:twPath[1].clone().lerp(twPath[2],.95),
-            tang:twPath[2].clone().sub(twPath[1]).normalize(),
-            out:outRad.clone().normalize(),
-            wind:windTuple(wProf,clamp(hNorm+.25),clamp(su*.90),.14,bPhase),
-            shootIdx
-          })
+        if(canHoldStrobile&&strobiles>0&&rOut>reach*.42&&twR2>=.0019){
+          const outN=outRad.clone().normalize()
+          const align=twEndTang.dot(outN)
+          if(align>-.15){
+            const azSector=Math.floor((((Math.atan2(twEnd.z,twEnd.x)%TAU)+TAU)%TAU)/(TAU/4))
+            const sunScore=twEnd.x*sunDir.x+twEnd.z*sunDir.z+rOut*1.8+(twEnd.y/H)*.4+align*1.4
+            allStrobileHooks.push({
+              score:sunScore,
+              rOut,
+              azSector,
+              pt:twEnd.clone(),
+              twigR:twR2,
+              tang:twEndTang,
+              out:outN,
+              wind:windTuple(wProf,clamp(hNorm+.25),clamp(su*.90),.14,bPhase),
+              shootIdx
+            })
+          }
         }
 
         if(strobiles===0&&hNorm>.42&&rOut>reach*.44){
@@ -841,12 +880,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
           Math.max(.35,p0.y+rise),
           p0.z+dz*dist+dx*wob
         ))
-        bRad.push(Math.max(.0035,r0*Math.pow(1-u*.94,.88)))
+        bRad.push(s===segs
+          ?Math.max(.0018,Math.min(.0024,r0*.10))
+          :Math.max(.0042,r0*Math.pow(1-u*.84,.82)))
       }
 
       const thisLimbSides=canSampleCollar&&lod===0?10:limbSides
-      const limbSock=growWoodStem(wood,bPath,bRad,thisLimbSides,strip,{
-        cap:true,aspect:3.6,
+      const bTipTang=bPath.at(-1).clone().sub(bPath.at(-2)).normalize()
+      const bWoodPath=lod===0?[...bPath,plus(bPath.at(-1),bTipTang,.008)]:bPath
+      const bWoodRad=lod===0?[...bRad,0]:bRad
+      const limbSock=growWoodStem(wood,bWoodPath,bWoodRad,thisLimbSides,strip,{
+        pointed:lod===0,cap:lod>0,aspect:3.6,
         color:limbBarkColor,
         wind:(u,p)=>pinnedWind(clamp(hNorm+u*(1-hNorm)*.35),u*.78,0,bPhase,p)
       },{parent:lod<2?parentSock:null,support:lod===0,detail:lod===0,report:lod<2?joints:null})
@@ -1041,28 +1085,38 @@ export function grow(species,variant,lod=0,env=null,helpers){
       const res=sculptAlderFruitingCluster(wood,hk.pt,hk.tang,clusterOut,{
         strobileCount:isHero?4:3,
         includeCatkins:isHero,
-        scaleFactor:isHero?1.18:1.0,
+        scaleFactor:isHero?1.14:1.0,
+        twigR:hk.twigR,
         heroDetail:isHero,
         wind:hk.wind,
         space,
         r
       },helpers)
 
+      const spurShoot=pendingShoots[hk.shootIdx]
       if(isHero){
         // Cap the hero fruiting spur cleanly with the terminal strobile raceme & catkins
-        const spurShoot=pendingShoots[hk.shootIdx]
-        if(spurShoot){spurShoot.opt.isTerminal=false;spurShoot.opt.uEnd=.58}
+        // while keeping leaves along the lower 70% of the sturdy woody shoot!
+        if(spurShoot){spurShoot.opt.isTerminal=false;spurShoot.opt.uEnd=.70}
         const sideView=point(-clusterOut.z,0,clusterOut.x).normalize()
         const viewSide=sideView.dot(sunDir)>0?sideView:sideView.clone().negate()
         // Exterior telephoto macro lens: eye sits 0.60 m OUTSIDE the crown (fov 15 deg ->
-        // ~0.16 m crisp macro framing!) eliminating near-plane leaf discard completely!
-        const camDir=clusterOut.clone().multiplyScalar(.82)
+        // ~0.16 m crisp macro framing!) eliminating near-plane leaf discard completely and
+        // framing the silver-grey twig-to-peduncle join in clear side profile!
+        let camDir=clusterOut.clone().multiplyScalar(.82)
           .addScaledVector(viewSide,.42)
           .addScaledVector(sunDir,.24)
           .addScaledVector(UP,-.10).normalize()
-        const focus=res.centroid.clone()
+        if(Math.abs(camDir.dot(hk.tang))>.68){
+          camDir=clusterOut.clone().multiplyScalar(.54)
+            .addScaledVector(viewSide,.78)
+            .addScaledVector(sunDir,.18)
+            .addScaledVector(UP,-.08).normalize()
+        }
+        const focus=res.centroid.clone().lerp(res.peduncleStart,.14)
         const eyePt=plus(focus,camDir,.60)
         heroFocus=focus.clone()
+        heroJoin=res.peduncleStart.clone()
         heroEye=eyePt.clone()
         heroCamDir=camDir.clone()
         sampleStrobile={
@@ -1071,6 +1125,11 @@ export function grow(species,variant,lod=0,env=null,helpers){
           eye:eyePt.toArray(),
           width:.16,fov:15
         }
+      }else if(spurShoot){
+        // Non-hero fruiting twigs terminate cleanly in their strobile raceme rather than
+        // sprouting an overlapping terminal leaf spray through the hanging cones.
+        spurShoot.opt.isTerminal=false
+        spurShoot.opt.uEnd=.86
       }
     }
   }

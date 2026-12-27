@@ -11,6 +11,7 @@ import {read,asModel,rotation} from './read.mjs'
 import {Model} from './mesh.mjs'
 import {basis} from './basis.mjs'
 import {propMaterial} from './prop.mjs'
+import {attachPoints} from './prop-light.mjs'
 import {point,noise,ramp,mix,clamp} from './math.mjs'
 import {rawImage} from './materials.mjs'
 import {Document} from './gltf.mjs'
@@ -285,6 +286,8 @@ export async function embedTile(source,doc,scratch,report){
     const orientation=new Quaternion(),size=new Vector3()
     new Matrix4().fromArray(cooked.flat()).decompose(new Vector3(),orientation,size)
     doc.place(asset,{id,x,y,z,rotation:orientation.toArray(),scale:size.toArray(),extras:{id,asset}})
+    attachPoints(doc,model.lights)
+    if(model.lights.length)report.lights=(report.lights??0)+model.lights.length
     report.nodes++
     report.triangles+=model.triangles
     report.embeds=(report.embeds??0)+1
@@ -336,7 +339,7 @@ export async function portable(source,out,side=2048,levelIndex=1){
     report.materials=doc.g.materials.length
     report.bytes=statSync(path).size
     report.sha256=fileHash(path)
-    assert.equal(doc.g.nodes.length,report.nodes+1)
+    assert.equal(doc.g.nodes.length,report.nodes+1+(report.lights??0))
     renameSync(path,join(out,file))
     save(join(out,source.id+'.json'),report)
     return report

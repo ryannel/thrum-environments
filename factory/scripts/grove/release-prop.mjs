@@ -8,6 +8,7 @@ import {local} from './project.mjs'
 import {Document} from './gltf.mjs'
 import {asModel} from './read.mjs'
 import {decodeProp,propMaterial} from './prop.mjs'
+import {attachPoints} from './prop-light.mjs'
 import {basis} from './basis.mjs'
 import {finish} from './geometry-finish.mjs'
 
@@ -64,11 +65,13 @@ export async function releaseProp(game,pack,{id,levels}){
     assert.equal(stats.triangles,level.triangles)
     if(i)assert(stats.bytes<lods[i-1].bytes,name+' saves no bytes in the published file')
     doc.place(name)
+    attachPoints(doc,model.lights)
     lods.push({scene:i,name,distance:level.distance,bytes:stats.bytes,triangles:stats.triangles,
+      ...(model.lights.length?{lights:model.lights}:{}),
       size:level.size,bearing:level.bearing})
   }
   assert.equal(doc.tangentFallbacks,0,'Invalid tangent frames in '+id)
-  doc.g.scenes=doc.g.nodes.map(({name},i)=>({name,nodes:[i]}))
+  doc.g.scenes=doc.g.scenes[0].nodes.map(i=>({name:doc.g.nodes[i].name,nodes:[i]}))
   doc.write(pack,id)
   return {biome:'props',lods,materials:materials.size}
 }

@@ -145,6 +145,18 @@ struct Light {
     radius: f32,
     candela: [f32; 3],
 }
+impl Light {
+    fn point(&self) -> thrum_app::sky::PointLight {
+        thrum_app::sky::PointLight {
+            position: self.position,
+            radius: self.radius,
+            candela: self.candela,
+            cone: None,
+            body: [[0.; 3]; 3],
+            carried: None,
+        }
+    }
+}
 #[derive(Deserialize)]
 struct Manifest {
     scatter: Option<scatter::Layer>,
@@ -278,19 +290,7 @@ fn compose(spec: Manifest, data: Contents, host: Option<SkyGame>) -> Result<Scen
             s.exposure_compensation_ev = exposure;
         })
         .with_ground(None)
-        .with_local_lights(
-            lights
-                .into_iter()
-                .map(|s| thrum_render::synthetic::SyntheticPointLight {
-                    position: s.position,
-                    radius: s.radius,
-                    candela: s.candela,
-                    cone: None,
-                    body: [[0.; 3]; 3],
-                    carried: None,
-                })
-                .collect(),
-        )
+        .with_local_lights(lights.iter().map(Light::point).collect())
         .with_presentation_camera(move |_| *lens.lock().unwrap())
     });
     if !provided {

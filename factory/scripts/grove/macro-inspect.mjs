@@ -77,7 +77,7 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
       const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(W-1,Math.ceil(Math.max(ax,bx,cx)))
       const y0=Math.max(0,Math.floor(Math.min(ay,by,cy))),y1=Math.min(H-1,Math.ceil(Math.max(ay,by,cy)))
       const den=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay)
-      if(Math.abs(den)<1e-4)continue
+      if(Math.abs(den)<1e-4||s.frontOnly&&den>0)continue
       const iz0=1/za,iz1=1/zb,iz2=1/zc
       for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
         const w1=((x+.5-ax)*(cy-ay)-(y+.5-ay)*(cx-ax))/den
@@ -88,6 +88,11 @@ export function renderView(model,textures,camPos,target,fovDeg,W=512,H=512,{bg=[
         const idx=y*W+x
         if(depth>=zbuf[idx])continue
         const b0=w0*iz0*depth,b1=w1*iz1*depth,b2=w2*iz2*depth
+        if(s.shade){
+          s.shade(buf,idx*3,eye,ia,ib,ic,b0,b1,b2,den>0)
+          zbuf[idx]=depth
+          continue
+        }
         let tr=255,tg=255,tb=255
         if(tex){
           const u=b0*s.uv[2*ia]+b1*s.uv[2*ib]+b2*s.uv[2*ic]

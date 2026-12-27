@@ -20,7 +20,7 @@ const imageFile=file=>file.replace(/\.png$/,'.map.png')
 export async function publishEmbeds(source,dir,check,textures){
   if(!source.scene.embeds)return
   const {models,placements}=await loadEmbeds(source)
-  const meshes=new Map(),draws=[],path=join(dir,'source')
+  const meshes=new Map(),draws=[],lights=[],path=join(dir,'source')
   let meshCount=0,triangles=0
   for(const model of models.values()){
     for(const [name,{file:source,data,width,height,linear}] of model.maps){
@@ -56,6 +56,12 @@ export async function publishEmbeds(source,dir,check,textures){
     meshes.set(id,parts)
   }
   for(const p of placements){
+    // The full placement already includes the span ratio. A point on a
+    // stretched rail must move with its socket, even for cached meshes.
+    for(const {position,color,intensity,range} of p.lights??[]){
+      const candela=color.map(c=>c*intensity)
+      if(candela.some(Boolean))lights.push({position,candela,radius:range})
+    }
     const {ratio,key,matrix}=rigidProp(p)
     const scales=matrix.slice(0,3).map(axis=>Math.hypot(...axis))
     assert(Math.min(...scales)>0&&Math.max(...scales)/Math.min(...scales)<1.00001,
@@ -66,5 +72,5 @@ export async function publishEmbeds(source,dir,check,textures){
       triangles+=part.triangles
     }
   }
-  return {meshCount,placements:placements.length,draws,triangles}
+  return {meshCount,placements:placements.length,draws,triangles,...(lights.length?{lights}:{})}
 }

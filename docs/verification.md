@@ -198,6 +198,21 @@ Godot 4.5.1 cast 105 rays at the physical treads per world and drove a capsule f
 
 Reversing the page build order in a fresh offline install reproduced all checked files byte for byte. The pond edit reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. All 74 Metal views were clear of clipping. Shared meshes used 56,392,200 and 24,713,540 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes. Both standalone WebGPU exports passed 35 captures each after unpacking, including two manual movement checks apiece. The browser chose RGBA8 on Apple silicon. These texture sizes apply to ASTC only.
 
+### Check a lantern line
+
+Run the layout study with `--lamps --crossing --edit --cold --metal` and repeat in a fresh directory with `--lamps --crossing --edit --godot`. Add `--craft` for the local plant, material and prop reviews. [The lantern](../factory/scripts/grove/integration/waylamp.mjs) uses a wood post, a metal boot, a raised enamel marker, a fluted luminous lens and a folded copper cap. Each of the three posts carries two 20 cd sources with 6.4 m range on the trail side. The three supplied levels use 3,944, 896 and 484 triangles. The study seats the nearest level.
+
+[The paired capture test](../factory/scripts/grove/integration/lamplight.mjs) runs the same cameras at dusk. The control keeps the glowing lens and removes just the fitted point lights. It checks matching scene data, poses, simulation times and resolution before comparing pixels. For `Boot` and `Lane`, a pixel in the lower third counts when red rises by at least 15 levels out of 255 and its rise exceeds the blue change by at least 15. More than 1% of that region must respond. This catches a trapped source inside an opaque housing. Judge the material, glare and shadow shape separately.
+
+The ten-camera lighting check on [Thrum d947b9d](https://github.com/thrum-engine/thrum/commit/d947b9d449db29845bc44a2c4049d27a7ff822bc) included the two flights of stairs, shelter and retaining wall with the stock planting. All 20 Metal frames had active water and zero clipped pixels. Chrome 159 WebGPU inspected 13 captures in each world and walked 2.85 m by keyboard. The inspector reported no failures. Chrome also logged the zero-instance draw warning seen in the starter test. The totals below include live cover and use MiB.
+
+| World | Metal ASTC4x4 | Metal geometry | Metal upload bound | Chrome RGBA8 | Chrome geometry |
+|---|---:|---:|---:|---:|---:|
+| River Bend | 63.920 | 61.609 | 7.978 | 110.266 | 61.610 |
+| Cinder Reach | 63.765 | 45.290 | 7.828 | 109.093 | 45.297 |
+
+The Rust Field Station with its own controller, configured for a 1.65 m eye and 1.78 m/s walk, recorded five views and 120 ground contacts over 3.56 m in each world. Godot 4.5.1 read back all six light nodes per world. The largest position difference from the fit was under 0.002 mm. This headless check covers position, range, colour and energy. It does not measure rendered brightness.
+
 ### Load extensions in the receiving game
 
 Run the layout study with `--local --crossing --cold --metal` and in a new directory with `--local --crossing --godot`. [The fixture](../factory/scripts/grove/integration/local-garden.mjs) moves the inline climate, family selection, density and a material into game-owned files. It adds two forms of a local ground plant, an unfinished module that throws if executed, and the same game-provided structures and bridge. `--local --plan` exercises discovery and both surveys without loading the species or a mesh.

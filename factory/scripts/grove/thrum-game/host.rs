@@ -79,6 +79,12 @@ impl Environment {
     pub fn exposure(&self) -> f32 {
         self.recipe.exposure
     }
+    /// World-space sources from fitted props and the selected lighting.
+    /// Combine these with gameplay lights before attaching the scene.
+    /// Attaching an environment leaves the host's lighting in control.
+    pub fn local_lights(&self) -> Vec<thrum_app::sky::PointLight> {
+        self.recipe.lights.iter().map(Light::point).collect()
+    }
     pub fn eye(&self) -> [f32; 3] {
         self.recipe.shots[0].eye
     }

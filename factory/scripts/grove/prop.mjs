@@ -9,6 +9,7 @@ import {MeshoptDecoder} from 'meshoptimizer'
 import validator from 'gltf-validator'
 import sharp from 'sharp'
 import {sha} from './files.mjs'
+import {punctual,readPoint} from './prop-light.mjs'
 
 function chunks(bytes){
   assert(bytes.length>28&&bytes.readUInt32LE(0)===0x46546c67&&bytes.readUInt32LE(4)===2&&
@@ -23,7 +24,7 @@ function chunks(bytes){
   assert(!doc.animations?.length&&!doc.skins?.length&&doc.meshes?.every(m=>m.primitives.every(p=>
     !p.targets&&[4,5,6].includes(p.mode??4))),'Use static triangle meshes without rigs, morphs or animation')
   for(const name of doc.extensionsRequired??[])
-    assert(['KHR_mesh_quantization','EXT_meshopt_compression',glow].includes(name),'Unsupported required GLB extension '+name)
+    assert(['KHR_mesh_quantization','EXT_meshopt_compression',glow,punctual].includes(name),'Unsupported required GLB extension '+name)
   return {doc,bin:bytes.subarray(end+8)}
 }
 
@@ -116,11 +117,12 @@ export async function decodeProp(bytes){
   }}))
   const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
   scene.updateMatrixWorld(true)
-  const geometry=[],bounds=new Box3(),paints=new Map(),textured=new Set(),sided=new Set()
+  const geometry=[],lights=[],bounds=new Box3(),paints=new Map(),textured=new Set(),sided=new Set()
   const {maps,texture,surface}=images(doc,bin)
   const point=new Vector3()
   let triangles=0,meshBytes=0
   scene.traverse(node=>{
+    if(node.isLight)lights.push(readPoint(node))
     if(!node.isMesh)return
     assert(!node.isInstancedMesh&&!node.isSkinnedMesh,'Apply instancing or deformation before embedding')
     const slot=node.material.userData.slot??-1
@@ -177,10 +179,11 @@ export async function decodeProp(bytes){
     if(p[i*3+1]<=bounds.min.y+.0001)feet.expandByPoint(point.fromArray(p,i*3))
   const pivot=feet.getCenter(new Vector3())
   pivot.y=bounds.min.y
+  for(const light of lights)point.fromArray(light.position).sub(pivot).toArray(light.position)
   // Bake child transforms but retain a single placement matrix for the game.
   for(const {attributes:{POSITION:p}} of geometry)for(let i=0;i<p.length;i+=3)
     point.fromArray(p,i).sub(pivot).toArray(p,i)
-  return {hash:sha(bytes),bytes,geometry,paints,maps,textured,sided,triangles,meshBytes,pivot:pivot.toArray(),
+  return {hash:sha(bytes),bytes,geometry,lights,paints,maps,textured,sided,triangles,meshBytes,pivot:pivot.toArray(),
     size:bounds.getSize(new Vector3()).toArray(),warnings:issues.numWarnings}
 }
 

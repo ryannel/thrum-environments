@@ -8,6 +8,7 @@ import {Matrix4,Vector3} from 'three'
 import {fileHash,json,publish,save,stamp,tools} from './files.mjs'
 import {local} from './project.mjs'
 import {decodeProp,checkProp} from './prop.mjs'
+import {fittedPoints} from './prop-light.mjs'
 import {bearing,wallBodies,worldXZ} from './foundation.mjs'
 import {layoutFor} from './layout.mjs'
 import {seatLine} from './line-seat.mjs'
@@ -93,7 +94,7 @@ export async function planEmbeds(terrain,root,world,player,devices={}){
       kind:'walkway',inputs,piles,maxError,thickness,braces,ties})
   }
   const manifest={assets,images,instances,lines,...(walkways.length?{walkways}:{})}
-  const code=['embed-plan','prop','foundation',...(lines.length?['dresser','line-clearance','line-seat','path-profile','wall-seat','support']:[])]
+  const code=['embed-plan','prop','prop-light','foundation',...(lines.length?['dresser','line-clearance','line-seat','path-profile','wall-seat','support']:[])]
   if(walkways.length)code.push('walkway','walkway-check','walkway-mesh','support','gltf','basis','path-profile','../world/deck')
   return {models,manifest,player,key:stamp([manifest,...code.map(k=>fileHash(join(tools,k+'.mjs')))])}
 }
@@ -142,6 +143,10 @@ export function seatEmbeds(plan,world,ground,resolution=1){
     placements.push({...row,runs:f.runs,support})
   }
   assert.equal(new Set(placements.map(p=>p.id)).size,placements.length,'Duplicate GLB placement ID')
+  for(const p of placements){
+    const points=fittedPoints(plan.models.get(p.asset).lights,p.cooked)
+    if(points.length)p.lights=points
+  }
   return {schema:1,up:'+Y',units:'metres',assets,images,placements}
 }
 export function saveEmbeds(dir,plan,manifest){
@@ -158,6 +163,11 @@ export async function loadEmbeds({site,siteReport}){
     const model=await decodeProp(readFileSync(join(site,file)))
     assert.equal(model.hash,sha256)
     models.set(key,model)
+  }
+  for(const p of placements){
+    const points=fittedPoints(models.get(p.asset).lights,p.cooked)
+    if(p.lights)assert.deepEqual(p.lights,points,'Mismatched light positions on '+p.id)
+    if(points.length)p.lights=points
   }
   return {models,placements}
 }

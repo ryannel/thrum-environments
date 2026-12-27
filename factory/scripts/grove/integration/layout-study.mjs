@@ -2,7 +2,7 @@
 // from a new directory without changing the shipped recipes or held trees.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {copyFileSync,existsSync,mkdirSync,readdirSync,readFileSync} from 'node:fs'
+import {copyFileSync,existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {join,resolve,basename} from 'node:path'
 import {tools,json,save,fileHash} from '../files.mjs'
 import {init,doctor} from '../project.mjs'
@@ -15,8 +15,8 @@ import {localGarden} from './local-garden.mjs'
 import {perspectiveStudy} from './perspective.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot','--local','--craft','--edit','--perspective'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft] [--edit] [--perspective]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--lamps','--walls','--terraces','--crossing','--godot','--local','--craft','--edit','--perspective'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--lamps] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft] [--edit] [--perspective]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -45,7 +45,8 @@ const crossing=flags.includes('--crossing'),terraces=crossing||flags.includes('-
 const craft=flags.includes('--craft')
 assert(!planning||!craft,'Inspect finished assets in a separate run from --plan')
 const extensions=flags.includes('--local')||craft
-const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines||extensions
+const lamps=flags.includes('--lamps'),walls=godot||terraces||flags.includes('--walls')
+const lines=flags.includes('--lines')||walls||lamps,embed=flags.includes('--embed')||lines||extensions
 if(embed&&(!planning||editing||flags.includes('--perspective'))){
   const {catalog}=await import('../catalog.mjs')
   const {makeShelter,makeRails,makeWalls,makeWalkwayTimbers}=await import('./refuge.mjs')
@@ -58,6 +59,11 @@ if(embed&&(!planning||editing||flags.includes('--perspective'))){
   if(lines){
     makeRails(props)
     for(const name of ['post.glb','rail.glb','marker.glb'])retain(join(props,name),name)
+  }
+  if(lamps){
+    const {makeWaylamp}=await import('./waylamp.mjs')
+    await makeWaylamp(props)
+    for(const name of ['waylamp.glb','waylamp-mid.glb','waylamp-far.glb','waylamp.json'])retain(join(props,name),name)
   }
   if(walls){
     await makeWalls(props,kit.dir,terraces?13:10)
@@ -102,12 +108,18 @@ async function checkShelter(dir,scene,site){
   }
   assert(scanned>0&&scanned===scatter.total)
   const {navigatorFor}=await import('../ramble.mjs')
-  const {draws,shots}=json(join(dir,'probe.json'))
+  const {draws,shots,lights=[]}=json(join(dir,'probe.json'))
+  assert.equal(lights.length,lamps?6:0)
+  if(lamps){
+    assert.equal(embeds.lights,6)
+    assert.equal(draws.filter(d=>d.emissive&&d.energy>1).length,3)
+    assert(lights.every(l=>l.candela[0]>l.candela[1]&&l.candela[1]>l.candela[2]&&l.radius>0))
+  }
   const fitted=draws.filter(d=>d.ownMaterial)
   assert.equal(fitted.length,embeds.draws,'Every prop primitive must use its imported material')
   const finishes=fitted.filter(d=>d.orm)
   const surfaces=new Set(finishes.map(d=>d.orm))
-  assert.equal(surfaces.size,2,'All timber and stone should share exactly two surface maps')
+  assert.equal(surfaces.size,lamps?3:2,'Share a single surface map for each of timber, stone and copper')
   for(const name of surfaces)assert(existsSync(join(dir,'source',name+'.linear.map.png')))
   assert(finishes.some(d=>d.normal&&d.rough===1))
   const first=shots.find(s=>s.name==='Rise')
@@ -154,7 +166,8 @@ for(const id of ['river-bend','cinder']){
     const fence={kind:'line',asset:'../props/post.glb',rail:{asset:'../props/rail.glb',heights:[.53,1.005]},spacing:2.35,radius:.16}
     world.features.push({...fence,id:'river-rail',path:'spur',start:2.65,end:14.25,offset:2,gaps:[c?[8.5,10.8]:[8.3,10.75]]},
       {...fence,id:'high-rail',points:outer,gaps:[[5.2,7.6]]},
-      {kind:'line',id:'markers',path:'spur',asset:'../props/marker.glb',start:3.14,end:13.9,offset:-2.16,spacing:11,radius:.33})
+      {kind:'line',id:'markers',path:'spur',asset:lamps?'../props/waylamp.glb':'../props/marker.glb',
+        start:3.14,end:13.9,offset:-2.16,spacing:lamps?5.5:11,radius:.33})
   }
   if(walls){
     const {foundation,worldXZ}=await import('../foundation.mjs')
@@ -248,9 +261,18 @@ for(const id of ['river-bend','cinder']){
         const [a,b]=road.posts[0].center,[m,n]=high.posts[0].center,[r,t]=byId('markers').posts[0].center
         const target=(name,x,z,height,u,v,pitch)=>({name,x,z,height,yaw:Math.atan2(u-x,z-v)*180/Math.PI,pitch})
         s.projection.views.push(target('Pinned timber',a+1.6,b-1.6,.96,a,b+1.3,-4),
-          target('Ground contact',a+.94,b-.28,.42,a,b,-19),target('Enamel',r-1.56,t-.86,1.54,r,t,0),
+          target('Ground contact',a+.94,b-.28,.42,a,b,-19),target('Enamel',r-1.56,t-.86,lamps?1.26:1.54,r,t,0),
           target('Climb',m+2.25,n+2.71,1.61,m+1.74,n-2.91,1),target('Rails and slope',m+1.87,n-5.31,1.62,m+1.88,n-9,-6),
           target('Opening',a+3.86,b+6.97,1.54,a,b+6.97,-7))
+        if(lamps){
+          const [,[x,y],[u,v]]=byId('markers').posts.map(p=>p.center)
+          s.projection.views.push(target('Lens',r-1.1,t-.52,2.035,r,t,-1),
+            target('Boot',r-1.42,t+.92,.67,r,t,-14),target('Parting',u-1.61,v+2.52,1.62,x-1.4,y,4),
+            target('Lane',r-2.95,t-2.16,1.53,x-1.32,y,1),target('Twilight',r-2.32,t+3.72,1.38,r+.12,t,3))
+          const dusk={sun:[c?313:350,-5.15],exposure:.59,weather:{coverage:.42,amount:.48,haze:9470,mist:.59,depth_scale:.33},
+            look:{contrast:1.04,saturation:1.1,shadow:[.803,.9,1.14],mid:[.913,.984,1.05],sunlit:[1,.986,.94],roll:.76}}
+          Object.assign(s.lighting,{dusk,control:{...dusk,propLights:false}})
+        }
         if(walls){
           const bank=(d,m)=>worldXZ(site,-2.7-d,m)
           s.projection.views.push(target('Masonry',...bank(c?5.3:7.9,.12),1.58,...bank(2,0),9),
@@ -336,6 +358,20 @@ for(const id of ['river-bend','cinder']){
     }
     study.embed=f
     retain(join(built.site,'embeds.json'),id+'-embeds.json')
+    if(lamps){
+      const {placements}=json(join(built.site,'embeds.json'))
+      const lit=placements.filter(p=>p.lights)
+      assert.equal(lit.length,3)
+      assert(lit.every(p=>p.line==='markers'&&p.kind==='post'&&p.lights.length===2))
+      study.lights=lit.flatMap(p=>p.lights.map((light,i)=>{
+        const [x,y,z]=light.position
+        const u=(i?1:-1)*.077,v=.204
+        assert(Math.abs(y-p.at[1]-1.868)<.00001)
+        assert(Math.abs(x-p.at[0]-u*p.cooked[0][0]-v*p.cooked[2][0])<.00001)
+        assert(Math.abs(z-p.at[2]-u*p.cooked[0][2]-v*p.cooked[2][2])<.00001)
+        return {id:p.id,...light}
+      }))
+    }
   }
   if(lines){
     assert.equal(result.lines.length,walls?4:3)
@@ -371,11 +407,15 @@ for(const id of ['river-bend','cinder']){
     assert(editor,'Set GODOT_BIN to a Godot 4 executable')
     cli('native',id,'physics')
     const {directory}=json(join(base,'godot',id+'.json'))
-    const text=execFileSync(editor,['--headless','--path',join(base,'godot',directory),
-      '--script',join(tools,'integration/host/footing.gd'),'--fixed-fps','60','--quit-after','2000','--',id],{encoding:'utf8'})
-    const summary=text.split('\n').find(line=>line.startsWith('GROVE FOOTING '))
-    assert(summary,'Godot did not finish testing the layout')
-    const check=JSON.parse(summary.slice('GROVE FOOTING '.length))
+    const project=join(base,'godot',directory)
+    function readHost(...args){
+      const text=execFileSync(editor,['--headless','--path',project,
+        '--script',join(tools,'integration/host/footing.gd'),'--fixed-fps','60','--quit-after','2000','--',id,...args],{encoding:'utf8'})
+      const summary=text.split('\n').find(line=>line.startsWith('GROVE FOOTING '))
+      assert(summary,'Godot did not finish testing the layout')
+      return JSON.parse(summary.slice('GROVE FOOTING '.length))
+    }
+    const check=readHost()
     assert.deepEqual(check.failures,[])
     const total=key=>study.lines.reduce((n,f)=>n+(f[key]??0),0)
     assert.equal(check.panels.joins,total('panels')*2)
@@ -384,6 +424,25 @@ for(const id of ['river-bend','cinder']){
     assert.equal(check.rails.hits,total('rails')*3/2)
     assert.equal(check.rails.clear,6)
     assert.deepEqual(check.door,{hits:12,clear:9})
+    if(lamps){
+      // Run a fresh engine so physical units apply from project startup.
+      const override=join(project,'override.cfg')
+      writeFileSync(override,'[rendering]\nlights_and_shadows/use_physical_light_units=true\n',{flag:'wx'})
+      try{study.photometry=readHost('lamps')}finally{unlinkSync(override)}
+      assert(study.photometry.physical)
+      assert.equal(study.photometry.lights.length,study.lights.length)
+      assert.equal(check.lights.length,study.lights.length)
+      for(const [i,p] of study.lights.entries()){
+        const l=check.lights[i]
+        const {lumens,...physical}=study.photometry.lights[i]
+        assert.deepEqual(physical,{...l,energy:1})
+        assert(Math.abs(lumens-4*Math.PI*p.intensity)<.0001)
+        assert.equal(l.attenuation,2)
+        assert(l.position.every((x,j)=>Math.abs(x-p.position[j])<.00001))
+        assert(Math.abs(l.range-p.range)<.00001&&Math.abs(l.energy-p.intensity)<.00001)
+        assert(l.color.every((c,j)=>Math.abs(c-p.color[j])<.0002))
+      }
+    }
     if(crossing){
       assert.equal(check.walkway.hits,3*study.walkway.boards)
       assert.equal(check.walkway.journeys,2)
@@ -393,11 +452,16 @@ for(const id of ['river-bend','cinder']){
   }
   if(metal){
     const s=json(join(game,'world',id+'.thrum.json'))
-    const [capture]=cli('native',id,'stills',...(c?[]:['--light','golden']))
+    const [capture]=cli('native',id,'stills',...(lamps?['--light','dusk']:c?[]:['--light','golden']))
     study.budget=capture.budget
     assert(capture.summary.images.every(q=>!q.clipped))
     study.stills=capture.summary.images.map(q=>({name:q.name,flow:q.flow,file:retain(join(capture.out,q.file),id+'-'+q.file)}))
     retain(join(capture.out,'receipt.json'),id+'-receipt.json')
+    if(lamps){
+      const {lamplight}=await import('./lamplight.mjs')
+      const [control]=cli('native',id,'stills','--light','control')
+      study.lamplight=await lamplight(id,capture,control,retain)
+    }
     if(embed){
       const dir=join(base,'exhibit',basename(resolve(capture.out,'..')))
       const posts=(study.lines??[]).reduce((n,f)=>n+f.posts,0)

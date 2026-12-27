@@ -489,6 +489,10 @@ export async function projection(products,delivery,dest,settings={}){
       'projection/textureMiB',textures.total,textures.limit,'Reduce texture sizes or narrow the projected area.',{unit:'bytes'})
     const config={crowns,fineSoil:!!fine,construction:scene.construction,extent:[1280,720],fps:30,settle:20,interval:12,
       temporal:'taau',sun:[(scene.sky.azimuth+360)%360,scene.sky.altitude],exposure:.17,shots,draws:[...floor,...draws],water}
+    if(bindings.embeds?.lights?.length){
+      config.lights=bindings.embeds.lights
+      stats.embeds.lights=config.lights.length
+    }
     if(landscape)config.uplands={bands:landscape.bands}
     if(!water)config.weatherGround=weatherGround(world.grid,seat)
     save(join(dir,'probe.json'),config)

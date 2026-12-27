@@ -13,6 +13,8 @@ When reviewing a species, request [all variants](../../docs/extending.md) and ch
 
 Run [`craft prop`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) before placing a game mesh. Read the contact polygon, check disconnected parts, and compare the pivot and silhouette of each supplied level. For foliage inspect both background colours. For ground and bark look at the middle joint of the repeat, then compare the two light directions. Keep geometry acceptance, visual review and rights decisions separate.
 
+Review roughness, normal direction and emission under the fixed studio lights. For [lanterns](../../factory/scripts/grove/README.md#light-a-trail), check that every detail level keeps its light positions, colour, intensity and range. Inspect the cast light on the nearest wall and ground in play. Compare a second view with `propLights` turned off in Thrum to isolate glare and shadows.
+
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
 ## Compare side-by-side against a gold-standard asset

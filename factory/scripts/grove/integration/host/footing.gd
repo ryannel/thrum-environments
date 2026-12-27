@@ -18,6 +18,22 @@ func _test():
     root.add_child(habitat)
     space=habitat.get_world_3d().direct_space_state
     var report={"world":world_id}
+    var physical=ProjectSettings.get_setting("rendering/lights_and_shadows/use_physical_light_units",false)
+    var lights=[]
+    for child in habitat.get_children():
+        if child is OmniLight3D:
+            var p=child.global_position
+            var c=child.light_color.srgb_to_linear()
+            var measured={"position":[p.x,p.y,p.z],"range":child.omni_range,
+                "energy":child.light_energy,"color":[c.r,c.g,c.b],"attenuation":child.omni_attenuation}
+            if physical: measured.lumens=child.light_intensity_lumens
+            lights.append(measured)
+    if not lights.is_empty(): report.lights=lights
+    if "lamps" in OS.get_cmdline_user_args():
+        report.physical=physical
+        print("GROVE FOOTING ",JSON.stringify(report))
+        quit()
+        return
     report.door=await _door()
     report.rails=await _rails()
     report.panels=await _panels()

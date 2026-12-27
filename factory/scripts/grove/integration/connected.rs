@@ -20,6 +20,7 @@ pub(super) fn load(base: &str, id: &str) -> Result<Site> {
     }
     let sun = env.sun();
     let exposure = env.exposure();
+    let lights = env.local_lights();
     let extent = env.extent();
     let (surface, scenery) = env.split();
     Ok(Site {
@@ -29,7 +30,7 @@ pub(super) fn load(base: &str, id: &str) -> Result<Site> {
         extent,
         surface: Arc::new(surface),
         scenery: Box::new(move |game| {
-            let (game, observer) = scenery.attach(game)?;
+            let (game, observer) = scenery.attach(game.with_local_lights(lights))?;
             Ok((game, Box::new(move || observer.report())))
         }),
     })

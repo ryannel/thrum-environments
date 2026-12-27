@@ -11,6 +11,7 @@ import {asModel} from './read.mjs'
 import {Document} from './gltf.mjs'
 import {planEmbeds,seatEmbeds} from './embed-plan.mjs'
 import {decodeProp} from './prop.mjs'
+import {attachPoints} from './prop-light.mjs'
 import {makeWalkway} from './walkway-mesh.mjs'
 import {pathProfiles} from './path-profile.mjs'
 import {nav} from './walk.mjs'
@@ -162,6 +163,7 @@ test('one assembled GLB fits both bends and treads, sharing paint and leaving no
     doc.add(asModel({name,parts:[{material:'timber',indices:g.index.array,attributes:{
       POSITION:position.array,NORMAL:normal.array,TEXCOORD_0:uv.array}}]}))
     doc.place(name)
+    if(name==='plank')attachPoints(doc,[{position:[3,5,-2],range:2,intensity:6,color:[1,.4,.1]}])
     const file=join(dir,name+'.glb')
     doc.glb(file)
     return decodeProp(readFileSync(file))
@@ -179,6 +181,16 @@ test('one assembled GLB fits both bends and treads, sharing paint and leaving no
   assert.equal(q.support.posts,q.piles.length)
   assert(q.support.exposed>0&&q.support.minSeat>1&&q.support.maxError<.00001)
   assert.equal(q.support.boards,f.boards)
+  assert.equal(q.lights.length,Math.ceil(f.boards/2))
+  let k=0
+  for(const run of f.runs)for(let i=0;i<run.count;i++,k++){
+    if(k%2)continue
+    const {position:[x,y,z],range}=q.lights[k/2]
+    const [u,v]=deckPoint(run,(i+.5)/run.count,0)
+    near(x,u);near(z,v)
+    assert(Math.abs(y-(run.level+i*run.rise-.045))<1e-6)
+    assert.equal(range,2)
+  }
   assert.equal(model.triangles,(f.boards+q.piles.length+2*f.runs.length)*12)
   assert.equal(model.paints.get(0).metal,.2)
   assert.equal(model.warnings,0)

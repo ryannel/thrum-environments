@@ -91,6 +91,20 @@ func _ready():
             Vector3(m[1][0],m[1][1],m[1][2]),Vector3(m[2][0],m[2][1],m[2][2]))
         prop.position=Vector3(p.at[0],p.at[1],p.at[2])
         add_child(prop)
+        for source in p.get("lights",[]):
+            if source.intensity<=0: continue
+            # Already in site space. Parenting to a nonuniform span would
+            # transform the position twice and stretch the light volume.
+            var lamp:=OmniLight3D.new()
+            lamp.position=Vector3(source.position[0],source.position[1],source.position[2])
+            lamp.light_color=Color(source.color[0],source.color[1],source.color[2]).linear_to_srgb()
+            lamp.omni_range=source.range
+            lamp.omni_attenuation=2.
+            if ProjectSettings.get_setting("rendering/lights_and_shadows/use_physical_light_units",false):
+                lamp.light_intensity_lumens=4.*PI*source.intensity
+            else:
+                lamp.light_energy=source.intensity
+            add_child(lamp)
     _land()
     worker=load(root.path_join("stream.gd")).new()
     worker.configure(root,site.layout,definition,{"cells":site.stream.cells,"bytes":_bytes("horizon")})

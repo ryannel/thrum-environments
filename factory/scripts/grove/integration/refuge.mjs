@@ -10,9 +10,10 @@ import sharp from 'sharp'
 import {Document} from '../gltf.mjs'
 import {asModel} from '../read.mjs'
 import {basis} from '../basis.mjs'
+import {attachPoints} from '../prop-light.mjs'
 import {save as saveJSON} from '../files.mjs'
 
-function workshop(root,use,seed=6){
+export function workshop(root,use,seed=6){
   const doc=new Document({wind:false,processPart:part=>{
     if(!doc.g.materials[doc.materials.get(part.material)].normalTexture)return part
     part.attributes.TANGENT=new Float32Array(part.attributes.POSITION.length/3*4)
@@ -35,6 +36,7 @@ function workshop(root,use,seed=6){
     if(texture==='gneiss'&&use?.includes('grout'))m.normalTexture={...doc.texture('gneiss.normal.png'),scale:.65}
     doc.materials.set(id,doc.g.materials.push(m)-1)
     bins.set(id,{p:[],n:[],uv:[],i:[]})
+    return m
   }
   paint('timber','drift',[.58,.36,.19]);paint('heart','drift',[.47,.29,.145]);paint('pale','drift',[.64,.45,.28])
   paint('structural','drift',[.31,.17,.095]);paint('eaves','drift',[.18,.108,.073])
@@ -79,7 +81,7 @@ function workshop(root,use,seed=6){
     const mesh=new CylinderGeometry(s*.76,s,.018,6)
     add(id,mesh,[x,y,z],new Quaternion().setFromUnitVectors(new Vector3(0,1,0),new Vector3(axis==='x'?sign:0,0,axis==='z'?sign:0)),1)
   }
-  function save(file,name=file){
+  function save(file,name=file,lights){
     // A short pier can skip one of the stone colours. Empty primitives
     // have no tangent basis. Remove unused slots before indexing them.
     for(const [id,b] of bins)if(!b.i.length)bins.delete(id)
@@ -89,10 +91,11 @@ function workshop(root,use,seed=6){
       POSITION:Float32Array.from(p),NORMAL:Float32Array.from(n),TEXCOORD_0:Float32Array.from(uv)}}))
     const info=doc.add(asModel({name,parts}))
     doc.place(name)
+    attachPoints(doc,lights)
     doc.glb(join(root,file+'.glb'),root)
     return info
   }
-  return {r,box,nail,wood,save,paint,add}
+  return {r,box,nail,wood,save,paint,add,doc}
 }
 
 // The board textures and their seed belong to the game. A narrow

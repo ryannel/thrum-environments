@@ -7,6 +7,21 @@ import {weatherGround} from './exhibit.mjs'
 const world={river:{fall:.02},grid:{origin:[-43,-256],width:113,length:398}}
 const shot={eye:[7,3,8],at:[0,1.3,-1],name:'Main'}
 const probe={water:{},shots:[shot],extent:[1280,720],sun:[241,24]}
+test('switching off the light cast by props leaves manual world lights and camera untouched',()=>{
+  const lamp={position:[0,1,2],candela:[60,30,7],radius:7}
+  const glow={position:[0,2,0],candela:[1,3,6],radius:3}
+  const initial={...probe,lights:[lamp]}
+  const options={sun:probe.sun,lights:[glow],lighting:{control:{propLights:false}}}
+  for(const device of ['browser','metal']){
+    const render=key=>shooting(initial,{world},'stills',deviceSettings(lightSetting(options,key),device))
+    const on=render(),off=render('control')
+    assert.deepEqual(on.lights,[lamp,glow])
+    assert.deepEqual(off.lights,[glow])
+    assert.deepEqual(on.shots,off.shots)
+    assert.deepEqual(initial.lights,[lamp])
+  }
+  assert.throws(()=>shooting(initial,{world},'stills',{propLights:'off'}),/propLights/)
+})
 test('a device can turn off crown blending without changing the common projection',()=>{
   const preset={crownBlend:.18,metal:{crownBlend:0},browser:{economy:true}}
   const recipe={...probe,crowns:{tables:{}}}

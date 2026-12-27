@@ -8,6 +8,7 @@ import {topology} from './topology.mjs'
 import {decodeProp} from './prop.mjs'
 import {contactGraph} from './crossings.mjs'
 import {inspectSurfaces} from './macro-inspect.mjs'
+import {studioPart} from './prop-studio.mjs'
 
 const turn=([x,z],[a,b],[u,v])=>(a-x)*(v-z)-(u-x)*(b-z)
 function support(geometry){
@@ -80,20 +81,17 @@ function inspectMesh(id,model,closed){
   assert(!loose,id+' has an unsupported part '+JSON.stringify(loose))
   const maps=[...model.maps.values()].map(({data,...info})=>info)
   return {sha256:model.hash,triangles,meshBytes,pivot,size,bytes:model.bytes.length,
+    ...(model.lights.length?{lights:model.lights}:{}),
     gltf:{errors:0,warnings},mesh,bearing:{...support(geometry),pieces,assemblies},maps,materials:model.paints.size}
 }
 
 async function reviewSheet(model,options,file,panelSize){
   const textures={}
-  for(const [id,m] of model.maps)if(!m.linear){
+  for(const [id,m] of model.maps){
     const data=await sharp(m.data).toColourspace('srgb').ensureAlpha().raw().toBuffer()
     textures[id]={w:m.width,h:m.height,data}
   }
-  const parts=model.geometry.map(({slot,attributes:a,indices})=>{
-    const {color:base,tint}=model.paints.get(slot)
-    return {material:String(slot),p:a.POSITION,n:a.NORMAL,uv:a.TEXCOORD_0,
-      i:indices,count:a.POSITION.length/3,paint:{base,tint}}
-  })
+  const parts=model.geometry.map(part=>studioPart(part,model,textures))
   return inspectSurfaces({name:options.title,parts:()=>parts,tags:{inspect:options.inspect}},textures,file,panelSize,options)
 }
 
@@ -112,6 +110,12 @@ export async function inspectProp(id,plan,read,dir,panelSize){
         level.id+' moves the GLB placement origin by more than 1 mm')
       assert(row.size.every((s,k)=>Math.abs(s-stats[0].size[k])<=Math.max(.001,stats[0].size[k]*.05)),
         level.id+' changes the prop dimensions by more than 5%')
+      const reference=stats[0].lights??[],lights=row.lights??[]
+      assert(lights.length===reference.length&&lights.every((p,j)=>{
+        const q=reference[j]
+        return p.range===q.range&&p.intensity===q.intensity&&p.color.every((c,k)=>c===q.color[k])&&
+          p.position.every((x,k)=>Math.abs(x-q.position[k])<=.001)
+      }),level.id+' changes the prop lighting or moves a light by more than 1 mm')
     }
     stats.push({...level,...row})
     const file=i?'level-'+i+'.png':'preview.png'

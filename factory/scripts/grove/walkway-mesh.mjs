@@ -7,6 +7,7 @@ import {Document} from './gltf.mjs'
 import {basis} from './basis.mjs'
 import {asModel} from './read.mjs'
 import {decodeProp,propMaterial} from './prop.mjs'
+import {attachPoints} from './prop-light.mjs'
 import {measure} from './support.mjs'
 import {deckPoint} from '../world/deck.mjs'
 import {mix} from './math.mjs'
@@ -14,9 +15,13 @@ import {mix} from './math.mjs'
 // Batch by paint, including the texture identities and colour space.
 // Keep vertices relative to the first station for accurate joins.
 function batch(id,[ox,oz]){
-  const images=new Map(),parts=new Map()
+  const images=new Map(),parts=new Map(),lights=[]
   function add(model,run,transform){
     const {u,v}=run
+    for(const light of model.lights??[]){
+      const [x,y,z]=transform(...light.position,0,1,0)
+      lights.push({...light,position:[x-ox,y,z-oz]})
+    }
     for(const [name,map] of model.maps)images.set(name+'.png',map.data)
     for(const {slot,indices,attributes} of model.geometry){
       const paint=model.paints.get(slot),sides=model.sided.has(slot),material=JSON.stringify([paint,sides])
@@ -49,6 +54,7 @@ function batch(id,[ox,oz]){
     }
     doc.add(asModel({name:id,parts:mesh}))
     doc.place(id)
+    attachPoints(doc,lights)
     return decodeProp(doc.binary(name=>images.get(name)))
   }
   return {add,finish}

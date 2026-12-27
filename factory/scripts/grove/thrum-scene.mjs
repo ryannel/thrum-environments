@@ -94,12 +94,18 @@ export function shooting(probe,scene,mode,options={},flags={},landmarks=[]){
     if(!neutral)a.look={contrast,saturation,roll,shadow,mid,sunlit}
   }
   daylight(a,options.daylight)
+  // The game can isolate the light cast by fitted sources without
+  // changing their glow, the camera, or any of the explicit world lights.
+  if(options.propLights!==undefined){
+    assert(typeof options.propLights==='boolean','propLights must be true or false')
+    if(!options.propLights)delete a.lights
+  }
   if(options.lights){
     const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)
     assert(Array.isArray(options.lights)&&options.lights.every(({position,radius,candela})=>
       vector(position)&&vector(candela)&&candela.every(c=>c>=0&&c<=10000)&&Number.isFinite(radius)&&radius>0&&radius<=128),
     'Local lights use world position in metres, radius (0,128] m and RGB candela [0,10000]')
-    a.lights=options.lights
+    a.lights=[...a.lights??[],...options.lights]
   }
   a.temporal=options.temporal??'taau'
   a.extent=options.extent??a.extent
@@ -131,7 +137,7 @@ export function lightSetting(settings,key){
   const choice=options[key]
   assert(choice&&typeof choice==='object'&&!Array.isArray(choice),'Expected a lighting object')
   for(const [k,v] of Object.entries(choice)){
-    assert(['sun','exposure','weather','look','lights','daylight'].includes(k),'Lighting cannot change '+k)
+    assert(['sun','exposure','weather','look','lights','propLights','daylight'].includes(k),'Lighting cannot change '+k)
     out[k]=['weather','look'].includes(k)&&v&&typeof v==='object'&&!Array.isArray(v)
       ?{...settings[k],...v}:v
   }

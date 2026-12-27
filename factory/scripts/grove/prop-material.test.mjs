@@ -9,6 +9,9 @@ import {Document} from './gltf.mjs'
 import {asModel} from './read.mjs'
 import {inspect} from './catalog.mjs'
 import {decodeProp} from './prop.mjs'
+import {punctual,attachPoints} from './prop-light.mjs'
+import {studioPart} from './prop-studio.mjs'
+import {inspectProp} from './prop-review.mjs'
 import {embedTile} from './portable.mjs'
 import {releaseProp} from './release-prop.mjs'
 import {godotEmbeds} from './godot-props.mjs'
@@ -21,7 +24,7 @@ import {basis} from './basis.mjs'
 
 const glow='KHR_materials_emissive_strength'
 const png=(background,width=8,height=8)=>sharp({create:{width,height,channels:3,background}}).png().toBuffer()
-async function model({ao=true,mr=true,packed=false,strength=.5,modify,soup=false}={}){
+async function model({ao=true,mr=true,packed=false,strength=.5,modify,soup=false,arrange,segments=1}={}){
   const doc=new Document({wind:false,processPart:basis})
   doc.g.extensionsRequired=[glow]
   doc.g.extensionsUsed=[glow]
@@ -37,12 +40,13 @@ async function model({ao=true,mr=true,packed=false,strength=.5,modify,soup=false
   if(modify)doc.g.extensionsUsed.push('KHR_texture_transform')
   modify?.(material)
   doc.materials.set('case',doc.g.materials.push(material)-1)
-  const box=new BoxGeometry(1,1,1)
+  const box=new BoxGeometry(1,1,1,segments,segments,segments)
   const {attributes:{position,normal,uv},index}=soup?box.toNonIndexed():box
   const part={material:'case',indices:index?.array??Uint16Array.from({length:position.count},(_,i)=>i),attributes:{
     POSITION:position.array,NORMAL:normal.array,TEXCOORD_0:uv.array,TANGENT:new Float32Array(position.count*4)}}
   doc.add(asModel({name:'fixture',parts:[part]}))
   doc.place('fixture')
+  arrange?.(doc)
   return doc.binary(key=>entries[key.slice(0,-4)])
 }
 
@@ -105,6 +109,138 @@ function setup(t,bytes){
   const scene={patch:[-5,-5,5,5],embeds:'site'}
   return {root,key,hash,source:{site:root,scene,siteReport:{files:{[file]:hash}}}}
 }
+
+const bulb={color:[1,.5,.125],intensity:62,range:7.5,position:[.125,.25,-.25]}
+test('point sources follow the bearing pivot and a fitted span without a change in range or candela',async t=>{
+  const bytes=await model({arrange:doc=>{
+    doc.g.extensionsRequired.push(punctual)
+    doc.g.nodes[0].translation=[8,-1,2]
+    attachPoints(doc,[bulb])
+    // The local light belongs to a scaled socket on the mesh.
+    doc.g.nodes[0].children=[2]
+    doc.g.nodes.push({translation:[0,.25,.25],scale:[2,1,1],children:[1]})
+  }})
+  const prop=await decodeProp(bytes)
+  assert.deepEqual(prop.pivot,[8,-1.5,2])
+  const first={...bulb,position:[.25,1,0]},second={...bulb,position:[3,4,-.5]}
+  assert.deepEqual(prop.lights,[first])
+  const {root,source,hash}=setup(t,bytes)
+  const info=json(join(root,'embeds.json'))
+  Object.assign(info.placements[1],{kind:'rail',at:[3,2,1],
+    cooked:[[0,0,-6,0],[0,2,0,0],[2,0,0,0],[3,2,1,1]]})
+  save(join(root,'embeds.json'),info)
+  const {lights,meshCount}=await publishEmbeds(source,root,keyOf,{})
+  assert.equal(meshCount,2)
+  assert.deepEqual(lights,[first,second].map(({position})=>({position,radius:7.5,candela:[62,31,7.75]})))
+  const host=await godotEmbeds(source,root)
+  assert.deepEqual(host.instances.flatMap(p=>p.lights),[first,second])
+  const doc=new Document(),report={nodes:0,triangles:0}
+  await embedTile(source,doc,root,report)
+  assert.equal(report.lights,2)
+  assert.equal(doc.g.extensions[punctual].lights.length,1)
+  const tile=join(root,'lit.glb')
+  doc.glb(tile,root)
+  const back=await decodeProp(readFileSync(tile))
+  assert.equal(back.lights.length,2)
+  for(const [i,p] of [first,second].entries()){
+    const actual=back.lights[i]
+    assert.deepEqual({...actual,position:p.position},p)
+    assert(p.position.every((x,j)=>Math.abs(x-actual.position[j])<1e-6))
+  }
+  const pack=join(root,'pack')
+  await releaseProp(root,pack,{id:'beacon',levels:[{id:'beacon',distance:0,sha256:hash,triangles:12}]})
+  const release=json(join(pack,'beacon.gltf'))
+  assert.equal(release.scenes.length,1)
+  assert.deepEqual(release.scenes[0].nodes,[0])
+  assert.deepEqual(release.nodes[0].children,[1])
+  assert.deepEqual(release.nodes[1].translation,first.position)
+  assert.equal((await inspect(join(pack,'beacon.gltf'))).errors,0)
+  info.placements[0].lights=[second]
+  save(join(root,'embeds.json'),info)
+  await assert.rejects(godotEmbeds(source,root),/Mismatched light positions/)
+})
+
+test('a point source needs finite reach and host-safe intensity, and other kinds never become points',async()=>{
+  for(const [change,why] of [[{range:undefined},/finite range/],[{range:129},/finite range/],
+    [{intensity:10001},/candela/],[{type:'directional',range:undefined},/Use point lights/]]){
+    const bytes=await model({arrange:doc=>{
+      attachPoints(doc,[bulb])
+      Object.assign(doc.g.extensions[punctual].lights[0],change)
+    }})
+    await assert.rejects(decodeProp(bytes),why)
+  }
+})
+
+test('switching a prop level preserves the fittings, range and energy',async t=>{
+  const lamp=(segments,source)=>model({segments,arrange:doc=>attachPoints(doc,source?[source]:[])})
+  const near=await lamp(2,bulb)
+  const {root}=setup(t,near)
+  const review=async source=>{
+    const far=await lamp(1,source)
+    return inspectProp('beacon',{closed:true,lods:[{id:'far',distance:18}]},
+      path=>path.endsWith('far.glb')?far:near,root,128)
+  }
+  const product=await review(bulb)
+  assert.equal(product.sheets.length,2)
+  assert.deepEqual(product.levels[0].lights,product.levels[1].lights)
+  writeFileSync(join(root,'world/props/far.glb'),await lamp(1,bulb))
+  const pack=join(root,'pack')
+  const {lods}=await releaseProp(root,pack,{...product,id:'beacon'})
+  const gltf=join(pack,'beacon.gltf'),doc=json(gltf)
+  assert.equal((await inspect(gltf)).errors,0)
+  assert.deepEqual(doc.scenes.map(s=>s.nodes),[[0],[2]])
+  assert.equal(doc.extensions[punctual].lights.length,1)
+  for(const [i,lod] of lods.entries()){
+    const root=doc.nodes[doc.scenes[lod.scene].nodes[0]]
+    const source=doc.nodes[root.children[0]]
+    assert.deepEqual(lod.lights,product.levels[i].lights)
+    assert.deepEqual(source.translation,lod.lights[0].position)
+    assert.equal(source.extensions[punctual].light,0)
+  }
+  for(const delta of [null,{range:7},{color:[1,1,1]},{intensity:64},{position:[.125,.252,-.25]}])
+    await assert.rejects(review(delta&&{...bulb,...delta}),/changes the prop lighting/)
+})
+
+// Inspect the same surface sample independently of the sheet background,
+// typography or raster coverage. The light mask straddles a texel boundary.
+function swatch(paint,textures={},mirror=false){
+  const part={slot:0,indices:new Uint16Array([0,1,2]),attributes:{
+    POSITION:new Float32Array([0,0,0,1,0,0,0,1,0]),
+    NORMAL:new Float32Array([0,0,1,0,0,1,0,0,1]),
+    TEXCOORD_0:new Float32Array([0,0,1,0,0,mirror?-1:1])}}
+  const material={color:'white',tint:[1,1,1,1],rough:1,metal:0,...paint}
+  const model={paints:new Map([[0,material]]),sided:new Set()}
+  const image=rgb=>({w:rgb.length/3,h:1,data:Buffer.from(rgb.flatMap((v,i)=>i%3===2?[v,255]:[v]))})
+  const inputs=Object.entries({white:[255,255,255],...textures})
+  const face=studioPart(part,model,Object.fromEntries(inputs.map(([k,a])=>[k,image(a)])))
+  assert(face.frontOnly)
+  const rgb=Buffer.alloc(3)
+  face.shade(rgb,0,{x:.5,y:.25,z:2},...face.i,.25,.5,.25,false)
+  return [...rgb]
+}
+
+test('studio filters emission in linear light and leaves it independent of occlusion',()=>{
+  const finish={emissive:'lens',emission:[1,.5,.25],energy:2,orm:'shadow'}
+  const black={shadow:[0,255,255]}
+  const half=swatch(finish,{...black,lens:[0,0,0,255,255,255]})
+  const same=swatch({...finish,energy:1},{...black,lens:[255,255,255]})
+  const grey=swatch(finish,{...black,lens:[128,128,128]})
+  assert.deepEqual(half,same)
+  assert(half[0]>half[1]&&half[1]>half[2]&&half[2]>0)
+  assert(half.every((v,i)=>v>grey[i]))
+  assert.deepEqual(swatch({...finish,energy:0},{...black,lens:[255,255,255]}),[0,0,0])
+})
+
+test('studio follows mirrored tangent frames and both channels of a metal roughness map',()=>{
+  const paint={normal:'grain',relief:[1,1]}
+  const up=swatch(paint,{grain:[127,220,220]})
+  const down=swatch(paint,{grain:[127,35,220]})
+  assert.deepEqual(swatch(paint,{grain:[127,220,220]},true),down)
+  assert(up[1]>down[1])
+  const finish=orm=>swatch({orm:'finish',metal:1},{finish:orm})
+  assert.notDeepEqual(finish([255,255,255]),finish([255,255,0]))
+  assert.notDeepEqual(finish([255,255,255]),finish([255,0,255]))
+})
 
 function materialProof(doc){
   assert(doc.extensionsUsed.includes(glow))

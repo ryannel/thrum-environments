@@ -276,7 +276,9 @@ An optional `world/props/shelter.json` beside the GLB sets the label, camera dir
 }
 ```
 
-Distances and widths are in metres. Cameras use the placement frame with the origin at the centre of the base. Choose `+z`, `-z`, `+x` or `-x` as the front. Each subsequent GLB must save resident mesh bytes and triangles, preserve the pivot within 1 mm and keep dimensions within 5% or 1 mm. This comparison checks the supplied meshes for authoring. A world still embeds the GLB selected in its layout. Check wind, reflections and material response in the target engine.
+Distances and widths are in metres. Cameras use the placement frame with the origin at the centre of the base. Choose `+z`, `-z`, `+x` or `-x` as the front. Each subsequent GLB must save resident mesh bytes and triangles, preserve the pivot within 1 mm and keep dimensions within 5% or 1 mm. Match light nodes in the same order with identical colour, intensity and range. Their positions can vary by at most 1 mm. A world still embeds the GLB selected in its layout.
+
+The prop sheet uses two broad studio lights. Turn the model to see the response of tangent normals, occlusion, metal and rough surfaces. The sheet includes emissive paint and keeps the prop's point lights off. Inspect the falloff, glare and cast shadows in the receiving game.
 
 ### Keep review and release separate
 
@@ -527,6 +529,26 @@ node tools/grove.mjs deliver river-bend
 - `blueprint` previews the footprint, aperture and approach without loading meshes. `embed` tests the real triangles against the opening and publishes the original GLB bytes beside `embeds.json`. Its `matrix` places the original GLB using four column vectors. The `cooked` transform places geometry already centred on the base. The 1 cm seat keeps the lower edge buried. Repeated copies share mesh and image storage.
 - The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.
 - To review the source mesh in place, run `node tools/grove.mjs preview river-bend` and open the local address it prints. Right-click a visible surface to record a field note with the placement ID and material. Confirm the lighting, movement and silhouette again in the receiving engine.
+
+### Light a trail
+
+Put a [glTF point light](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md) in the active GLB scene with `KHR_lights_punctual`. Give it a finite `range` above zero and up to 128 m, linear RGB `color` in [0, 1] and non-negative `intensity` in candela. Each channel after multiplication may reach 10,000 cd. Grove supports points. Give directional lighting to the game.
+
+For a row of lamps, use a `line` with a game-owned GLB. The following example replaces the two markers on the [spur](#dress-a-path-with-posts-and-rails). Its light exits towards local +Z, facing the trail from this shoulder.
+
+```json
+{
+  "kind": "line", "id": "markers", "path": "spur",
+  "asset": "../props/waylamp.glb", "radius": 0.33,
+  "offset": -2.16, "spacing": 5.5, "start": 3.14, "end": 13.9
+}
+```
+
+Run `craft prop waylamp`, then `embed`. Read `levels[].lights` in the review for offsets from the foot and `placements[].lights` in `embeds.json` for world positions. The socket follows the fitted post, pitched rail or skew board. Placement scale changes the position while range and intensity stay fixed. For an opaque lantern, place the source just clear of the glass and stays. A source inside a sealed case can light only its interior.
+
+Thrum adds fitted points to the world's `lights`. To isolate their contribution, copy the lighting preset and set `"propLights": false` on the copy. Take both sets of stills using `--light` with the same cameras. The glass should still glow, distant sky and weather should match, and there should be a clear difference on nearby ground. Check close reflections and walk past each fixture. For a Rust host, combine `environment.local_lights()` with the game's own lights and pass the result to `SkyGame::with_local_lights` before attaching scenery. The host chooses which lights to use.
+
+The portable tile and released glTF keep the light nodes. Godot places an [OmniLight3D](https://docs.godotengine.org/en/4.5/classes/class_omnilight3d.html) per active point with inverse-square attenuation. With [physical light units](https://docs.godotengine.org/en/4.5/classes/class_light3d.html), the intensity in lumens is 4π times the candela value. Otherwise Grove uses the authored intensity as Godot energy. Check exposure in the host project.
 
 ### Step the ground beside a building
 

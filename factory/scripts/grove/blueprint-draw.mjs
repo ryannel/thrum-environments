@@ -105,6 +105,19 @@ export async function drawBlueprint(chart,file){
     }
     for(const feat of s.features){
       const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
+      if(feat.kind==='line'){
+        const {posts,spans,radius}=s.lines.find(f=>f.id===feat.id)
+        const blocked=p=>s.conflicts.some(c=>c.id===p)
+        for(const [i,[a,b]] of spans.entries()){
+          const [x,z]=posts[a].center,[u,v]=posts[b].center
+          line(X(x),Y(z),X(u),Y(v),blocked('rail/'+feat.id+'/'+i)?red:ink,Math.max(1.7,scale*radius*2))
+        }
+        for(const [i,{center:[x,z]}] of posts.entries()){
+          const color=blocked('post/'+feat.id+'/'+i)?red:ink
+          circle(X(x),Y(z),Math.max(index?3.2:1.55,scale*radius),color,paper,'stroke-width=".9"')
+        }
+        continue
+      }
       if(feat.kind==='embed'){
         const site=layoutFor(chart.world).embeds.find(f=>f.id===feat.id)
         const [body,apron]=site.rectangles
@@ -158,28 +171,44 @@ export async function drawBlueprint(chart,file){
       }else circle(x,y,Math.max(3,scale*(feat.radius??0)),paper,ink,style)
     }
     const unit=steps(48/scale),bar=unit*scale
-    const marks=[]
+    const marks=[],margin=[]
     for(const v of s.sightlines){
       const x=X(v.from[0]),y=Y(v.from[1])
       if(!index)continue
       line(x,y,X(v.to[0]),Y(v.to[1]),ink,1.8,'stroke-dasharray="5 4"')
       circle(X(v.to[0]),Y(v.to[1]),3,paper,ink)
-      marks.push({x,y,name:v.name})
+      marks.push({x,y,name:v.name,kind:'view'})
     }
     if(index){
       for(const p of s.paths)if(p.kind!=='trail'){
         const [x,z]=p.points[Math.floor(p.points.length/2)]
-        marks.unshift({x:X(x),y:Y(z),name:p.id})
+        marks.unshift({x:X(x),y:Y(z),name:p.id,kind:p.kind})
       }
       for(const f of s.features){
-        const p=f.center??f.points[0]
-        marks.unshift({x:X(p[0]),y:Y(p[1]),name:f.id})
+        const p=f.kind==='line'?s.lines.find(line=>line.id===f.id).posts[0].center:f.center??f.points[0]
+        const kind=f.kind==='line'?(f.rail?'rail':'posts'):f.kind==='embed'?'structure':f.kind
+        marks.unshift({x:X(p[0]),y:Y(p[1]),name:f.id,kind})
       }
       const labels=[]
       const pins=[...marks,...s.sightlines.map(v=>({x:X(v.to[0]),y:Y(v.to[1])})),
         ...s.choices.filter(c=>c.center).map(c=>({x:X(c.center[0]),y:Y(c.center[1])}))]
-      for(const {x,y,name} of marks){
-        if(x<left||x>left+w||y<top||y>top+h)continue
+      const visible=marks.filter(({x,y})=>x>=left&&x<=left+w&&y>=top&&y<=top+h)
+      // Narrow crops leave room for a keyed margin. Move the names off
+      // the actual crossing or gate, where a label can hide an obstruction.
+      if(left-770>=122&&visible.length<=22){
+        visible.sort((a,b)=>a.x-b.x)
+        const mid=Math.ceil(visible.length/2)
+        for(const [i,group] of [visible.slice(0,mid),visible.slice(mid)].entries()){
+          group.sort((a,b)=>a.y-b.y)
+          let last=top-29
+          for(const [j,p] of group.entries()){
+            const y=Math.min(top+h-18-(group.length-j-1)*41,Math.max(p.y,last+41))
+            margin.push({...p,row:y,right:i===1})
+            last=y
+          }
+        }
+      }
+      for(const {x,y,name} of margin.length?[]:visible){
         circle(x,y,4.6,ink,paper,'stroke-width="1.5"')
         const text=short(name,20),tw=text.length*8.6+20
         for(const [a,b] of [[x+9,y-14],[x-tw-9,y-14],[x+9,y+8],[x-tw-9,y-33],[x+9,y-38]]){
@@ -208,12 +237,25 @@ export async function drawBlueprint(chart,file){
       rect(X(a),Y(b),X(c)-X(a),Y(d)-Y(b),'none',paper,'stroke-width="2" stroke-dasharray="9 4"')
     }
     if(w>200&&h>80){
-      rect(left+12,top+h-46,bar+90,34,paper,'none','opacity=".92"')
-      line(left+24,top+h-29,left+24+bar,top+h-29,ink,4)
-      label(left+bar+34,top+h-24,unit+' m',14,ink,700)
+      const higher=margin.some(p=>!p.right&&Math.max(p.row,p.y)>top+h-65)&&
+        margin.every(p=>p.right||Math.min(p.row,p.y)>top+65)
+      const cy=higher?top+29:top+h-29
+      rect(left+12,cy-17,bar+90,34,paper,'none','opacity=".92"')
+      line(left+24,cy,left+24+bar,cy,ink,4)
+      label(left+bar+34,cy+5,unit+' m',14,ink,700)
     }
     svg+='</g>'
     rect(left,top,w,h,'none',ink)
+    for(const {x,y,row,right,name,kind} of margin){
+      const edge=right?left+w:left,sign=right?1:-1,anchor=right?'start':'end'
+      const a=edge+sign*16,n=Math.floor((left-770-20)/8.5)
+      const d='M'+x+' '+y+' L'+edge+' '+row+' h'+sign*10
+      poly(d,paper,3.8,'opacity=".84"')
+      poly(d,ink,1.15)
+      circle(x,y,4.4,ink,paper,'stroke-width="1.6"')
+      label(a,row-4,kind.toUpperCase(),10.5,teal,600,anchor,1.2)
+      label(a,row+13,short(name,n),15,ink,600,anchor)
+    }
     if(!index){
       for(let z=Math.ceil(z0/grid)*grid;z<z1;z+=grid)label(left-8,Y(z)+5,z,13,quiet,400,'end')
       for(let x=Math.ceil(x0/grid)*grid;x<x1;x+=grid)label(X(x),top+h+22,x,13,quiet,400,'middle')

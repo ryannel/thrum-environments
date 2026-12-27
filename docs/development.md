@@ -11,6 +11,8 @@ A game owns its recipes, placement overrides and movement budgets. This reposito
 | Source packs | [Resolver](../cli/assets.mjs) · [Version lock](../assets.lock.json) |
 | Families and material production | [Recipes](../factory/environments/grove/recipes) · [Catalogue](../factory/scripts/grove/catalog.mjs) · [Materials](../factory/scripts/grove/materials.mjs) |
 | Terrain and structures | [Survey](../factory/scripts/grove/survey.mjs) · [Terrain](../factory/scripts/world/terrain.mjs) · [Earthworks](../factory/scripts/grove/earthworks.mjs) |
+| Paths, water and layout checks | [Layout](../factory/scripts/grove/layout.mjs) · [Landforms](../factory/scripts/grove/landforms.mjs) · [Blueprint](../factory/scripts/grove/blueprint.mjs) · [Profiles](../factory/scripts/grove/path-profile.mjs) |
+| Game meshes and path fixtures | [Import](../factory/scripts/grove/prop.mjs) · [Placement](../factory/scripts/grove/embed-plan.mjs) · [Footings](../factory/scripts/grove/foundation.mjs) · [Rails](../factory/scripts/grove/dresser.mjs) · [Two-biome study](verification.md#repeat-the-layout-study) |
 | Biomes and population | [Habitat](../factory/scripts/world/habitat.mjs) · [Ecology](../factory/scripts/grove/ecology.mjs) · [Placement](../factory/scripts/grove/placement.mjs) |
 | Optimization and review | [Budget checks](../factory/scripts/grove/production.mjs) · [Contacts](../factory/scripts/grove/contacts.mjs) · [Motion](../factory/scripts/grove/continuity.mjs) |
 | Providers | [Nano Banana](../factory/scripts/nano_banana) · [Blender](../factory/scripts/grove/fuse.py) · [Stump mesh import](../factory/scripts/grove/windbreak.mjs) |

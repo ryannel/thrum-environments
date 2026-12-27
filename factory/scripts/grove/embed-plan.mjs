@@ -9,12 +9,14 @@ import {local} from './project.mjs'
 import {decodeProp,checkProp} from './prop.mjs'
 import {bearing,wallBodies,worldXZ} from './foundation.mjs'
 import {layoutFor} from './layout.mjs'
+import {seatLine} from './line-seat.mjs'
+import {lineConflict} from './line-clearance.mjs'
 import {survey,sample} from './survey.mjs'
 
 export async function planEmbeds(terrain,root,world,player){
   const design=layoutFor(world)
   const models=new Map(),assets={},images={},instances=[],files=new Map()
-  for(const f of design.embeds){
+  async function load(f){
     assert(!isAbsolute(f.asset),f.id+' needs an asset path relative to the terrain file')
     const file=local(root,relative(root,resolve(dirname(terrain),f.asset)))
     if(!files.has(file)){
@@ -28,7 +30,10 @@ export async function planEmbeds(terrain,root,world,player){
       assets[key]={file:key+'.glb',sha256:hash,triangles,meshBytes,pivot,size,warnings}
       for(const [name,{data,...image}] of model.maps)images[name]=image
     }
-    const asset=files.get(file),model=models.get(asset)
+    return files.get(file)
+  }
+  for(const f of design.embeds){
+    const asset=await load(f),model=models.get(asset)
     const contact=checkProp(f,model,player)
     const walls=wallBodies(f)
     for(const wall of walls){
@@ -37,17 +42,28 @@ export async function planEmbeds(terrain,root,world,player){
     }
     instances.push({id:f.id,asset,contact,walls})
   }
-  const manifest={assets,images,instances}
-  return {models,manifest,key:stamp([manifest,...['embed-plan','prop','foundation'].map(k=>fileHash(join(tools,k+'.mjs')))])}
+  const lines=[]
+  for(const f of design.lines){
+    for(const body of f.bodies){
+      const hit=lineConflict(world,design,body)
+      assert(!hit,body.id+' overlaps '+hit+'. Move the line or add a gap through the crossing.')
+    }
+    const post=await load(f)
+    const rail=f.rail?await load({asset:f.rail.asset,id:f.id+' rail'}):undefined
+    lines.push({id:f.id,post,...(rail?{rail}:{})})
+  }
+  const manifest={assets,images,instances,lines}
+  const code=['embed-plan','prop','foundation',...(lines.length?['dresser','line-clearance','line-seat','path-profile']:[])]
+  return {models,manifest,key:stamp([manifest,...code.map(k=>fileHash(join(tools,k+'.mjs')))])}
 }
 
 function columns(matrix){
   const a=matrix.elements
   return [0,4,8,12].map(i=>a.slice(i,i+4))
 }
-export function seatEmbeds(plan,world,ground){
+export function seatEmbeds(plan,world,ground,resolution=1){
   const {assets,images}=plan.manifest
-  const sites=layoutFor(world).embeds
+  const {embeds:sites,lines}=layoutFor(world)
   const placements=plan.manifest.instances.map((row,i)=>{
     const f=sites[i],model=plan.models.get(row.asset)
     const [x,z]=f.center,level=ground(x,z)
@@ -71,6 +87,12 @@ export function seatEmbeds(plan,world,ground){
     matrix.multiply(new Matrix4().makeTranslation(-px,-py,-pz))
     return {...row,at,level,scale,yaw:f.yaw??0,matrix:columns(matrix),cooked,support}
   })
+  for(const [i,f] of lines.entries()){
+    const line=plan.manifest.lines[i]
+    assert.equal(line.id,f.id)
+    for(const p of seatLine(f,line,plan.models,ground,world.grid,resolution))placements.push(p)
+  }
+  assert.equal(new Set(placements.map(p=>p.id)).size,placements.length,'Duplicate GLB placement ID')
   return {schema:1,up:'+Y',units:'metres',assets,images,placements}
 }
 export function saveEmbeds(dir,plan,manifest){
@@ -92,7 +114,8 @@ export async function loadEmbeds({site,siteReport}){
 }
 
 export async function previewEmbeds(out,root,file,{spec,world,source},player){
-  assert(layoutFor(world).embeds.length,'Add an embed feature to the terrain recipe')
+  const {embeds,lines}=layoutFor(world)
+  assert(embeds.length||lines.length,'Add an embed or line feature to the terrain recipe')
   const plan=await planEmbeds(resolve(dirname(file),spec.terrain),root,world,player)
   const data=survey(world,source)
   const manifest=seatEmbeds(plan,world,(x,z)=>sample(data,world,x,z))
@@ -105,5 +128,6 @@ export async function previewEmbeds(out,root,file,{spec,world,source},player){
     return {key,files}
   })
   return {id:spec.id,manifest:join(dir,'embeds.json'),assets:Object.keys(manifest.assets).length,
-    placements:manifest.placements.map(({id,at,support,contact})=>({id,at,maxError:support.maxError,...contact}))}
+    placements:manifest.placements.map(({id,at,support,contact,line,kind})=>({id,at,line,kind,
+      maxError:support.maxError,burial:support.burial,gap:support.gap,...contact}))}
 }

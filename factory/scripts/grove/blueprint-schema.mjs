@@ -11,11 +11,16 @@ const path=record({id:text,kind:{enum:['trail','footpath','road']},width:positiv
   length:positive,ascent:number,descent:number,maxGrade:number,gradeLimit:positive,steepest:{anyOf:[point,{type:'null'}]},
   maxDepth:number,issues:list(issue)})
 const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline','boulders','ledge',
-  'embed','pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
+  'embed','line','pond','stream','anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
+  path:text,spacing:positive,start:number,end:positive,offset:number,gaps:list(point),
+  rail:record({asset:text,heights:list(positive),scale:positive},['scale']),
   width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:text,talus:{type:'number',minimum:0,maximum:2},
   count:{type:'integer',minimum:1,maximum:64},scale:positive,face:{enum:['left','right']},rise:positive,depth:positive,
   entry:record({side:{enum:['+x','-x','+z','-z']},width:positive,depth:positive,offset:number},['offset'])},
-  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth','entry','talus'])
+  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale','face','rise','depth','entry','talus',
+    'path','spacing','start','end','offset','gaps','rail'])
+const line=record({id:text,radius:positive,length:positive,spans:list({...list({type:'integer',minimum:0}),minItems:2,maxItems:2}),
+  posts:list(record({id:text,center:point,station:number,yaw:number,level:number}))})
 const wetProfile=record({id:text,kind:{enum:['pond','stream']},samples:{type:'integer',minimum:1},
   shallowest:point,minDepth:number,maxDepth:number,wet:{type:'boolean'}})
 export const blueprintSchema={
@@ -27,8 +32,8 @@ export const blueprintSchema={
     water:record({enabled:{type:'boolean'},submergedSampleFraction:{type:'number',minimum:0,maximum:1},
       course:list(point),profiles:list(wetProfile)},['profiles']),
     player:record({radius:positive,maxGrade:positive,wadingDepth:{type:'number',minimum:0}}),
-    paths:list(path),features:list(feature),
+    paths:list(path),features:list(feature),lines:list(line),
     conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),
     choices:list({oneOf:[record({action:{const:'keep'},id:text,center:point}),record({action:{const:'omit'},id:text})]}),
-    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))})
+    sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))},['lines'])
 }

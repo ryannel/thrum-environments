@@ -82,8 +82,9 @@ func _ready():
         var prop:=MeshInstance3D.new()
         prop.name=p.id
         prop.mesh=meshes[p.asset]
-        prop.rotation.y=-deg_to_rad(float(p.yaw))
-        prop.scale=Vector3.ONE*float(p.scale)
+        var m: Array=p.axes
+        prop.basis=Basis(Vector3(m[0][0],m[0][1],m[0][2]),
+            Vector3(m[1][0],m[1][1],m[1][2]),Vector3(m[2][0],m[2][1],m[2][2]))
         prop.position=Vector3(p.at[0],p.at[1],p.at[2])
         add_child(prop)
     _land()
@@ -494,12 +495,13 @@ func _physics(id: String):
     for s in tile.solids:
         var a := Vector3(s.x,height_at(s.x,s.z),s.z)
         var shape := CollisionShape3D.new()
-        if s.asset=="wall":
+        if s.asset=="wall" or s.asset=="rail":
             var end:=Vector3(s.endX,a.y,s.endZ)
+            var other:=height_at(s.endX,s.endZ)
             var wall:=BoxShape3D.new()
-            wall.size=Vector3(a.distance_to(end)+2.*s.radius,site.game.player.eyeHeight+.4,2.*s.radius)
+            wall.size=Vector3(a.distance_to(end)+2.*s.radius,site.game.player.eyeHeight+.4+absf(other-a.y),2.*s.radius)
             shape.shape=wall
-            shape.position=(a+end)*.5+Vector3.UP*(wall.size.y*.5-.05)-body.position
+            shape.position=(a+end)*.5+Vector3.UP*(wall.size.y*.5-.05+minf(0.,other-a.y))-body.position
             shape.rotation.y=-atan2(end.z-a.z,end.x-a.x)
         elif s.has("endX"):
             var b:=Vector3(s.endX,height_at(s.endX,s.endZ),s.endZ)

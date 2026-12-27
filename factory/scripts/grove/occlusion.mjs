@@ -129,7 +129,18 @@ export function localContact(source,side,gutter=0){
   // Continuous penumbra in metres, with an open threshold. Take the
   // closest surface at corners so crossing walls do not double the shade.
   if(source.scene.embeds){
-    for(const f of layoutFor(source.scene.world).embeds){
+    const design=layoutFor(source.scene.world)
+    for(const f of design.lines)for(const {center:[x,z]} of f.posts){
+      const reach=f.radius+.41
+      const a=Math.max(0,Math.floor((x-reach-x0)*dx+gutter)),b=Math.min(side,Math.ceil((x+reach-x0)*dx+gutter))
+      const c=Math.max(0,Math.floor((z-reach-z0)*dz+gutter)),d=Math.min(side,Math.ceil((z+reach-z0)*dz+gutter))
+      for(let j=c;j<d;j++)for(let i=a;i<b;i++){
+        const u=x0+(i+.5-gutter)/dx,v=z0+(j+.5-gutter)/dz
+        const gap=Math.max(0,Math.hypot(u-x,v-z)-f.radius*.55)
+        data[i+j*side]*=1-.5*Math.exp(-gap*13)
+      }
+    }
+    for(const f of design.embeds){
       const [x,z]=f.center,reach=f.reach
       if(x+reach<x0-1||x-reach>x1+1||z+reach<z0-1||z-reach>z1+1)continue
       const walls=wallBodies(f)

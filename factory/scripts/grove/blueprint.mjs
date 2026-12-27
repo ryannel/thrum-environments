@@ -6,6 +6,7 @@ import {survey,sample,section} from './survey.mjs'
 import {pathProfiles,waterProfiles,sightline} from './path-profile.mjs'
 import {layoutFor,featureDistance} from './layout.mjs'
 import {wallBodies} from './foundation.mjs'
+import {lineConflict} from './line-clearance.mjs'
 import {clamp,rounded} from './math.mjs'
 import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
 import {drawBlueprint} from './blueprint-draw.mjs'
@@ -80,6 +81,14 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     if(hit)conflicts.push({code:'placement',feature:hit,id:f.id,at:[wall.x,wall.z],
       suggestion:'Move '+hit+' clear of the wall or end it on the entry apron.'})
   }
+  const lines=design.lines.map(({id,radius,length,posts,spans,bodies})=>{
+    for(const body of bodies){
+      const feature=lineConflict(world,design,body)
+      if(feature)conflicts.push({code:'placement',feature,id:body.id,at:[body.x,body.z],
+        suggestion:'Move '+id+' clear of '+feature+' or leave a gap through the crossing.'})
+    }
+    return {id,radius,length,spans,posts:posts.map(p=>({...p,level:sample(data,world,...p.center)}))}
+  })
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
     earthwork:spec.grading?.earthwork??null,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
@@ -87,7 +96,7 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     water:{enabled:!dry,submergedSampleFraction:rounded(wet/data.h.length,5),profiles:waterProfiles(world,data),
       course:dry?[]:world.river.course.map(([z,x])=>[x,z])},
     player:{radius:player.radius,maxGrade:player.maxGrade??1,wadingDepth:player.wadingDepth},
-    paths,features,choices,conflicts,sightlines:cameras.map(v=>sightline(world,data,v))}
+    paths,features,choices,conflicts,...(lines.length?{lines}:{}),sightlines:cameras.map(v=>sightline(world,data,v))}
   return {summary,profiles,data,world,track:works?.track}
 }
 
@@ -105,5 +114,6 @@ export async function publishBlueprint(out,land,player,bounds){
   })
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
     elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
+    ...(summary.lines?{lines:summary.lines.map(f=>({id:f.id,posts:f.posts.length,spans:f.spans.length}))}:{}),
     waterProfiles:summary.water.profiles,conflicts:summary.conflicts,sightlines:summary.sightlines.length}
 }

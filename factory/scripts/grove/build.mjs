@@ -38,10 +38,11 @@ export function geography(spec,world,study,kit,stepHeight=.23){
   // level still invalidates the render product and route bounds below.
   const sizes=Object.entries(kit.registry).map(([id,e])=>[id,e.ranges.at(-1),e.canopy,e.radius,e.reach,e.height,e.role,e.baseEdges?stamp(e.baseEdges):null,e.cluster?stamp(e.cluster):null,e.foot,e.bole,e.twig?stamp(e.twig):null,id.startsWith('rock-')?[e.levels[0].bounds,stamp(e.hull??null)]:id.startsWith('maple-')?e.levels[0].bounds[1][1]:null])
   const foundations=world.features?.some(f=>f.kind==='embed')
-  if(spec.corridor||foundations)recipe.silhouettes=stamp(Object.entries(kit.registry).map(([id,e])=>[id,e.levels.map(l=>l.bounds)]))
+  const lines=world.features?.some(f=>f.kind==='line')
+  if(spec.corridor||foundations||lines)recipe.silhouettes=stamp(Object.entries(kit.registry).map(([id,e])=>[id,e.levels.map(l=>l.bounds)]))
   const tools=fingerprint(['plant.mjs','outcrop.mjs','cohorts.mjs','forest-floor.mjs','balance.mjs',...(forest?.disturbance?['disturbance.mjs']:[]),...(ground?.wrack?['strandline.mjs']:[]),...(ground?.jointing?['jointing.mjs']:[]),...(spec.shallows?['shoal.mjs']:[]),'zones.mjs','survey.mjs','layout.mjs','landforms.mjs','ecology.mjs','land.mjs',...(ground?.plates?['bedrock.mjs','plate-plan.mjs']:[]),'rooting.mjs','formation.mjs','mineral-footing.mjs','patch.mjs','neighbours.mjs','embed.mjs',...(spec.strata?.fracture?['fracture.mjs']:[]),'grounding.mjs','emergence.mjs','sediment.mjs','stone-hull.mjs','foot.mjs','windthrow.mjs','pack.mjs','regions.mjs','pages.mjs','../../viewers/grove/relief.js',
     'stream.mjs','probe.mjs','math.mjs','files.mjs','../world/habitat.mjs',...(spec.corridor?['route.mjs','earthworks.mjs']:[]),
-    ...(foundations?['foundation.mjs','collar.mjs','bank-talus.mjs']:[])])
+    ...(foundations?['foundation.mjs','collar.mjs','bank-talus.mjs']:[]),...(lines?['dresser.mjs','line-clearance.mjs']:[])])
   return {survey,logs:study.logs,recipe,sizes,tools,node:process.version,zlib:process.versions.zlib}
 }
 function logPrototype(log,ground){
@@ -89,6 +90,9 @@ export function landscape(config,{wild=false,trial=false,profile}={}){
     spec.anchors=[];spec.forest.clearings=[]
     delete spec.cut;delete spec.study;delete spec.reserved
     world.trail=false;delete world.paths
+    // Drop attached fixtures with the paths they follow. Independent
+    // contour lines still belong to the game in this revision.
+    if(world.features)world.features=world.features.filter(f=>f.kind!=='line'||f.path===undefined)
   }
   if(!world.trail||world.trail.enabled===false){
     world.trail={width:1,side:1,offset:world.grid.width*3+32,enabled:false}
@@ -143,7 +147,7 @@ export function landscape(config,{wild=false,trial=false,profile}={}){
 export async function make(config,out,options={}){
   const {spec,world,study,views,source,works}=landscape(config,options)
   assert(/^[a-z][a-z0-9-]+$/.test(spec.id))
-  const embeds=world.features?.some(f=>f.kind==='embed')?await import('./embed-plan.mjs'):null
+  const embeds=world.features?.some(f=>f.kind==='embed'||f.kind==='line')?await import('./embed-plan.mjs'):null
   const plan=await embeds?.planEmbeds(resolve(dirname(config),spec.terrain),options.root??dirname(config),world,options.profile?.player)
   const kit=await catalog(out,spec,options.root??dirname(config))
   admit(kit,options.profile?.delivery?.families)
@@ -200,7 +204,7 @@ export async function make(config,out,options={}){
       verification=await inspect(join(dir,'attachments.gltf'))
     }
     if(works)save(join(dir,'construction.json'),{track:works.track,plots:works.plots,work:works.work})
-    if(plan)embeds.saveEmbeds(dir,plan,embeds.seatEmbeds(plan,world,height))
+    if(plan)embeds.saveEmbeds(dir,plan,embeds.seatEmbeds(plan,world,height,spec.ground.resolution))
     const scene={id:spec.id,name:spec.name,strata:spec.ground.locked?undefined:spec.strata,shallows:spec.shallows,construction:spec.construction,game:options.profile,protected:spec.protected||[],world,kit:kit.key,region,views:views.map(observer.reframe),stream,layout,ground,roam,
       embeds:plan?.key,state,hinterland:spec.hinterland,sky:spec.sky,patch:spec.patch,walk:spec.walk,canopy:spec.canopy,counts,attachments:doc.size>0}
     save(join(dir,'inputs.json'),inputs)

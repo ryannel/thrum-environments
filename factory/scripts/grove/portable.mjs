@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync,statSync,mkdtempSync,copyFileSync,r
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
+import {Matrix4,Quaternion,Vector3} from 'three'
 import {read,asModel,rotation} from './read.mjs'
 import {Model} from './mesh.mjs'
 import {basis} from './basis.mjs'
@@ -249,7 +250,7 @@ export async function embedTile(source,doc,scratch,report){
   const {loadEmbeds}=await import('./embed-plan.mjs')
   const {models,placements}=await loadEmbeds(source)
   const [l,t,r,b]=source.scene.patch
-  for(const {id,asset,at:[x,y,z],yaw,scale} of placements){
+  for(const {id,asset,at:[x,y,z],cooked} of placements){
     if(x<l||x>=r||z<t||z>=b)continue
     const model=models.get(asset)
     if(!doc.meshes.has(asset)){
@@ -272,7 +273,9 @@ export async function embedTile(source,doc,scratch,report){
       })
       doc.add(asModel({name:asset,parts}))
     }
-    doc.place(asset,{id,x,y,z,yaw:-yaw*Math.PI/180,scale:[scale,scale,scale],extras:{id,asset}})
+    const orientation=new Quaternion(),size=new Vector3()
+    new Matrix4().fromArray(cooked.flat()).decompose(new Vector3(),orientation,size)
+    doc.place(asset,{id,x,y,z,rotation:orientation.toArray(),scale:size.toArray(),extras:{id,asset}})
     report.nodes++
     report.triangles+=model.triangles
     report.embeds=(report.embeds??0)+1

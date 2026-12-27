@@ -37,7 +37,7 @@ export async function godotEmbeds(source,base){
     }
     return {files}
   })
-  const instances=placements.map(({id,asset,at,yaw,scale})=>({id,asset,at,yaw,scale}))
+  const instances=placements.map(({id,asset,at,yaw,scale,cooked})=>({id,asset,at,yaw,scale,axes:cooked.slice(0,3)}))
   const maps=Object.keys(files)
   const rgba8=Array.from(textures.values()).reduce((n,t)=>n+t.rgba8Mips,0)
   return {parts,materials,instances,dir,maps,rgba8}

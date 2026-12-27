@@ -68,10 +68,14 @@ The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's exis
 
 [Ponds and streams](../factory/scripts/grove/README.md#cut-a-pond-and-a-side-channel) use the reach's shared stage. Preserve deeper beds where features meet. Test a rotated basin, a ford and a split channel on both the survey and the delivered ground. [Through flow](../factory/scripts/grove/current.mjs) follows the 00–11 diagonal in both directions. Keep [both water outputs](../factory/scripts/grove/wake.mjs) in agreement on current, wakes and disconnected water.
 
-## 5. Upcoming extension surfaces (Roadmap)
+## 5. Fit game meshes to the ground
 
 - **Structure and prop embedding**. [Seat a game GLB](../factory/scripts/grove/README.md#seat-a-game-glb) with `embed`. A game provides its mesh, footprint and doorway. [The importer](../factory/scripts/grove/prop.mjs) bakes node transforms, verifies the doorway against triangles and budgets unique images. [The foundation](../factory/scripts/grove/foundation.mjs) supplies the same local axes for survey, collision, contact checks and fine cover. Keep paint out of the population key. A wall change must invalidate the affected pages. Verify both with [the two-biome study](verification.md#repeat-the-layout-study).
 - **Bank deposits**. [Bank talus](../factory/scripts/grove/bank-talus.mjs) reads cross sections of the graded bank. The same stone hulls, exposure checks and zone densities apply here as around a natural outcrop. Keep the four wall samples in their local frame and the downslope search in world space so turning the building cannot reverse gravity.
+- **Path fixtures**. [Dress a path](../factory/scripts/grove/README.md#dress-a-path-with-posts-and-rails) with a game post and optional rail. [The dresser](../factory/scripts/grove/dresser.mjs) measures stations and leaves gaps in plan. [Surface checks](../factory/scripts/grove/line-seat.mjs) sample the full rotated base and the pitched beam over the actual triangles. Test bends, cell boundaries, crests and a gap in both the blueprint and the delivered collision shapes. Thrum [bakes the fitted length](../factory/scripts/grove/prop-fit.mjs) into shared geometry so each draw keeps uniform scale. Include each distinct shape in the mesh budget.
+
+## 6. Upcoming extension surfaces
+
 - **Zero-fork game-local `world/` plugins & `grove craft` / `verify-asset.mjs`**: planned in [ROADMAP.md — Phase 3](plans/ROADMAP.md#phase-3-zero-fork-game-local-extensions--generalized-asset-studio).
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).
 - **Towns & cities**: covered in [VISION.md](plans/VISION.md); urban/architectural asset pipelines are explicitly parked for now.

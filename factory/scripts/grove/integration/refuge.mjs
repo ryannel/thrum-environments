@@ -11,10 +11,7 @@ import {Document} from '../gltf.mjs'
 import {asModel} from '../read.mjs'
 import {basis} from '../basis.mjs'
 
-export async function makeShelter(root,kit){
-  mkdirSync(root,{recursive:true})
-  for(const [id,res] of [['drift',512],['gneiss',384],['drift.normal',256]])
-    await sharp(join(kit,id+'.jpg')).resize(res,res).png().toFile(join(root,id+'.png'))
+function workshop(root,use){
   const doc=new Document({wind:false,processPart:part=>{
     if(!doc.g.materials[doc.materials.get(part.material)].normalTexture)return part
     part.attributes.TANGENT=new Float32Array(part.attributes.POSITION.length/3*4)
@@ -22,6 +19,7 @@ export async function makeShelter(root,kit){
   }})
   const bins=new Map()
   function paint(id,texture,tint,rough=.86,metal=0){
+    if(use&&!use.includes(id))return
     const pbr={baseColorFactor:[...tint,1],roughnessFactor:rough,metallicFactor:metal}
     if(texture)pbr.baseColorTexture=doc.texture(texture+'.png')
     const m={name:id,pbrMetallicRoughness:pbr}
@@ -58,6 +56,22 @@ export async function makeShelter(root,kit){
     const mesh=new CylinderGeometry(s*.76,s,.018,6)
     add(id,mesh,[x,y,z],new Quaternion().setFromUnitVectors(new Vector3(0,1,0),new Vector3(axis==='x'?sign:0,0,axis==='z'?sign:0)),1)
   }
+  function save(file,name=file){
+    const parts=[...bins].map(([material,{p,n,uv,i}])=>({material,indices:Uint32Array.from(i),attributes:{
+      POSITION:Float32Array.from(p),NORMAL:Float32Array.from(n),TEXCOORD_0:Float32Array.from(uv)}}))
+    const info=doc.add(asModel({name,parts}))
+    doc.place(name)
+    doc.glb(join(root,file+'.glb'),root)
+    return info
+  }
+  return {r,box,nail,wood,save}
+}
+
+export async function makeShelter(root,kit){
+  mkdirSync(root,{recursive:true})
+  for(const [id,res] of [['drift',512],['gneiss',384],['drift.normal',256]])
+    await sharp(join(kit,id+'.jpg')).resize(res,res).png().toFile(join(root,id+'.png'))
+  const {box,nail,r,wood,save}=workshop(root)
   function course(side,a,b,sign,window=false){
     const front=side==='z'
     function block(mat,u,y,h,w,d,offset=0,bevel=.007){
@@ -149,10 +163,37 @@ export async function makeShelter(root,kit){
   box('oxide',0,2.828,-2.471,.408,.408,.028,.009,Math.PI/4)
   for(const s of [-1,1])box('brass',s*.074,2.83,-2.49,.222,.031,.023,.003,-s*.85)
   box('brass',0,2.784,-2.49,.024,.15,.022,.004)
-  const parts=[...bins].map(([material,{p,n,uv,i}])=>({material,indices:Uint32Array.from(i),attributes:{
-    POSITION:Float32Array.from(p),NORMAL:Float32Array.from(n),TEXCOORD_0:Float32Array.from(uv)}}))
-  const info=doc.add(asModel({name:'refuge',parts}))
-  doc.place('refuge')
-  doc.glb(join(root,'shelter.glb'),root)
-  return info
+  return save('shelter','refuge')
+}
+
+// Use the same wood, finish, grain direction and wayfinding mark as the
+// shelter. The study puts the same three files beside both terrain recipes.
+export function makeRails(root){
+  const post=workshop(root,['timber','iron','brass','oxide'])
+  post.box('timber',0,.675,0,.171,1.35,.17,.011)
+  post.box('iron',0,1.332,0,.192,.053,.192,.006)
+  post.box('oxide',0,1.303,0,.177,.024,.177,.003)
+  post.box('iron',0,.183,0,.181,.085,.181,.004)
+  for(const z of [-1,1])post.nail(0,1.209,z*.084,z,'z',.016,'brass')
+  post.save('post')
+
+  const rail=workshop(root,['heart','iron'])
+  rail.box('heart',0,.062,0,2,.124,.082,.009)
+  for(const s of [-1,1]){
+    rail.box('iron',s*.851,.062,0,.049,.131,.091,.004)
+    for(const z of [-1,1])rail.nail(s*.851,.062,z*.044,z,'z',.012)
+  }
+  rail.save('rail')
+
+  const marker=workshop(root,['structural','oxide','brass','iron'])
+  marker.box('structural',0,.93,0,.163,1.86,.152,.012)
+  marker.box('iron',0,1.853,0,.185,.054,.179,.006)
+  for(const s of [-1,1]){
+    marker.box('brass',0,1.516,s*.094,.387,.387,.051,.011,Math.PI/4)
+    marker.box('oxide',0,1.516,s*.126,.353,.353,.028,.007,Math.PI/4)
+    for(const a of [-1,1])marker.box('brass',a*.063,1.529,s*.146,.19,.031,.023,.004,-a*.85)
+    marker.box('brass',0,1.487,s*.145,.023,.134,.021,.004)
+    for(const y of [1.328,1.705])marker.nail(0,y,s*.14,s,'z',.011,'iron')
+  }
+  marker.save('marker')
 }

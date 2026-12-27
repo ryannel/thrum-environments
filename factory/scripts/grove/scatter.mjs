@@ -9,6 +9,7 @@ import {clamp,ramp,noise,random,seed} from './math.mjs'
 import {localHabitat,meadow} from './meadow.mjs'
 import {floorAt} from './reach.mjs'
 import {foundationDistance} from './foundation.mjs'
+import {nearestEdge} from './neighbours.mjs'
 
 const stride=28,side=6
 const byte=f=>Math.round(clamp(f)*255)
@@ -116,8 +117,10 @@ export function scatter(spec,floor,options,habitat,needles){
   const {gravel:rate=1,seed:randSeed=0}=options
   assert(Number.isFinite(rate)&&rate>=0&&rate<=2,'Choose a gravel density from zero to two')
   const chunks=new Map()
+  const post=spec.posts?.length?nearestEdge(spec.posts,.5):null
   const emit=(site,kind=0)=>{
     if(spec.footprints?.some(f=>foundationDistance(f,site.x,site.z)<=site.radius))return
+    if(post&&post(site.x,site.z)?.distance<=site.radius)return
     const i=Math.floor(site.x/side),j=Math.floor(site.z/side)
     const key=i+','+j
     if(!chunks.has(key))chunks.set(key,{i,j,groups:options.needles?[[],[],[]]:(options.grass||options.woodland)?[[],[]]:[[]]})
@@ -165,6 +168,7 @@ export async function makeScatter(dir,base,options,worldSeed=0){
   const needles=options.needles?readFileSync(join(dir,'needles.bin')):null
   const version=stamp([config,meta,...(needles?[sha(needles)]:[]),walk.solids,walk.sha256,walk.bounds,walk.water,walk.size,walk.step,walk.origin,
     ...(walk.footprints?[walk.footprints,fileHash(join(tools,'foundation.mjs'))]:[]),
+    ...(walk.posts?[walk.posts]:[]),
     ...['scatter','meadow','neighbours','zones','math','reach','../world/terrain'].map(k=>fileHash(join(tools,k+'.mjs')))])
   const root=join(base,'scatter',version)
   const product=await publish(root,async path=>{

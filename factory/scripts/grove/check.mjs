@@ -1,6 +1,9 @@
 import {pathProfiles,waterProfiles} from './path-profile.mjs'
 import {hasLayout,layoutFor} from './layout.mjs'
 import {bearing,wallBodies,foundationDistance} from './foundation.mjs'
+import {verifyLine} from './line-seat.mjs'
+import {lineConflict} from './line-clearance.mjs'
+import {rigidProp} from './prop-fit.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -193,6 +196,13 @@ export function census(source,{full=true}={}){
     assert.equal(placed,count,'Lost boulders from '+id)
     boulders.push({id,placed,talus})
   }
+  const rails=new Map(solids.filter(s=>s.asset==='rail'||s.asset==='post').map(p=>[p.id,p]))
+  for(const line of design?.lines??[])for(const body of line.bodies){
+    assert.deepEqual(rails.get(body.id),body,'Missing or changed line collision '+body.id)
+    assert(!lineConflict(world,design,body),'Line blocks a route '+body.id)
+    rails.delete(body.id)
+  }
+  assert.equal(rails.size,0,'Unexpected line collision')
   const embeds=[]
   if(foundations.size){
     const walls=new Map(solids.filter(s=>s.asset==='wall').map(s=>[s.id,s]))
@@ -236,16 +246,20 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
   const textures=Object.entries(s.maps.textures).map(([name,map])=>({name,...map}))
   const works=assemblyFor(s)
   let structureBytes=0,structureTriangles=0
-  if(metrics.embeds){
+  const lines=hasLayout(scene.world)?layoutFor(scene.world).lines:[]
+  if(metrics.embeds||lines.length){
     assert(scene.embeds&&scene.embeds===settings.embeds,'Missing structure inputs')
     const {assets,images,placements}=json(join(s.site,'embeds.json'))
-    assert.equal(placements.length,metrics.embeds.length)
-    for(const {file,sha256,meshBytes,triangles} of Object.values(assets)){
+    const buildings=placements.filter(p=>!p.line)
+    assert.equal(buildings.length,metrics.embeds?.length??0)
+    assert(placements.every(p=>assets[p.asset]),'Unregistered game mesh')
+    const shapes=new Map(placements.map(p=>[scene.game?.engine==='thrum'?rigidProp(p).key:p.asset,assets[p.asset]]))
+    for(const {file,sha256,meshBytes,triangles} of shapes.values()){
       assert.equal(siteReport.files[file],sha256,'Changed game mesh '+file)
       structureBytes+=meshBytes
       structureTriangles+=triangles
     }
-    for(const [i,p] of placements.entries()){
+    for(const [i,p] of buildings.entries()){
       const entry=metrics.embeds[i]
       assert.equal(p.id,entry.id)
       assert.equal(p.level,entry.level)
@@ -253,6 +267,9 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
       entry.maxError=Math.max(entry.maxError,p.support.maxError)
       Object.assign(entry,p.contact)
     }
+    if(lines.length)metrics.lines=lines.map(f=>verifyLine(f,placements.filter(p=>p.line===f.id),
+      s.ground,scene.world.grid,1/scene.ground.step))
+    assert.equal(placements.length,buildings.length+(metrics.lines??[]).reduce((n,f)=>n+f.posts+f.rails,0))
     for(const [name,map] of Object.entries(images))textures.push({name,...map})
   }
   for(const model of works?.models??[])for(const surface of model.parts()){

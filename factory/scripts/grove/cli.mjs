@@ -414,6 +414,10 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   }
   if(f.final)assert(cmd==='deliver'&&engine==='thrum'&&process.env.THRUM_COOK,'Final cooking requires Thrum delivery and THRUM_COOK')
   if(cmd==='deliver')assert(engine!=='preview','Select the receiving game engine, or use portable for a scene study')
+  // Node retains the first imported module for the entire build. Never
+  // label a loaded exporter with the revision of an edit made mid-build.
+  const validation=['check','deliver','attach'].includes(cmd)?await import('./reuse.mjs'):null
+  const revision=validation?.rules()
   const {make,landscape}=await import('./build.mjs')
   for(const plan of plans){
     const {file,id,profile}=plan
@@ -479,8 +483,9 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
     }
     const {preflight}=await import('./check.mjs')
     const rgba=engine==='godot'&&(profile.delivery.textureFormat??(process.env.GODOT_BIN?'bc7':'rgba8'))==='rgba8'
-    const {rules,inputs,checked,publishThrum}=await import('./reuse.mjs')
-    const verified={...inputs(out,id),tools:rules()}
+    const {rules,inputs,checked,publishThrum}=validation
+    assert.equal(rules(),revision,'Generator code changed during the build. Rerun '+cmd+' '+id+' to use one revision.')
+    const verified={...inputs(out,id),tools:revision}
     const format=rgba?'rgba8':'blocks'
     const {stats,reused}=checked(base,verified,format,cmd==='check'||f.final,()=>preflight(out,id,{format}))
     const checks=join(base,'checks')

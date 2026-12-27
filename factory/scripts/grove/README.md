@@ -276,6 +276,32 @@ node tools/grove.mjs deliver river-bend
 - The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.
 - To review the source mesh in place, run `node tools/grove.mjs preview river-bend` and open the local address it prints. Right-click a visible surface to record a field note with the placement ID and material. Confirm the lighting, movement and silhouette again in the receiving engine.
 
+### Dress a path with posts and rails
+
+Add these entries to `features` beside the [spur road](#block-out-paths-and-features). The rail follows the right shoulder and leaves an opening down to the river. The two markers stand on the opposite side. Supply the game's own [static GLBs](#seat-a-game-glb). For an example with generated test meshes, run the [layout study](../../../docs/verification.md#repeat-the-layout-study) with `--lines`.
+
+```json
+[
+  {
+    "kind":"line","id":"river-rail","path":"spur","offset":2,
+    "asset":"../props/post.glb","radius":0.16,"spacing":2.35,
+    "start":2.65,"end":14.25,"gaps":[[8.3,10.75]],
+    "rail":{"asset":"../props/rail.glb","heights":[0.53,1.005]}
+  },
+  {
+    "kind":"line","id":"markers","path":"spur","offset":-2.16,
+    "asset":"../props/marker.glb","radius":0.33,"spacing":11,
+    "start":3.14,"end":13.9
+  }
+]
+```
+
+- Follow a named `path` or provide your own `points` in metres, for example `[[31.28,-26.4],[33.5,-35.4],[37.6,-41.6]]`. Positive `offset` is right of travel on the +Z-down map. Inside bends shorten the line. Outside bends lengthen it. `--wild` removes the fixtures attached to paths and retains independent runs.
+- Measure `start`, `end` and every pair in `gaps` from the start of the **offset line**, in plan. By default the whole line is used. Gaps are clear openings. End posts stand one radius outside each opening. Allow room for the player's full diameter. At a bend or a diagonal crossing, check the actual passage from both sides.
+- Model a flat-bottomed upright post in metres. Its local +X points along the line. Optional `yaw` turns it in degrees towards local +Z. Apply a uniform `scale` if needed. The `radius` must cover the whole scaled post including any sign, with a minimum of 0.025 m. Set maximum centre spacing greater than twice that radius and at most 16 m.
+- Leave out `rail` for separate signs or lamp posts. With rails, each bend gets a post. Model the beam along +X. The fitter centres the ends of its bounding box on the post axes, stretches along X, and pitches between the two ground elevations. The optional `rail.scale` changes the cross section. Give increasing centre heights above local ground. Keep the beam below the post tops and clear of the slope. Each connected run blocks walking along its full length.
+- Run `blueprint` to see stations, gaps and conflicts, then `embed` to test the meshes against the survey. The finished `check` measures post burial and rail clearance on the final triangles. Read `lines[].maxError` in metres for the worst seat or joint error (limit 0.001). If a rail cuts a hump, reduce spacing or raise the rail. If a post stands too near a corner, move the opening. The generator leaves the terrain and held placements intact.
+
 ### Cut a pond and a side channel
 
 These two entries in `features` join the river in two places and leave a separate pool on River Bend's west bank. Inspect with `blueprint river-bend --bounds=-38,-39,12,8`. The dashed lines show the design. Shaded water follows the graded triangles.

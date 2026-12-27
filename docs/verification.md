@@ -45,6 +45,21 @@ With `--embed --metal`, inspect the approach, footings, threshold, interior and 
 
 One view in each game kept the water simulation idle with the water offscreen. The camera check found no missed visible water. On Godot 4.5.1 headless, nine rays crossed the opening and twelve stopped on the jambs and walls in each map. This tests physics separately from visual review.
 
+### Fit and traverse the rails
+
+Use `--lines --cold --metal` on the same command to include the shelter, a two-rail fence beside the road, another following the contours and a pair of freestanding signs. The command keeps the GLBs and the blueprint stations alongside the delivered transforms. It compares post and rail counts to the plan, verifies ground and joint tolerances, checks fine cover at every base and routes a player through the riverside opening into the shelter.
+
+In the paired study with Thrum 822bd8f the results were as follows. Clearance is a lower bound over the full pitched section of each beam. Burial measures the deepest corner of an upright post, including the 1 cm seat on the low side.
+
+| World | Posts including signs | Rails | Deepest burial | Least clearance | Shared mesh bytes | ASTC4x4 bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| River Bend | 19 | 26 | 90 mm | 322 mm | 45,249,096 | 67,019,088 |
+| Cinder Reach | 20 | 28 | 141 mm | 392 mm | 15,954,500 | 67,042,480 |
+
+The installed, offline run produced 22 unclipped Metal views per game. Its reverse cold builds matched byte for byte. The pond edit reused 366 of 384 pages in River Bend and 250 of 280 in Cinder Reach. None of the 194,822 and 60,017 fine placements respectively crossed a post, wall or apron. Both planned routes were just over 62 m long.
+
+Separate review runs with extra close cameras checked 27 Metal stills and 30 Chrome WebGPU views per game. No Metal view clipped. In Godot 4.5.1 headless, 108 rail ends reconstructed from the engine mesh bounds and transforms met their target positions within 0.006 mm. All 81 rays across rail sections hit collision and 12 rays through the openings passed. For a different game, repeat on both sides of each gap, at the tightest turn and where the slope changes fastest.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

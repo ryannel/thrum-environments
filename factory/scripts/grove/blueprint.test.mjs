@@ -98,6 +98,33 @@ test('dry imported survey renders on a negative grid, with stable relief and no 
   assert.throws(()=>landscape(plan.file,plan),/surface.detail/)
 })
 
+test('blueprints protect choices at rails, clear gates and remove attached lines with wild paths',t=>{
+  const root=fresh(t),plan=gamePlan(root,'river-bend')[0],file=join(dirname(plan.file),'world.json')
+  const world=json(file)
+  world.trail=false
+  world.paths=[{id:'east',points:[[28,-10],[40,-10]],width:2}]
+  const post={kind:'line',asset:'../props/post.glb',spacing:2,radius:.2}
+  const fence={...post,id:'fence',path:'east',offset:2,rail:{asset:'../props/rail.glb',heights:[.95]}}
+  world.features=[fence,{...post,id:'signs',points:[[32,-2],[42,-2]],spacing:5}]
+  const chart=(wild=false)=>{
+    save(file,world)
+    const land=landscape(plan.file,{...plan,wild})
+    land.spec.decisions=[{action:'keep',id:'held',x:33,z:-8}]
+    const {summary}=blueprint(land,plan.profile.player)
+    assert(validate(summary),JSON.stringify(validate.errors))
+    return summary
+  }
+  const first=chart()
+  assert(first.conflicts.some(c=>c.id==='held'&&c.feature==='fence'))
+  assert.equal(first.lines[0].spans.length,6)
+  fence.gaps=[[4,6]]
+  const revised=chart()
+  assert.equal(revised.heights,first.heights)
+  assert.deepEqual(revised.conflicts,[])
+  assert.deepEqual(chart(true).lines.map(q=>q.id),['signs'])
+  assert.equal(json(file).features.length,2)
+})
+
 test('a bank edit reports a submerged held tree and measured channel depths before planting',t=>{
   const root=fresh(t),plan=gamePlan(root,'river-bend')[0],file=join(dirname(plan.file),'world.json')
   const w=json(file)

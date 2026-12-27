@@ -6,6 +6,7 @@ The developer directs the experience. Let their game own the map, intentional ed
 
 - **Spatial layout**: [Block out paths and features](factory/scripts/grove/README.md#block-out-paths-and-features) · Run `blueprint <world>` before growing assets and `check` on the finished terrain.
 - **Game meshes**: [Seat a game GLB](factory/scripts/grove/README.md#seat-a-game-glb) · Use `embed <world>` to test the base and doorway before building. Walk through the opening and inspect the downhill corners after delivery.
+- **Path fixtures** · [Fit posts, signs and rails](factory/scripts/grove/README.md#dress-a-path-with-posts-and-rails). Check the gaps on the blueprint and walk through them in both directions. Repeat the [layout study](docs/verification.md#repeat-the-layout-study) with `--lines`.
 - **Vision & roadmap**: [Vision](docs/plans/VISION.md) · [Roadmap](docs/plans/ROADMAP.md) · [Development map](docs/development.md) · [Verification notes](docs/verification.md)
 - **Adding biomes, species & assets**: [Extending guide](docs/extending.md) (per-species modules under `factory/scripts/grove/species/`, `verify-species.mjs`, `publish-asset.mjs`, `registerBiome()` / `planPalette()`, and local Git LFS MIT ingredients)
 - **Repo skills**: [Build a game world](skills/build-game-world/SKILL.md) · [Build an asset family](skills/build-asset-family/SKILL.md) · [Review a game asset](skills/review-game-asset/SKILL.md)

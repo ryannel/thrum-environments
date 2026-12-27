@@ -8,8 +8,8 @@ import {tools,json,save,fileHash} from '../files.mjs'
 import {init} from '../project.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--check','--cold','--metal','--embed'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--check] [--cold] [--metal] [--embed]')
+assert(folder&&flags.every(f=>['--check','--cold','--metal','--embed','--lines'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--check] [--cold] [--metal] [--embed] [--lines]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -29,23 +29,29 @@ function cli(...args){
 
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
-const embed=flags.includes('--embed')
+const lines=flags.includes('--lines'),embed=flags.includes('--embed')||lines
 if(embed){
   const {gamePlan}=await import('../game.mjs')
   const {landscape}=await import('../build.mjs')
   const {catalog}=await import('../catalog.mjs')
-  const {makeShelter}=await import('./refuge.mjs')
+  const {makeShelter,makeRails}=await import('./refuge.mjs')
   const [plan]=gamePlan(game,'river-bend')
   const {spec}=landscape(plan.file,plan)
   const kit=await catalog(join(base,'products'),spec,game)
   const props=join(game,'world/props')
   await makeShelter(props,kit.dir)
   retain(join(props,'shelter.glb'),'shelter.glb')
+  if(lines){
+    makeRails(props)
+    for(const name of ['post.glb','rail.glb','marker.glb'])retain(join(props,name),name)
+  }
 }
 async function checkShelter(dir,scene,site){
   const {foundationDistance}=await import('../foundation.mjs')
   const {stats:{scatter,embeds},textures}=json(join(dir,'projection.json'))
-  assert.equal(embeds.placements,1)
+  const {bounds,posts=[]}=json(join(dir,'walk.json'))
+  assert.equal(embeds.placements,scene.placements)
+  if(lines)assert.equal(posts.length,scene.posts)
   const root=join(base,'scatter',scatter.version)
   let scanned=0
   for(const page of json(join(root,'product.json')).layer.pages){
@@ -53,18 +59,24 @@ async function checkShelter(dir,scene,site){
     for(let i=0;i<raw.length;i+=28){
       const x=raw.readFloatLE(i),z=raw.readFloatLE(i+8),r=raw.readFloatLE(i+12)
       assert(foundationDistance(site,x,z)>r-.0001,'Fine cover inside the shelter or apron')
+      for(const post of posts)assert(Math.hypot(x-post.x,z-post.z)>r+post.radius-.0001,'Fine cover inside '+post.id)
       scanned++
     }
   }
   assert(scanned>0&&scanned===scatter.total)
   const {navigatorFor}=await import('../ramble.mjs')
-  const {bounds}=json(join(dir,'walk.json'))
   const first=json(join(dir,'probe.json')).shots.find(s=>s.name==='Rise')
   const navigate=navigatorFor(join(base,'products'),scene.id,bounds)
   const {points,metres,gap}=navigate(first,scene.visit)
   const [x,z]=points.at(-1)
   assert(Math.hypot(x-site.center[0],z-site.center[1])<.6)
-  return {scanned,metres,gap,astc:textures.payload}
+  const approach={scanned,metres,gap,astc:textures.payload}
+  if(scene.gate){
+    const [u,v]=scene.gate
+    approach.gate=Math.min(...points.map(([x,z])=>Math.hypot(x-u,z-v)))
+    assert(approach.gate<.65,'The walker missed the opening')
+  }
+  return approach
 }
 
 for(const id of ['river-bend','cinder']){
@@ -90,6 +102,13 @@ for(const id of ['river-bend','cinder']){
   if(embed)world.features[0]={id:'refuge',kind:'embed',asset:'../props/shelter.glb',
     center:c?[27.28,-27.5]:[39.48,-20.4],size:[5.4,4],yaw:c?-5:8,feather:4,
     entry:{side:'-z',width:1.6,depth:2.85}}
+  if(lines){
+    const outer=c?[[17.8,-25],[18.45,-27.1],[19.4,-36],[21.4,-44.5]]:[[31.28,-26.4],[33.5,-35.4],[37.6,-41.6]]
+    const fence={kind:'line',asset:'../props/post.glb',rail:{asset:'../props/rail.glb',heights:[.53,1.005]},spacing:2.35,radius:.16}
+    world.features.push({...fence,id:'river-rail',path:'spur',start:2.65,end:14.25,offset:2,gaps:[c?[8.5,10.8]:[8.3,10.75]]},
+      {...fence,id:'high-rail',points:outer,gaps:[[5.2,7.6]]},
+      {kind:'line',id:'markers',path:'spur',asset:'../props/marker.glb',start:3.14,end:13.9,offset:-2.16,spacing:11,radius:.33})
+  }
   if(flags.includes('--cold')){
     pond.center[1]-=1.5
     save(terrain,world)
@@ -112,14 +131,15 @@ for(const id of ['river-bend','cinder']){
   s.opening={name:'Rise',pitch:c?2:-3,yaw:c?12:30,fov:64}
   s.visit=points.slice(2).map(([a,b])=>[a,b,1.35])
   delete s.looks
-  let site
+  let site,gate
   if(embed){
     const {layoutFor}=await import('../layout.mjs')
     const {worldXZ}=await import('../foundation.mjs')
     site=layoutFor(world).embeds[0]
     const [seated]=cli('embed',id)
     const {assets,placements}=json(seated.manifest)
-    assert.equal(assets[placements[0].asset].warnings,0)
+    assert.equal(Object.keys(assets).length,lines?4:1)
+    assert(Object.values(assets).every(a=>a.warnings===0))
     assert(placements[0].contact.opening&&placements[0].support.maxError<=.001)
     const {level}=placements[0]
     function view(name,u,v,height,a,b,pitch){
@@ -133,10 +153,26 @@ for(const id of ['river-bend','cinder']){
       view('North wall',-5,5.6,2.6,0,0,-8),view('Context',-7,-11,6.6,0,0,-21))
     s.visit.at(-1)[2]=.44
     s.visit.push([...site.center,.42])
+    if(lines){
+      const byId=id=>layoutFor(world).lines.find(f=>f.id===id)
+      const road=byId('river-rail'),high=byId('high-rail')
+      const [a,b]=road.posts[0].center,[m,n]=high.posts[0].center,[r,t]=byId('markers').posts[0].center
+      const target=(name,x,z,height,u,v,pitch)=>({name,x,z,height,yaw:Math.atan2(u-x,z-v)*180/Math.PI,pitch})
+      s.projection.views.push(target('Pinned timber',a+1.6,b-1.6,.96,a,b+1.3,-4),
+        target('Ground contact',a+.94,b-.28,.42,a,b,-19),target('Enamel',r-1.56,t-.86,1.54,r,t,0),
+        target('Climb',m+2.25,n+2.71,1.61,m+1.74,n-2.91,1),target('Rails and slope',m+1.87,n-5.31,1.62,m+1.88,n-9,-6),
+        target('Opening',a+3.86,b+6.97,1.54,a,b+6.97,-7))
+      const i=road.spans.findIndex(([a],i)=>i!==a)
+      gate=road.posts[i].center.map((q,j)=>(q+road.posts[i+1].center[j])/2)
+      const [u,v]=gate
+      s.opening={name:'Rise',pitch:-5,yaw:176,fov:66}
+      s.visit.unshift([u+2,v-.38,.46],[u,v,.42],[u-1.6,v+.34,.44],[u-2.84,v-4.64,.75],
+        [x+2.1,-22,.64],[x+5,-22,.54])
+    }
   }
   save(settings,s)
   const start=performance.now()
-  const [preview]=cli('blueprint',id,'--bounds=-36,-48,48,8')
+  const [preview]=cli('blueprint',id,lines?'--bounds=8,-49,48,-1':'--bounds=-36,-48,48,8')
   const study=report[id]={previewMs:Math.round(performance.now()-start),map:retain(preview.map,id+'.png'),
     summary:retain(preview.summary,id+'.json'),terrain:retain(terrain,id+'-terrain.json')}
   retain(settings,id+'.thrum.json')
@@ -165,6 +201,16 @@ for(const id of ['river-bend','cinder']){
     study.embed=f
     retain(join(built.site,'embeds.json'),id+'-embeds.json')
   }
+  if(lines){
+    assert.equal(result.lines.length,3)
+    for(const line of result.lines){
+      const plan=chart.lines.find(f=>f.id===line.id)
+      assert.equal(line.posts,plan.posts.length)
+      assert.equal(line.rails,plan.spans.length*2)
+      assert(line.maxError<=.001&&line.maxBurial>0&&(!line.rails||line.minClearance>0))
+    }
+    study.lines=result.lines
+  }
   Object.assign(study,{check:retain(checked.report,id+'-check.json'),heights:result.heights,paths:result.paths,water:result.waterProfiles,
     earthwork:result.earthwork,boulders:result.boulders,pages:result.pages})
   if(flags.includes('--cold')){
@@ -188,7 +234,9 @@ for(const id of ['river-bend','cinder']){
     retain(join(capture.out,'receipt.json'),id+'-receipt.json')
     if(embed){
       const dir=join(base,'exhibit',basename(resolve(capture.out,'..')))
-      study.approach=await checkShelter(dir,{id,visit:s.visit},site)
+      const posts=(study.lines??[]).reduce((n,f)=>n+f.posts,0)
+      const placements=1+posts+(study.lines??[]).reduce((n,f)=>n+f.rails,0)
+      study.approach=await checkShelter(dir,{id,visit:s.visit,posts,placements,gate},site)
     }
   }
 }

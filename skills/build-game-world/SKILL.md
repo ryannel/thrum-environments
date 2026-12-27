@@ -13,6 +13,8 @@ Start layout work with `blueprint <world>`. Check the sightlines and route warni
 
 For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out. Inspect steep cuts from below. Tune `talus` (0–2) and confirm the delivered counts in `embeds[].skirt`.
 
+Use a `line` feature for a run of signs, fence posts or rails. Place openings in plan after offsetting the line. Read `lines` and `conflicts` in the blueprint. Check the deepest burial, lowest rail and worst joint in the finished report. Walk through each opening from both sides.
+
 For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
 
 Judge generator improvements in more than one biome. Show what changed in play, including the awkward places and close-up joints. Name the renderer, measure the cost and say what still needs judgment.

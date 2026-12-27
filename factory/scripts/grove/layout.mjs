@@ -5,13 +5,15 @@ import {clamp,mix,ramp} from './math.mjs'
 import {sample} from '../world/terrain.mjs'
 import {liftLedges,cutWater} from './landforms.mjs'
 import {foundation,foundationDistance,bearingMargin} from './foundation.mjs'
+import {dresser} from './dresser.mjs'
+import {obstacleIndex} from './line-clearance.mjs'
 
 const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
 export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
 const positive=x=>Number.isFinite(x)&&x>0
 const boxes=new Set(['pad','terrace','parcel','plaza','embed'])
 const flat=new Set(['pad','terrace','plaza','embed'])
-const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge','pond','stream'])
+const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge','pond','stream','line'])
 function spans(points){
   return points.slice(1).map(([a,b],i)=>{
     const [x,z]=points[i],dx=a-x,dz=b-z
@@ -75,6 +77,10 @@ export function compileLayout(world){
     assert(f&&typeof f==='object','Expected a layout feature object')
     const {kind,feather=3,yaw=0}=f
     assert(kinds.has(kind),'Unknown feature kind '+kind)
+    if(kind==='line'){
+      check(f,['asset','points','path','spacing','radius','offset','yaw','scale','rail','gaps','start','end'])
+      return dresser(f,routes,inside)
+    }
     if(kind==='boulders'){
       check(f,['center','radius','count','scale','yaw'])
       const {radius,count=5,scale=Math.min(1.6,radius*.32)}=f
@@ -170,6 +176,8 @@ export function compileLayout(world){
     }
     return result
   }
+  const lines=sites.filter(f=>f.kind==='line')
+  const lineHit=lines.length?obstacleIndex(lines):null
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
   const envelopes=sites.filter(f=>boxes.has(f.kind)||['clearing','meadow','sightline'].includes(f.kind)).map(f=>{
     const r=(f.reach??(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2))+f.feather
@@ -183,6 +191,7 @@ export function compileLayout(world){
   })
   function cover(x,z){
     let canopy=1,floor=1,level=0,meadow=0
+    if(lineHit?.({x,z,radius:0}))canopy=floor=0
     for(const box of envelopes){
       if(x<box.l||x>box.r||z<box.t||z>box.b)continue
       const {f}=box
@@ -211,6 +220,7 @@ export function compileLayout(world){
   })]
   function reserved(x,z,radius=0,owner){
     for(const f of footprints)if(f.id!==owner&&featureDistance(f,x,z)<=radius)return f.id
+    return lineHit?.({x,z,radius,owner})
   }
   // Check full swept cylinders, including a log whose ends both lie off
   // the route or pad. Non-intersecting segments are closest at an endpoint.
@@ -221,6 +231,8 @@ export function compileLayout(world){
       const hit=nearest(x,z,radius<=12)
       return hit&&hit.edge<radius?hit.path.id:undefined
     }
+    const crossing=lineHit?.({x,z,endX,endZ,radius,owner})
+    if(crossing)return crossing
     const dx=endX-x,dz=endZ-z,log={x,z,dx,dz,length:Math.hypot(dx,dz)}
     for(const p of barriers)if(p.id!==owner)for(const s of p.segments){
       const margin=radius+p.width/2
@@ -235,7 +247,7 @@ export function compileLayout(world){
   const water=sites.filter(f=>f.kind==='pond'||f.kind==='stream')
   const grades=routes.length>0||water.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
   const embeds=sites.filter(f=>f.kind==='embed')
-  return {routes,sites,water,embeds,footprints,grades,nearest,windows,cover,reserved,blocker}
+  return {routes,sites,water,embeds,footprints,lines,lineHit,grades,nearest,windows,cover,reserved,blocker}
 }
 
 // Pedestrians favour the centre. On a cart road the wheel tracks compact

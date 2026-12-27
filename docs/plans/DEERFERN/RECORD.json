@@ -29,7 +29,32 @@
         "task": "The owner added to docs/plans/VISION.md on 2026-12-27: \"Let's get the remaining pnw species in\". Plan the final 4 Pacifi",
         "at": "2026-12-27T08:38:22Z"
       },
-      "ends_stretch": true
+      "ends_stretch": true,
+      "ready_for_review": {
+        "commit": "094ca952a370565e8752af9d376e752f90205fd8",
+        "checked": "094ca952a370565e8752af9d376e752f90205fd8",
+        "at": "2026-12-27T09:39:21Z",
+        "reused": [
+          "WP1.1"
+        ],
+        "host": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "observed": {},
+        "cli": null,
+        "path": "headless",
+        "usage": {
+          "cached": 10530265,
+          "output": 127929,
+          "turns": 1
+        },
+        "session_usage": {
+          "input": 0,
+          "cached": 10530265,
+          "output": 127929,
+          "turns": 1
+        }
+      }
     }
   },
   "tasks": [

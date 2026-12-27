@@ -157,6 +157,7 @@ export async function drawBlueprint(chart,file){
       const [x,z]=issue.at
       circle(X(x),Y(z),5.5,red,paper,'stroke-width="2"')
     }
+    for(const {at:[x,z]} of s.conflicts)circle(X(x),Y(z),10,'none',red,'stroke-width="3"')
     if(!index){
       const [a,b,c,d]=s.detail
       rect(X(a),Y(b),X(c)-X(a),Y(d)-Y(b),'none',ink,'stroke-width="4"')
@@ -205,13 +206,14 @@ export async function drawBlueprint(chart,file){
     title(770,790,'03   /   OPEN GROUND')
     label(770,844,'No walking paths in this survey.',23)
   }
-  const issues=s.paths.flatMap(p=>p.issues)
+  const issues=[...s.conflicts,...s.paths.flatMap(p=>p.issues)]
   line(770,1000,1510,1000,'#9dac9a')
   const count=(n,unit)=>n+' '+unit+(n===1?'':'s')
   label(770,1034,[count(s.paths.length,'path'),count(s.features.length,'feature'),count(s.sightlines.length,'sightline'),
-    count(issues.length,'route warning')].join('     /     '),18,issues.length?red:ink,600)
+    count(issues.length,'warning')].join('     /     '),18,issues.length?red:ink,600)
   const first=issues[0]
-  label(770,1066,first?short(first.path,22)+'   /   '+first.code+' at ['+first.at.join(', ')+']    ·    '+fmt(first.actual)+' measured, '+first.limit+' limit':
+  label(770,1066,first?.suggestion?short(first.suggestion,84):
+    first?short(first.path,22)+'   /   '+first.code+' at ['+first.at.join(', ')+']    ·    '+fmt(first.actual)+' measured, '+first.limit+' limit':
     'Survey heights only. Verify contacts and movement after population.',16,quiet)
   layers.push({input:Buffer.from(svg+'</svg>'),left:0,top:0})
   await sharp({create:{width:W,height:H,channels:3,background:paper}})

@@ -9,7 +9,7 @@ export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
 const positive=x=>Number.isFinite(x)&&x>0
 const boxes=new Set(['pad','terrace','parcel','plaza'])
 const flat=new Set(['pad','terrace','plaza'])
-const kinds=new Set([...boxes,'clearing','meadow','sightline'])
+const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders'])
 function spans(points){
   return points.slice(1).map(([a,b],i)=>{
     const [x,z]=points[i],dx=a-x,dz=b-z
@@ -67,6 +67,15 @@ export function compileLayout(world){
     assert(f&&typeof f==='object','Expected a layout feature object')
     const {kind,feather=3,yaw=0}=f
     assert(kinds.has(kind),'Unknown feature kind '+kind)
+    if(kind==='boulders'){
+      check(f,['center','radius','count','scale','yaw'])
+      const {radius,count=5,scale=Math.min(1.6,radius*.32)}=f
+      assert(inside(f.center)&&positive(radius)&&radius>=1&&Number.isFinite(yaw),
+        f.id+' needs a survey centre, radius of at least 1 m and finite yaw')
+      assert(Number.isInteger(count)&&count>=1&&count<=64,f.id+' needs 1–64 boulders')
+      assert(positive(scale)&&scale>=.3&&scale<=Math.min(radius,3),f.id+' needs scale in [0.3,3] within its radius')
+      return {...f,count,scale}
+    }
     assert(positive(feather)&&feather<=64,'Invalid feather on '+f.id)
     if(kind==='sightline'){
       check(f,['points','width','feather'])
@@ -122,7 +131,7 @@ export function compileLayout(world){
     return result
   }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
-  const envelopes=sites.map(f=>{
+  const envelopes=sites.filter(f=>f.kind!=='boulders').map(f=>{
     const r=(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2)+f.feather
     const points=f.points??[f.center]
     const box={f,l:Infinity,t:Infinity,r:-Infinity,b:-Infinity}
@@ -145,14 +154,29 @@ export function compileLayout(world){
     }
     return canopy===1?unchanged:{canopy,floor,level,meadow}
   }
+  const footprints=sites.filter(f=>boxes.has(f.kind))
+  const barriers=[...routes,...footprints.map(f=>{
+    const [a,b]=f.size.map(v=>v*.5),[x,z]=f.center
+    const corners=[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]].map(([u,v])=>
+      [x+u*f.cos-v*f.sin,z+u*f.sin+v*f.cos])
+    return {id:f.id,width:0,segments:spans(corners)}
+  })]
+  function reserved(x,z,radius=0){
+    for(const f of footprints)if(featureDistance(f,x,z)<=radius)return f.id
+  }
   // Check full swept cylinders, including a log whose ends both lie off
-  // the route. Non-intersecting segments are closest at an endpoint.
-  function blocker({x,z,endX=x,endZ=z,radius}){
+  // the route or pad. Non-intersecting segments are closest at an endpoint.
+  function blocker({x,z,endX=x,endZ=z,radius=0}){
+    const site=reserved(x,z,radius)
+    if(site)return site
+    if(endX===x&&endZ===z){
+      const hit=nearest(x,z,radius<=12)
+      return hit&&hit.edge<radius?hit.path.id:undefined
+    }
     const dx=endX-x,dz=endZ-z,log={x,z,dx,dz,length:Math.hypot(dx,dz)}
-    for(const p of routes)for(const s of p.segments){
+    for(const p of barriers)for(const s of p.segments){
       const margin=radius+p.width/2
       if(distance(s,x,z)<margin||distance(s,endX,endZ)<margin)return p.id
-      if(!log.length)continue
       if(distance(log,s.x,s.z)<margin||distance(log,s.x+s.dx,s.z+s.dz)<margin)return p.id
       const det=dx*s.dz-dz*s.dx
       if(!det)continue
@@ -160,7 +184,7 @@ export function compileLayout(world){
       if(u>=0&&u<=1&&v>=0&&v<=1)return p.id
     }
   }
-  return {routes,sites,nearest,windows,cover,blocker}
+  return {routes,sites,nearest,windows,cover,reserved,blocker}
 }
 
 // Pedestrians favour the centre. On a cart road the wheel tracks compact

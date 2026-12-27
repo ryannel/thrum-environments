@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {survey} from './survey.mjs'
 import {pathProfiles,sightline} from './path-profile.mjs'
+import {layoutFor} from './layout.mjs'
 import {clamp,rounded} from './math.mjs'
 import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
 import {drawBlueprint} from './blueprint-draw.mjs'
@@ -55,13 +56,24 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     ...(works?.plots??[]).map(({id,x,z,width})=>({id,kind:'lot',center:[x,z],size:[width,width]}))
   ]
   const choices=(spec.decisions??[]).map(({action,id,x,z})=>action==='keep'?{action,id,center:[x,z]}:{action,id})
+  const design=layoutFor(world),conflicts=[]
+  function protect(id,[x,z],radius=0,[endX,endZ]=[x,z]){
+    const feature=design.blocker({x,z,radius,endX,endZ})
+    if(feature)conflicts.push({code:'placement',feature,id,at:[x,z],
+      suggestion:'Move '+feature+' clear of '+id+' or revise the placement in the game.'})
+  }
+  for(const p of choices)if(p.center)protect(p.id,p.center)
+  for(const p of features){
+    if(p.kind==='anchor')protect(p.id,p.center)
+    if(p.kind==='log')protect(p.id,p.points[0],p.radius,p.points[1])
+  }
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
     heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),
     water:{enabled:!dry,submergedSampleFraction:rounded(wet/data.h.length,5),
       course:dry?[]:world.river.course.map(([z,x])=>[x,z])},
     player:{radius:player.radius,maxGrade:player.maxGrade??1,wadingDepth:player.wadingDepth},
-    paths,features,choices,sightlines:cameras.map(v=>sightline(world,data,v))}
+    paths,features,choices,conflicts,sightlines:cameras.map(v=>sightline(world,data,v))}
   return {summary,profiles,data,world,track:works?.track}
 }
 
@@ -78,5 +90,6 @@ export async function publishBlueprint(out,land,player,bounds){
     return {key,files:Object.fromEntries(['blueprint.json','blueprint.png','blueprint.schema.json'].map(f=>[f,fileHash(join(folder,f))]))}
   })
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
-    elevation:summary.elevation,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,sightlines:summary.sightlines.length}
+    elevation:summary.elevation,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
+    conflicts:summary.conflicts,sightlines:summary.sightlines.length}
 }

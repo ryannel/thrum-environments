@@ -62,6 +62,8 @@ Raw macro scans, bark/moss/rock tiles, and Blender unions used by procedural gen
 
 Read [Block out paths and features](../factory/scripts/grove/README.md#block-out-paths-and-features) for a working fork, road, meadow, sightline and rotated pad. Run `blueprint` before population and `check` after it. Use [layout.mjs](../factory/scripts/grove/layout.mjs) for metre-based footprints, grading and clearance. [path-profile.mjs](../factory/scripts/grove/path-profile.mjs) measures movement on both survey and finished triangles. Extend the [report schema](../factory/scripts/grove/blueprint-schema.mjs) with the output and exercise both starter biomes.
 
+The [outcrop generator](../factory/scripts/grove/outcrop.mjs) uses a game's existing rock palette. A `boulders` group enters the mineral pass before new vegetation. Keep its stable IDs and footprint checks when extending the generator. Test both a crowded bank where the requested count fails and a successful layout with a held tree and a reserved parcel.
+
 ## 5. Upcoming extension surfaces (Roadmap)
 
 - **Universal structure/prop embedding & spline dressers**: planned in [ROADMAP.md — Phase 2](plans/ROADMAP.md#phase-2-universal-structure--prop-embedding--spline-dressers).

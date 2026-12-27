@@ -10,10 +10,11 @@ const issue=record({code:{enum:['grade','depth','width','bounds','footing']},pat
 const path=record({id:text,kind:{enum:['trail','footpath','road']},width:positive,points:{...list(point),minItems:2},
   length:positive,ascent:number,descent:number,maxGrade:number,gradeLimit:positive,steepest:{anyOf:[point,{type:'null'}]},
   maxDepth:number,issues:list(issue)})
-const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline',
+const feature=record({id:text,kind:{enum:['pad','terrace','plaza','parcel','meadow','clearing','sightline','boulders',
   'anchor','reserve','zone','log','lot','edit']},center:point,size:point,yaw:number,points:list(point),
-  width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:text},
-  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset'])
+  width:positive,radius:positive,feather:positive,elevation:number,raise:number,asset:text,
+  count:{type:'integer',minimum:1,maximum:64},scale:positive},
+  ['center','size','yaw','points','width','radius','feather','elevation','raise','asset','count','scale'])
 export const blueprintSchema={
   $schema:'http://json-schema.org/draft-07/schema#',
   title:'Grove world blueprint',
@@ -22,6 +23,7 @@ export const blueprintSchema={
     water:record({enabled:{type:'boolean'},submergedSampleFraction:{type:'number',minimum:0,maximum:1},course:list(point)}),
     player:record({radius:positive,maxGrade:positive,wadingDepth:{type:'number',minimum:0}}),
     paths:list(path),features:list(feature),
+    conflicts:list(record({code:{const:'placement'},feature:text,id:text,at:point,suggestion:text})),
     choices:list({oneOf:[record({action:{const:'keep'},id:text,center:point}),record({action:{const:'omit'},id:text})]}),
     sightlines:list(record({name:text,from:point,to:point,distance:number,hit:{enum:['ground','water','boundary']}}))})
 }

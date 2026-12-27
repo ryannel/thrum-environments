@@ -108,6 +108,9 @@ test('reject malformed layouts before sampling a field',()=>{
     {...track,points:[[0,0],[17,0]]},{...track,shoulder:-1},{...track,widht:2},{...track,maxGrade:NaN}])
     assert.throws(()=>compileLayout({...world,paths:[path]}))
   assert.throws(()=>compileLayout({...world,features:[{id:'fork',kind:'clearing',center:[0,0],radius:2}]}),/Duplicate/)
+  const cluster={kind:'boulders',id:'bank',center:[5,5],radius:4}
+  for(const entry of [{count:2.5},{count:65},{scale:4},{radius:0},{yaw:Infinity},{feather:4}])
+    assert.throws(()=>compileLayout({...world,features:[{...cluster,...entry}]}))
 })
 
 test('local edits invalidate only regions inside the layout influence',()=>{
@@ -132,4 +135,14 @@ test('local edits invalidate only regions inside the layout influence',()=>{
   const after=hashes(survey)
   assert.notEqual(after[0],before[0])
   assert.equal(after[1],before[1])
+})
+
+test('rotated reserves test full cylinders and logs while allowing open ground at the corners',()=>{
+  const f={id:'court',kind:'parcel',center:[1,0],size:[6,2],yaw:45}
+  const {blocker}=compileLayout({...world,paths:[],features:[f]})
+  assert.equal(blocker({x:1,z:0,radius:.1}),'court')
+  assert.equal(blocker({x:-6,z:7,endX:8,endZ:-7,radius:.02}),'court')
+  assert.equal(blocker({x:-1,z:2,radius:.2}),undefined)
+  assert.equal(blocker({x:1,z:1.6,radius:.2}),'court')
+  assert.equal(blocker({x:1,z:1.6,radius:.1}),undefined)
 })

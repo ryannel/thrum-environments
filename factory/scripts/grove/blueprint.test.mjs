@@ -67,6 +67,16 @@ test('dry imported survey renders on a negative grid, with stable relief and no 
   const original=fileHash(source)
   const land=landscape(plan.file,plan)
   const chart=blueprint(land,plan.profile.player)
+  const decisions=[{action:'keep',id:'fir/1/1',x:-2,z:-3},{action:'omit',id:'fir/0/1'}]
+  const draft={...land,spec:{...land.spec,decisions,anchors:[['post','rock-1',3,3]]},
+    world:{...land.world,features:[...land.world.features,{id:'talus',kind:'boulders',center:[-5,4],radius:3,count:4,scale:.7}]},
+    study:{logs:[{id:'timber',start:[-5,-7],end:[-5,0],radius:.25}]}}
+  const held=blueprint(draft,plan.profile.player).summary
+  assert(validate(held),JSON.stringify(validate.errors))
+  assert.deepEqual(held.conflicts.map(c=>[c.id,c.feature]),[['fir/1/1','fork'],['post','shelf'],['timber','fork']])
+  assert.equal(held.heights,chart.summary.heights)
+  assert.deepEqual(held.choices.map(c=>c.action),['keep','omit'])
+  assert.deepEqual(chart.summary.conflicts,[])
   assert.equal(fileHash(source),original)
   assert(validate(chart.summary),JSON.stringify(validate.errors))
   assert(!chart.summary.water.enabled)

@@ -3,6 +3,7 @@ import {random,noise,rounded,seed,ramp,mix,TAU,clamp} from './math.mjs'
 import {strandline} from './strandline.mjs'
 import {planPlates} from './plate-plan.mjs'
 import {formation,mineral} from './formation.mjs'
+import {outcrop} from './outcrop.mjs'
 import {seedbed} from './land.mjs'
 import {clastPacking} from './stone-hull.mjs'
 import {armour,exposedSize} from './shoal.mjs'
@@ -82,7 +83,8 @@ export function grow(spec,world,data,kit,logs,works){
     return false
   }
   // An optional art exclusion has no dependency on observers or routes.
-  const hero=(x,z,r)=>works?.blocked(x,z,r)||(spec.reserved||[]).some(([a,b,radius])=>Math.hypot(x-a,z-b)<r+radius)
+  const hero=(x,z,r)=>works?.blocked(x,z,r)||layout?.reserved(x,z,r)||
+    (spec.reserved||[]).some(([a,b,radius])=>Math.hypot(x-a,z-b)<r+radius)
   function obstacle(p){
     solids.push(p)
     const {x,z,endX=x,endZ=z,radius}=p
@@ -135,7 +137,8 @@ export function grow(spec,world,data,kit,logs,works){
       // the worn margin. Keep an uninterrupted strip through a junction.
       const reach=options.swept&&(s<.06||asset.startsWith('litter-'))?.43:asset.startsWith('tuft-')?.14:0
       const cover=layout.cover(q.x,q.z)
-      if(route&&route.edge<radius-Math.min(reach,route.path.width/2-.35)||!cover.floor){
+      if(route&&route.edge<radius-Math.min(reach,route.path.width/2-.35)||!cover.floor||
+        radius>0&&layout.reserved(q.x,q.z,radius)){
         assert(!authored,'Layout conflicts with authored placement '+id)
         return
       }
@@ -181,11 +184,8 @@ export function grow(spec,world,data,kit,logs,works){
       for(let j=0;j<=samples;j++)assert(!works.blocked(mix(x,endX,j/samples),mix(z,endZ,j/samples),radius+.5),'Construction conflicts with '+id)
     }
     if(layout){
-      const n=Math.ceil(Math.hypot(endX-x,endZ-z)*4)+1
-      for(let j=0;j<=n;j++){
-        const a=mix(x,endX,j/n),b=mix(z,endZ,j/n)
-        assert((layout.nearest(a,b)?.edge??Infinity)>radius&&layout.cover(a,b).floor,'Layout conflicts with log '+id)
-      }
+      const hit=layout.blocker({x,z,endX,endZ,radius})
+      assert(!hit,'Layout '+hit+' conflicts with log '+id)
     }
     obstacle({id,x,z,endX,endZ,radius,asset:'fall'})
   }
@@ -562,6 +562,23 @@ export function grow(spec,world,data,kit,logs,works){
       if(kind==='litter'&&d<.09)return
       plant(id,kind+'-'+choice,x,z,size,yaw,{y:y+offset,tone,sy:sy*size,sz:sz*size,range,tilt})
     })
+  }
+  // Deliberate stones have priority over procedural scree and columns.
+  // Respect held trunks before they enter the competition field.
+  if(layout?.sites.some(f=>f.kind==='boulders')){
+    const saved=[]
+    function protect(asset,x,z,scale){
+      const e=kit.registry[asset]
+      assert(e,'Missing held asset '+asset)
+      saved.push({x,z,r:(e.radius??.55)*scale*(e.canopy?1.16:1)+.09})
+    }
+    for(const p of spec.decisions??[])if(p.action==='keep')protect(p.asset,p.x,p.z,p.scale[0])
+    for(const [,asset,x,z,s] of spec.anchors??[])protect(asset,x,z,s)
+    const free=(x,z,r)=>x-r>x0&&x+r<x0+width&&z-r>z0&&z+r<z0+length&&
+      !hero(x,z,r)&&nearest(x,z)>r&&art.density('rock',x,z)>0&&
+      !saved.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r)
+    for(const f of layout.sites)if(f.kind==='boulders')
+      outcrop(f,{seed:spec.seed,registry:kit.registry,variants:understory.rock,bank,free,place:plant})
   }
   // The rock predates this forest. Establish columnar bedrock, then
   // talus and alluvial deposits, before a seed can claim a location.

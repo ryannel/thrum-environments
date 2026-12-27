@@ -1,5 +1,5 @@
 import {pathProfiles} from './path-profile.mjs'
-import {layoutFor} from './layout.mjs'
+import {hasLayout,layoutFor} from './layout.mjs'
 import assert from 'node:assert/strict'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -101,7 +101,8 @@ export function census(source,{full=true}={}){
   const cells=Array.from({length:cols*rows},(_,i)=>({cell:[i%cols,Math.floor(i/cols)],instances:0,shapes:0,bytes:0,examples:[]}))
   const keys=new BigUint64Array(siteReport.instances)
   const counts={},populations={},solids=[]
-  const paths=world.paths?.length?layoutFor(world):null
+  const design=hasLayout(world)?layoutFor(world):null
+  const groups=new Map(design?.sites.filter(f=>f.kind==='boulders').map(f=>[f.id,{...f,placed:0,talus:0}]))
   let next=0,shapes=0,samples=0,maxError=0
   const cell=(x,z)=>cells[Math.floor((z-az)/edge)*cols+Math.floor((x-ax)/edge)]
   const {check,probes,fits}=supportCheck(source)
@@ -112,6 +113,13 @@ export function census(source,{full=true}={}){
     if(c.examples.length<3)c.examples.push({name,id})
     counts[kind]=(counts[kind]||0)+1
     populations[name]=(populations[name]||0)+1
+    if(groups.size&&id.startsWith('scree/boulders/')){
+      const [,,key,,part]=id.split('/')
+      const f=groups.get(key)
+      assert(f&&kind==='rock'&&Math.hypot(x-f.center[0],z-f.center[1])<=f.radius,'Misplaced boulder '+id)
+      if(part==null)f.placed++
+      else f.talus++
+    }
     keys[next++]=bits
     if(full&&BigInt(instanceKey(id))!==bits)throw Error('Incorrect placement ID '+id)
   }
@@ -137,9 +145,9 @@ export function census(source,{full=true}={}){
       const [x,z]=s.root??[s.x,s.z]
       assert(s.radius>0&&Number.isFinite(s.radius)&&s.id&&[s.x,s.z,s.endX??s.x,s.endZ??s.z,x,z].every(Number.isFinite)
         &&x>=ax&&z>=az&&x<ax+width&&z<az+length&&cellKey(...cellAt(layout,x,z))===key,'Collision '+s.id)
-      if(paths){
-        const hit=paths.blocker(s)
-        assert(!hit,'Solid '+s.id+' blocks path '+hit)
+      if(design){
+        const hit=design.blocker(s)
+        assert(!hit,'Solid '+s.id+' blocks layout '+hit)
       }
       solids.push(s)
       cell(x,z).shapes++;shapes++
@@ -166,7 +174,13 @@ export function census(source,{full=true}={}){
   keys.sort()
   for(let i=1;i<keys.length;i++)assert(keys[i]!==keys[i-1],'Duplicate instance key '+keys[i])
   const peak=Object.fromEntries(['instances','shapes','bytes'].map(k=>[k,highest(cells,k)]))
-  return {stand:standReview(source,solids),edge,cells:cells.length,peak,shapes,count:next,counts,populations,fits,samples,maxError,verifiedAllKeys:full}
+  const boulders=[]
+  for(const {id,count,placed,talus} of groups.values()){
+    assert.equal(placed,count,'Lost boulders from '+id)
+    boulders.push({id,placed,talus})
+  }
+  return {stand:standReview(source,solids),edge,cells:cells.length,peak,shapes,count:next,counts,populations,fits,samples,maxError,verifiedAllKeys:full,
+    ...(boulders.length?{boulders}:{})}
 }
 export function preflight(out,id,{full=true,format='blocks'}={}){
   const s=read(out,id,[0,0,0,0]),area=verify(s.area),{scene,descriptor,siteReport,kitReport}=s

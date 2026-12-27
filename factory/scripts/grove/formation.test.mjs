@@ -190,3 +190,27 @@ test('gravel gathers at open verges without repeating across junctions, reversed
   assert.equal(wear(0,-8).verge,0)
 })
 
+test('a boulder group uses the game palette, honours held trunks and reserves the actual rock footprints',()=>{
+  const stones={kind:'boulders',id:'narrows',center:[0,0],count:7,scale:1.55,radius:8,yaw:78}
+  const parcel={kind:'parcel',id:'camp',center:[4,0],size:[3,8],yaw:18}
+  const path={id:'ford',points:[[-4,-19],[-4,19]],width:1.5}
+  const terrain={...world,paths:[path],features:[stones,parcel]}
+  const forest={spacing:3,density:0,maturity:.64}
+  const held={id:'fir/1/1',asset:'fir-0',action:'keep',x:0,z:0,scale:[1,1,1],yaw:1,range:1,tone:1}
+  const spec={...base,ground:{...base.ground,outcrops:0},forest,decisions:[held]}
+  const scatter=(w=terrain,config=spec)=>grow(config,w,data,kit,[])
+  const a=scatter(),rocks=a.sites.filter(mineral)
+  assert.equal(rocks.filter(p=>!p.id.includes('/talus/')).length,7)
+  assert(rocks.length>7)
+  assert(rocks.every(p=>p.asset==='rock-0'))
+  assert.deepEqual(scatter({...terrain,features:[parcel,stones]}).sites,a.sites)
+  const {blocker}=layoutFor(terrain)
+  for(const p of formation(rocks,registry)){
+    assert.equal(blocker(p),undefined)
+    assert(Math.hypot(p.x,p.z)+p.radius<=stones.radius+.001)
+    assert(Math.hypot(p.x,p.z)>p.radius+registry['fir-0'].radius)
+  }
+  assert(a.sites.some(p=>p.id===held.id&&p.x===0&&p.z===0))
+  assert.throws(()=>scatter({...terrain,features:[{...stones,radius:1,scale:.91,count:55}]}),/fits .* of 55 boulders/)
+  assert.throws(()=>scatter(terrain,{...spec,understory:{}}),/needs rock variants/)
+})

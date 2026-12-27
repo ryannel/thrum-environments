@@ -36,5 +36,4 @@ Start with `edit <world> show` and `blueprint <world>`. Review a proposed batch 
 
 ## TODO · Resume visual work
 
-- [ ] Revisit the young fir at diagnostic frame 374, salal at 539 and exposed banks at 450. Review motion on Metal and Chrome WebGPU. Preserve deliberate edits and check Cinder as well.
 - [ ] Keep renderer issues with Thrum. The Delivery Lead acknowledged the Medium waterline, shadows, clouds and haze findings.

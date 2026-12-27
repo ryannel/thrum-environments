@@ -1,47 +1,53 @@
 ---
 name: review-game-asset
-description: Inspect exported game assets for visual quality before scaling a family, diagnosing a screenshot or judging a revision.
+description: Review exported 3D game assets visually against real-world photographs and internal gold sheets before scaling a family or signing off a revision. Use when inspecting a species, prop, material, stone/timber kit, or diagnosing an asset screenshot.
 ---
 
 # Review a game asset
 
-Find what breaks the illusion for a player standing next to the asset before you multiply it across a world.
+Find what breaks the illusion for a player standing next to the asset before you multiply it across a world. Judge every asset against real-world photographs of the actual subject first, then against the repository's internal gold sheets for engine craft.
 
-Use `doctor` to locate game-owned materials and props. Confirm that edits to [named material recipes](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) leave placements intact. Check a surface on two slopes, including at a seam, and compare the selected variants with the device's measured budget.
+## Compare against real-world references first, then internal gold sheets
 
-When reviewing a species, request [all variants](../../docs/extending.md) and check the measured width under each panel. Revisit any joint in `sheets[].misses`. A replacement detail shows the nearest visible surface and can miss the intended organ. The software review shows base colour, vertex tint and cutout coverage. Confirm normal response, wind and grounding in the game.
+Comparing a new procedural asset only against older procedural assets lets the whole library drift away from nature. Use two references with distinct jobs:
 
-Run [`craft prop`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) before placing a game mesh. Read the contact polygon, check disconnected parts, and compare the pivot and silhouette of each supplied level. For foliage inspect both background colours. For ground and bark look at the middle joint of the repeat, then compare the two light directions. Keep geometry acceptance, visual review and rights decisions separate.
+1. **Real-world photographs of the actual subject** (whole silhouette in habitat plus close-up anatomy such as leaf margins, underside, bark grain, or join). Use these as the ground truth for growth habit, proportions, branch/stipe thickness, surface texture, colour value and saturation, and weathering.
+2. **Internal gold sheets** in [docs/references/](../../docs/references/README.md) (`gold-salal.png` for shrubs, `gold-maple.png` or `fir` for trees, `gold-flower.png` for blossoms/forbs, `gold-salmonberry.png` for compound foliage and sculpted fruit). Use these as the ground truth for Thrum's technical bar: cutout sharpness, collared wood joins, texel density, and exposure.
 
-Review roughness, normal direction and emission under the fixed studio lights. For [lanterns](../../factory/scripts/grove/README.md#light-a-trail), check that every detail level keeps its light positions, colour, intensity and range. Inspect the cast light on the nearest wall and ground in play. Compare a second view with `propLights` turned off in Thrum to isolate glare and shadows.
+To get real-world photographs:
+- Check first for local reference photos supplied with the task or raw MIT scans in `factory/environments/grove/sources/`.
+- If no local real-world photo exists for this subject and your session has web access, gather 2–3 clear real photographs covering both the full silhouette and the diagnostic close-up anatomy, and save them inside the temporary run (`tmp/runs/` or `.orchestrate/evidence/`) so you can inspect them side by side with the exported panels.
+- Keep web-fetched or third-party reference photos out of committed repository files and out of texture generators. Public Thrum Assets require verified MIT provenance in `assets.lock.json` and `factory/environments/grove/sources/rights.json`.
+- If your session is offline or sandboxed and no local real-world photo exists for this subject, do not silently pass realism. Report the missing real-world comparison explicitly under unverified gaps so an online pass or the developer can judge it against reality.
 
-Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
+## Identify the failure seams before inspecting
 
-For [rocks and logs](../../factory/scripts/grove/README.md#take-a-rock-or-fallen-log), check `packed` in the `craft family` report for support at every level. Look end on at the fallen timber and along the main rock ridges. Compare both silhouette changes, then check the lighting and contact in motion.
+Before opening a verdict, list the concrete places where this subject fails most often in 3D:
 
-Compare [stock props](../../factory/scripts/grove/README.md#take-a-trail-prop) across the recommended distances. Check the installed GLBs with `craft prop <name>`, including the far silhouette and the position of each light. Read the [transition sheets](../../factory/scripts/grove/README.md#compare-prop-levels) and inspect the angle with the lowest overlap in the game. A stock name alone cannot establish the rights to a game copy.
+- **Silhouette and growth habit**: check side, elevated three-quarter, and underside views against the real-world silhouette for natural rhythm, tapering, and layered volume rather than chopsticks in a vase, flat turtle shells, or cards collapsing edge-on.
+- **Ground or substrate contact**: trunk flare, buttress roots, sprawling stool base, rhizome crown, cushioned skirt, or rear deadwood attachment heel meeting sloped ground or timber — flag flat saw-cut tube ends or hovering bases.
+- **Wood-to-wood collars**: inspect trunk-to-bough and cane-to-shoot forks **with foliage stripped** so collar swell, normal blending, facet count, and bark grain continuity across the join cannot hide behind leaves.
+- **Surface texture and colour value**: compare cuticle grain, venation, bark ridges, lenticels, crust zones, roughness, and saturation directly against the real photographs. Flag synthetic vector-painted curves, plastic sheen, oversaturated greens, scale jumps, or blocky pixels.
+- **Diagnostic organs and attachments**: trace every leaf blade, compound leaflet, frond, blossom, berry, cone, sporophyte, or bracket shelf back to the stem or substrate through real 3D geometry (petiole, rachis, pedicel, scape, or callus). Flag X-crossed billboard cards, floating islands, or stems piercing thick wood.
+- **LOD transitions and motion**: check detail steps, normal response, lighting, and wind motion in the target renderer rather than trusting software previews alone.
 
-## Compare side-by-side against a gold-standard asset
+## Run falsifiable checks and report defects first
 
-Always render the candidate in the same inspection camera beside the closest existing gold-standard asset (`salal` for shrubs, `maple` or `fir` for trees, `flower` for blossoms/forbs). If the candidate looks visibly flatter, sparser, more geometric or more synthetic than the reference at the same distance, fail it and name the exact gap.
+Do not ask a broad question such as "does this look ok?" Broad questions invite vague approval and hide broken seams behind good lighting.
 
-## Identify the parts of interest first
+1. Inspect the exported whole views and every close-up (`model.tags.inspect` or explicit 0.2–1.2 m frames) side by side with the real-world photographs and closest gold sheet.
+2. Test each close-up against one falsifiable question tied to the real reference (for example: *"Compared to the real Athyrium filix-femina photo, do the pinnae read as delicate doubly-pinnate lacy blades on slender stipes, or chunky once-pinnate strips?"* or *"Are the blossoms sculpted 3D cupped petals with a calyx, or flat intersecting quads?"*).
+3. Lead the report with confirmed defects: name the candidate image path, the real-world reference used, what the real photo shows versus what the candidate shows, and the code file and line driving the defect. Keep confirmed findings separate from unverified angles, hidden joints, or missing real-world references. Never pass a joint you could not see.
 
-Before capturing images, list the specific places on this asset where procedural or hand-authored geometry fails most often. For plants and trees, include every applicable seam:
+When handing a review to another agent, supply the candidate sheets, the real-world reference paths, the closest gold sheet, and the falsifiable questions — never your own conclusion that the asset looks good. State explicitly that reporting a failure is as expected as reporting a pass.
 
-- **Ground contact**: trunk flare, buttress roots, sprawling stool base, rhizome or cushion skirt meeting sloped ground—flag saw-cut flat tube bottoms.
-- **Wood-to-wood collars**: trunk-to-bough and cane-to-shoot forks, inspected **with foliage stripped** so bark swell, normal blending, facet count and bark grain continuity across the join cannot hide behind leaves.
-- **Bark texture and grain flow**: whether ridges, peeling strips and lenticels look photographic and flow continuously from parent into branch without flat solid-colour plastic tubes, scale jumps or blocky pixels.
-- **Organ realism and attachments**: trace every leaf blade, compound leaflet, frond, blossom and berry cluster from tip back to soil through a real 3D petiole, rachis, pedicel or scape. Flag any X-crossed billboard flower card, synthetic vector-painted leaf teeth, floating organ or stem piercing through thick wood.
-- **Silhouette, crown volume and edge-on reads**: check side, three-quarter above and underside elevations for natural crooked branching and lush layered density rather than straight chopsticks in a vase or flat cards turning into thin lines.
-- **LOD transitions and motion**: check the asset in place in the target renderer, in wind motion and across detail boundaries.
+## Asset-type checks
 
-## Capture and judge each part separately
+- **Species**: request [all variants](../../docs/extending.md) and check the measured width under each panel. Revisit every joint listed in `sheets[].misses`; a fallback detail aims at the nearest visible surface and can miss the intended organ. Software sheets show base colour, vertex tint, and cutout coverage — confirm normal response, wind, and grounding in the game.
+- **Game materials and extensions**: use `doctor` to locate game-owned materials and props. Confirm that edits to [named material recipes](../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) leave placements intact, check surfaces on two slopes including a seam, and compare selected variants against the device's measured budget.
+- **Props and embedded meshes**: run [`craft prop`](../../factory/scripts/grove/README.md#inspect-an-asset-offline) before placing a game mesh. Read the contact polygon, check disconnected parts, and compare the pivot and silhouette across all supplied levels. Inspect foliage over both background colours; inspect ground and bark at the repeat seam under both light directions. Review roughness, normal direction, and emission under the fixed studio lights, and keep geometry acceptance, visual review, and rights decisions separate.
+- **Lanterns**: for [trail lights](../../factory/scripts/grove/README.md#light-a-trail), confirm every detail level keeps identical light positions, colour, intensity, and range. Inspect cast light on the nearest wall and ground in play, and compare a second view with `propLights` off in Thrum to isolate glare and shadows.
+- **Rocks and fallen timber**: for [stone and logs](../../factory/scripts/grove/README.md#take-a-rock-or-fallen-log), check `packed` in the `craft family` report for support at every level. Look end-on at fallen timber and along main rock ridges, compare both silhouette changes, and verify lighting and contact in motion.
+- **Stock props**: compare [stock fixtures](../../factory/scripts/grove/README.md#take-a-trail-prop) across recommended distances with `craft prop <name>`, including far silhouettes, light positions, and [transition sheets](../../factory/scripts/grove/README.md#compare-prop-levels), then inspect the lowest-overlap angle in the game. A stock name alone does not establish rights to a game copy.
 
-1. Capture the whole asset from multiple azimuths and elevations, then fill the frame (0.2–1.2 m span) with each part of interest from `model.tags.inspect` or explicit close-up cameras.
-2. Inspect each close-up individually against one falsifiable question (for example: "Are the salmonberry blossoms sculpted 3D cupped petals with a sepal calyx, or flat intersecting quads?" or "Do the bark ridges swell and keep the same grain scale across the alder fork?").
-3. Report confirmed defects first with the image path, part name and offending file/line, separate from unverified angles or remaining doubts. If a joint is hidden behind leaves, mark it unreviewed rather than passing it.
-
-When handing a review to another agent, give it the candidate sheets, the gold-standard reference sheets, the parts list and the questions above—never your own conclusion that the asset looks good. Make reporting a failure as expected as reporting a pass.
-
-[Capture tools](references/tools.md)
+Open [references/tools.md](references/tools.md) when you need the exact offline sheet commands (`macro-inspect.mjs`), studio review CLI (`review`), or Thrum frame-tracing tools (`trace`, `retakes`, `footing`).

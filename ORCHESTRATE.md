@@ -1,7 +1,7 @@
 # Project settings: Thrum Environments — Botanical Craft
 
 - **Purpose:** docs/plans/VISION.md
-- **Quality bar:** Match the botanical craft in docs/references/gold-salal.png, docs/references/gold-maple.png, docs/references/gold-flower.png, and docs/references/gold-salmonberry.png: photographic or studio-grade foliage textures (no synthetic Math.sin vector leaves), real 3D sculpted blossoms and fruit (no X-crossed billboards), collared wood joins with continuous grain, grounded multi-stem/root geometry, and clean budgets on Mac Metal (64 MiB ASTC4x4, 96 MiB mesh) and Chrome WebGPU.
+- **Quality bar:** Match real-world photographs of each subject for anatomy, proportions, colour, and weathering (per `skills/review-game-asset/SKILL.md`) and meet or beat the technical bar in docs/references/gold-salal.png, docs/references/gold-maple.png, docs/references/gold-flower.png, and docs/references/gold-salmonberry.png: photographic or studio-grade foliage textures (no synthetic Math.sin vector leaves), real 3D sculpted blossoms and fruit (no X-crossed billboards), collared wood joins with continuous grain, grounded multi-stem/root geometry, and clean budgets on Mac Metal (64 MiB ASTC4x4, 96 MiB mesh) and Chrome WebGPU.
 - **References:** docs/references
 - **Plans:** docs/plans
 - **Evidence:** .orchestrate/evidence

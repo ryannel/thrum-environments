@@ -10,8 +10,8 @@ import {surfaceNormals} from './exhibit.mjs'
 import {section} from './survey.mjs'
 import {clamp,noise,ramp,mix} from './math.mjs'
 import {fileHash} from './files.mjs'
-import {blockBytes} from './plates.mjs'
-import {controls,uplands,transition,uplandPaint} from './uplands.mjs'
+import {blockBytes,groundTint,groundTiles} from './plates.mjs'
+import {controls,uplands,transition,uplandPaint,shelterField,snowLight} from './uplands.mjs'
 import {mountainChart,paintFaces,padChart} from './mountain-chart.mjs'
 
 const world={seed:639,grid:{origin:[-32,-32],step:1,width:64,length:64},
@@ -87,10 +87,116 @@ test('unbanded rock reaches the walkable side of a cliff without recolouring lev
   assert(Math.abs(nx/up-2)<1e-6&&nz===0)
 })
 
+test('survey shelter cancels planar slopes, treats ridges and gullies oppositely and fades across the weld',()=>{
+  const land=fn=>Float32Array.from({length:65**2},(_,q)=>fn(q%65-32,Math.floor(q/65)-32))
+  const slope=shelterField(world.grid,land((x,z)=>53+2*x-.5*z))
+  const trough=land((x,z)=>Math.abs(x-.5*z)),copy=trough.slice()
+  const sheltered=shelterField(world.grid,trough)
+  const exposed=shelterField(world.grid,land((x,z)=>44-Math.abs(x-.5*z)))
+  assert.deepEqual(trough,copy)
+  assert(sheltered(0,0)>.6&&exposed(0,0)<-.6)
+  for(let i=-38;i<=38;i+=.25){
+    assert.equal(slope(.5*i,i),0)
+    assert.equal(sheltered(.5*i,i)+exposed(.5*i,i),0)
+    assert(Math.abs(sheltered(.5*i,i))<=ramp(0,8,Math.ceil(32-Math.abs(i)))+1e-6)
+  }
+  assert.throws(()=>shelterField(world.grid,[]),e=>e.diagnostic?.path==='projection/uplands/weathering')
+})
+
+test('shelter retains snow but leaves vertical rock and worn trails visible',()=>{
+  const read=(side,weathering=1)=>{
+    const heights=Float32Array.from({length:65**2},(_,k)=>52+side*Math.abs(k%65-32))
+    const options=controls({snow,weathering},world)
+    const paint=uplandPaint(world,options,inputs(),heights)
+    const buf=Buffer.alloc(3)
+    const frost=paint(buf,0,0,52,0,.8,.6,0)
+    assert.equal(paint(buf,0,0,78,0,1,0,0),0)
+    buf.fill(117)
+    transition(bounds,paint,options)(buf,0,0,58,0,-1,0,1.4,1)
+    assert.deepEqual(buf,Buffer.alloc(3,117))
+    return frost
+  }
+  assert.equal(read(1,0),read(-1,0))
+  assert(read(1)-read(-1)>.7)
+})
+
+test('the wider range for snow preserves linear soil reflectance and the join through every byte value',()=>{
+  const decode=n=>n<=10?n/(255*12.92):((n/255+.055)/1.055)**2.4
+  for(const packed of [true,false]){
+    const tint=groundTint(packed)
+    assert.deepEqual(snowLight(tint,0),{tint})
+    for(const amount of [.5,1]){
+      const {tint:next,expose}=snowLight(tint,amount)
+      assert.equal(next[3],1)
+      const grey=Array.from({length:256},(_,i)=>{
+        const rgb=Buffer.alloc(3,i)
+        expose(rgb,0,0)
+        return rgb
+      })
+      for(let f=0;f<3;f++){
+        assert(next[f]>tint[f])
+        for(let i=0;i<256;i++){
+          assert(Math.abs(decode(i)*tint[f]-decode(grey[i][f])*next[f])<.0044)
+          if(i)assert(grey[i][f]>=grey[i-1][f])
+        }
+      }
+      const settings=controls({turf:.62,snow,weathering:amount},world)
+      const h=new Float32Array(65*65).fill(54)
+      const paint=uplandPaint(world,settings,inputs(),h),blend=transition(bounds,paint,settings)
+      const far=Buffer.alloc(3),near=Buffer.alloc(3)
+      for(const y of [10,51,83]){
+        expose(far,0,paint(far,0,16,y,2,0,1,0))
+        expose(near,0,blend(near,0,16,y,2,0,0,0,0))
+        assert.deepEqual(near,far)
+      }
+      assert(near[2]>grey[255][2])
+      near.fill(122)
+      assert.equal(blend(near,0,0,83,2,0,0,0,1),0)
+      assert.deepEqual(near,Buffer.alloc(3,122))
+    }
+  }
+})
+
+test('only ground tiles carrying snow change their tint and packed surface tags survive the bake',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'grove-snow-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  for(const [role,[r,g,b]] of Object.entries(maps)){
+    const tile=sharp({create:{width:24,height:24,channels:3,background:{r,g,b}}})
+    for(const suffix of ['','.normal'])await tile.jpeg().toFile(join(dir,role+suffix+'.jpg'))
+  }
+  const origin=[-32,-32],meta={origin,nx:2,nz:2,step:64}
+  const height=(x,z)=>x>6?90:3
+  const page={meta,sample:height,surface:Buffer.alloc(16,Buffer.from([76,11,45,230]))}
+  const source={scene:{world,layout:{origin,size:64},ground:{step:1}},detail:{page:()=>page},
+    instances:[],kit:dir,maps:{textures:{}},registry:{}}
+  const settings=controls({snow,weathering:1},world)
+  const h=new Float32Array(65*65).fill(54)
+  source.uplands=transition(bounds,uplandPaint(world,settings,inputs(),h),settings)
+  const render=async packed=>{
+    const {draws}=await groundTiles({source,dir,packed,centres:[[0,0]],relief:height,grid:()=>2,
+      bounds:[-16,-8,16,8],pixels:2*128*128})
+    const files=draws.map(d=>join(dir,d.color+(packed?'.png':'.jpg')))
+    return {tints:draws.map(d=>d.tint),images:files.map(fileHash),
+      tags:packed?await sharp(files[1]).extractChannel('alpha').raw().toBuffer():null}
+  }
+  for(const packed of [true,false]){
+    const tint=groundTint(packed),light=snowLight(tint,1)
+    delete source.snowLight
+    const before=await render(packed)
+    source.snowLight=light
+    const after=await render(packed)
+    assert.deepEqual(before.tints,[tint,tint])
+    assert.deepEqual(after.tints,[tint,light.tint])
+    assert.equal(before.images[0],after.images[0])
+    assert.notEqual(before.images[1],after.images[1])
+    assert.deepEqual(before.tags,after.tags)
+  }
+})
+
 test('uplands use regional material and snow controls with bounded dimensions',()=>{
   for(const [key,options] of [['side',{side:4000}],['snow/hold',{snow:{...snow,hold:3}}],
     ['snow/line',{snow:{}}],['snow/fade',{snow:{...snow,fade:0}}],['turf',{turf:-1}],
-    ['snow/scale',{snow:{line:44,scale:2}}],['bands',{bands:4}],['rock',{rock:'silt'}]]){
+    ['snow/scale',{snow:{line:44,scale:2}}],['bands',{bands:4}],['rock',{rock:'silt'}],['weathering',{weathering:1.1}]]){
     assert.throws(()=>controls(options,world),e=>e.diagnostic?.path==='projection/uplands/'+key)
   }
   const options=controls({side:2048},{transects:{beds:{strength:.83}}})
@@ -121,8 +227,10 @@ test('distant weld, colour bake, snow coverage and replay use the same chart ind
     assert.deepEqual(chart.apron.slice(i/3*2,i/3*2+2),border.get(x+','+z));joins++
   }
   assert(joins>50)
-  const args={world,dir,kit:dir,outer,range,bounds,normals:surfaceNormals,options:{side:512,snow:{line:23,hold:.4},bands:.6}}
-  const {stats}=await uplands(args),file=join(dir,'uplands.jpg')
+  const args={world,dir,kit:dir,outer,range,bounds,normals:surfaceNormals,heights,tint:groundTint(true),
+    options:{side:512,snow:{line:23,hold:.4},bands:.6,weathering:.96}}
+  const {stats,light}=await uplands(args),file=join(dir,'uplands.jpg')
+  assert(light.tint[0]>.8)
   assert(stats.apron>90000&&stats.ridges>100000&&stats.snow>5000)
   const original=fileHash(file)
   const next=await uplands({...args,world:{...world,views:[{name:'Opening',x:3,z:8}]}})

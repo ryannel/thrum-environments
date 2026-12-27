@@ -62,7 +62,8 @@
       "side": 2048,
       "turf": 0.91,
       "rock": 0.51,
-      "snow": {"line": 49, "fade": 23, "hold": 0.31}
+      "weathering": 1,
+      "snow": {"line": 46, "fade": 19, "hold": 0.29}
     }
   },
   "river": {

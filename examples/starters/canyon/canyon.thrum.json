@@ -59,7 +59,7 @@
       "scarpError": 0.077,
       "surveyError": 0.047
     },
-    "uplands": {"side": 2048, "turf": 0.12, "rock": 0.84, "bands": 1}
+    "uplands": {"side": 2048, "turf": 0.12, "rock": 0.84, "bands": 0.67, "weathering": 0.84}
   },
   "weather": {
     "coverage": 0.716,

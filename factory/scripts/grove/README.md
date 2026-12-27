@@ -754,12 +754,14 @@ Dry scenes give the atmosphere a regular field of measured elevations, up to 129
 Set `projection.uplands` in a Thrum settings file to shade the distant terrain from the same material sources as the play area. A single map covers the outer survey and mountain range. Ground pages blend into it over the last eight metres. Keep the apron enabled.
 
 ```json
-{"side": 2048, "turf": 0.9, "rock": 0.51, "bands": 0, "snow": {"line": 54, "fade": 29, "hold": 0.38}}
+{"side": 2048, "turf": 0.9, "rock": 0.51, "bands": 0, "weathering": 1, "snow": {"line": 46, "fade": 19, "hold": 0.29}}
 ```
 
 - `side` can be 512, 1024, 1536 or 2048 pixels. The default is 1536. At 2048, allow 5.34 MiB for ASTC4x4 with mips. The allocator reserves this before distributing texture space to ground pages. Inspect `stats.uplands` and `textures` in `projection.json`.
 - `turf` mixes the moss and duff maps. Higher `rock` exposes gneiss on gentler slopes. `bands` adds stripes following the direction and spacing of `transects.beds`. It defaults to their strength, otherwise zero. Each takes a value from zero to one.
+- `weathering` ranges from zero (default) to one. The bake compares opposing slopes at 1, 4 and 12 metres. Recesses collect darker stains and hold snow longer than exposed ridges. Sedimentary bands vary in strength and thickness along the face. The shelter effect fades out at the survey edge. It uses existing ground textures and adds no runtime map.
 - Omit `snow` to keep rock exposed. `line` sets elevation in metres and `fade` the width of the transition. A higher `hold` restricts snow to flatter ledges. This is a material treatment. It leaves ground height, footing and the tree population intact.
+  With `weathering` enabled, the ground and outer chart share a wider range for snow. The bake compensates bare colours in linear light. Inspect the result after texture compression, including a worn trail, a cliff and the join between near and distant ground.
 
 On both Thrum targets the detail pass projects rock grain in metres over the standing faces. It follows `transects.beds` across the edges of the ground pages. Bands without an explicit bed use horizontal layers spaced 4.2 m apart. With both bands and beds absent, the grain follows `strata`. Set `strata.fracture` to vary the broken joints, or omit it for unbroken stone. A worn path retains its own surface. The upright grain adds no texture allocation.
 

@@ -84,6 +84,7 @@ export function exposedBed(soil,grade,above,worn,grain=0){
 export async function bake(source,dir,side,options={}){
   const {colorOnly=false,target='soil',cache,gutter=0,packed=false}=options
   const mineral=packed?Buffer.alloc(side*side):null
+  let snow
   assert(Number.isInteger(side)&&side>=64&&side<=8192&&2*gutter<side)
   const texture=k=>{
     if(!cache)return tile(source.kit,k,packed)
@@ -203,10 +204,17 @@ export async function bake(source,dir,side,options={}){
         albedo[k+f]=sat(lum*colour)
         if(normal)normal[k+f]=sat(mix(mix(surface,moss.n[m+f],brush),rock.n[r+f],rockiness))
       }
-      source.uplands?.(albedo,k,x,y+row.stage,z,dx,dz,grade,path)
+      const frost=source.uplands?.(albedo,k,x,y+row.stage,z,dx,dz,grade,path)
+      if(frost>0&&source.snowLight?.expose){
+        snow??=new Float32Array(side*side)
+        snow[k/3]=frost
+      }
       if(orm){orm[k]=sat(ao*contact);orm[k+1]=sat(216+15*(irregular-.7));orm[k+2]=0}
     }
   }
+  // Only extend the range on plates which actually carry snow. Preserve
+  // all bytes of an untouched plate, including the packed surface tags.
+  if(snow)for(let i=0;i<snow.length;i++)source.snowLight.expose(albedo,3*i,snow[i])
   if(mineral){
     const rgba=Buffer.alloc(4*side*side)
     for(let i=0;i<side*side;i++){
@@ -214,9 +222,9 @@ export async function bake(source,dir,side,options={}){
       rgba[i*4+3]=mineral[i]
     }
     await sharp(rgba,{raw:{width:side,height:side,channels:4}}).png({compressionLevel:3}).toFile(join(dir,target+'.png'))
-    return
+    return !!snow
   }
-  if(colorOnly){await rawImage(albedo,side).jpeg({quality:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,target+'.jpg'));return}
+  if(colorOnly){await rawImage(albedo,side).jpeg({quality:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,target+'.jpg'));return !!snow}
   for(const [name,bytes,dim] of [['soil',albedo,side],['soil.normal',normal,side],['soil.orm',orm,side/2]]){
     await rawImage(bytes,side).resize(dim,dim).jpeg({quality:name==='soil.orm'?88:95,chromaSubsampling:'4:4:4'}).toFile(join(dir,name+'.jpg'))
   }

@@ -64,13 +64,15 @@ export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
   }
   return tiles
 }
+export const groundTint=packed=>packed?[.412,.396,.381,1]:[.83,.81,.76,1]
+
 export async function groundTiles({source,dir,centres,relief,grid,bounds,pixels,packed=false,stone=null}){
   const tiles=plates(bounds,centres,16,pixels),draws=[],cache=new Map()
   const step=source.scene.ground.step
   let triangles=0
   for(const {patch,side,target} of tiles){
     const gutter=Math.min(side/16,12)
-    await bake({...source,scene:{...source.scene,patch}},dir,side,{cache,gutter,target,colorOnly:true,packed})
+    const snow=await bake({...source,scene:{...source.scene,patch}},dir,side,{cache,gutter,target,colorOnly:true,packed})
     const t=grid(target+'-floor',dir,patch,step,relief,0,gutter/side)
     triangles+=t
     // Thrum's current detail normal is world-triplanar. Use a physical
@@ -83,9 +85,9 @@ export async function groundTiles({source,dir,centres,relief,grid,bounds,pixels,
       if(relief(u,v)<.75+(stream.datum??0)-v*stream.fall)gravel++
     }
     const normal=gravel>=6?'gravel-normal':(source.scene.canopy==='fir'?'duff-normal':'gneiss-normal')
-    const material=packed?{tint:[.412,.396,.381,1],rough:source.rockShelter ? .912 : stone ? .913 : .91,normal:'fine-soil',relief:[1.32,1.08]}
-      :{tint:[.83,.81,.76,1],rough:.91,normal,relief:[gravel>=6?.8:1.55,.91]}
-    draws.push({mesh:target+'-floor',color:target,...material})
+    const material=packed?{rough:source.rockShelter ? .912 : stone ? .913 : .91,normal:'fine-soil',relief:[1.32,1.08]}
+      :{rough:.91,normal,relief:[gravel>=6?.8:1.55,.91]}
+    draws.push({mesh:target+'-floor',color:target,tint:snow?source.snowLight.tint:groundTint(packed),...material})
   }
   return {draws,triangles,tiles}
 }

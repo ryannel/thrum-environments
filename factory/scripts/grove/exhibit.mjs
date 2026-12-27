@@ -39,7 +39,7 @@ import {read,asModel} from './read.mjs'
 import {Document} from './gltf.mjs'
 import {section,sample} from './survey.mjs'
 import {mineralSurvey} from './portable.mjs'
-import {groundTiles,allocation,surfaceDetail,exposedFace} from './plates.mjs'
+import {groundTiles,groundTint,allocation,surfaceDetail,exposedFace} from './plates.mjs'
 import {noise,ramp,clamp,mix} from './math.mjs'
 import {cook} from './thrum.mjs'
 import {sectors} from './hills.mjs'
@@ -364,12 +364,14 @@ export async function projection(products,delivery,dest,settings={}){
       stats.embeds={draws:props.length,triangles:total,meshCount,placements}
     }
     const landscape=settings.uplands===undefined?null:await uplands({
-      world,kit:source.kit,outer,range:ridgeline,bounds,dir:now,normals:surfaceNormals,options:settings.uplands})
+      world,kit:source.kit,outer,range:ridgeline,bounds,dir:now,normals:surfaceNormals,options:settings.uplands,
+      heights:source.data.h,tint:groundTint(!!settings.fineSoil)})
     if(landscape){
       stats.uplands=landscape.stats
       source.uplands=landscape.blend
+      source.snowLight=landscape.light
     }
-    const horizon=name=>landscape?{...base(name,'uplands',settings.fineSoil?[.412,.396,.381,1]:[.83,.81,.76,1],.926),
+    const horizon=name=>landscape?{...base(name,'uplands',landscape.light.tint,.926),
       normal:'gneiss-normal',relief:[2.78,.41]}:({...base(name,'gneiss',scene.canopy==='fir'?[.24,.301,.256,1]:[.318,.382,.378,1],.936),
       normal:'gneiss-normal',relief:[2.78,.53]})
     if(outer){

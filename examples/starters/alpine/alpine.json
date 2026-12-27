@@ -30,6 +30,7 @@
     "strike": -33,
     "dip": 29,
     "spacing": 8.7,
+    "incision": {"depth": 9.75, "span": 18},
     "cycles": 2,
     "talus": {"passes": 5, "resistance": 1.06, "runoff": 1.7},
     "fracture": 0.41

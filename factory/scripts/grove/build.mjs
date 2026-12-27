@@ -41,7 +41,7 @@ export function geography(spec,world,study,kit,stepHeight=.23){
   if(spec.corridor||foundations)recipe.silhouettes=stamp(Object.entries(kit.registry).map(([id,e])=>[id,e.levels.map(l=>l.bounds)]))
   const tools=fingerprint(['plant.mjs','outcrop.mjs','cohorts.mjs','forest-floor.mjs','balance.mjs',...(forest?.disturbance?['disturbance.mjs']:[]),...(ground?.wrack?['strandline.mjs']:[]),...(ground?.jointing?['jointing.mjs']:[]),...(spec.shallows?['shoal.mjs']:[]),'zones.mjs','survey.mjs','layout.mjs','landforms.mjs','ecology.mjs','land.mjs',...(ground?.plates?['bedrock.mjs','plate-plan.mjs']:[]),'rooting.mjs','formation.mjs','mineral-footing.mjs','patch.mjs','neighbours.mjs','embed.mjs',...(spec.strata?.fracture?['fracture.mjs']:[]),'grounding.mjs','emergence.mjs','sediment.mjs','stone-hull.mjs','foot.mjs','windthrow.mjs','pack.mjs','regions.mjs','pages.mjs','../../viewers/grove/relief.js',
     'stream.mjs','probe.mjs','math.mjs','files.mjs','../world/habitat.mjs',...(spec.corridor?['route.mjs','earthworks.mjs']:[]),
-    ...(foundations?['foundation.mjs','collar.mjs']:[])])
+    ...(foundations?['foundation.mjs','collar.mjs','bank-talus.mjs']:[])])
   return {survey,logs:study.logs,recipe,sizes,tools,node:process.version,zlib:process.versions.zlib}
 }
 function logPrototype(log,ground){

@@ -6,6 +6,7 @@ import {strandline} from './strandline.mjs'
 import {planPlates} from './plate-plan.mjs'
 import {formation,mineral} from './formation.mjs'
 import {outcrop} from './outcrop.mjs'
+import {bankTalus} from './bank-talus.mjs'
 import {seedbed} from './land.mjs'
 import {clastPacking} from './stone-hull.mjs'
 import {armour,exposedSize} from './shoal.mjs'
@@ -574,7 +575,7 @@ export function grow(spec,world,data,kit,logs,works){
   }
   // Deliberate stones have priority over procedural scree and columns.
   // Respect held trunks before they enter the competition field.
-  if(layout?.sites.some(f=>f.kind==='boulders')){
+  if(layout?.sites.some(f=>f.kind==='boulders'||f.kind==='embed'&&f.talus!==0)){
     const saved=[]
     function protect(asset,x,z,scale){
       const e=kit.registry[asset]
@@ -588,6 +589,9 @@ export function grow(spec,world,data,kit,logs,works){
       !saved.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r)
     for(const f of layout.sites)if(f.kind==='boulders')
       outcrop(f,{seed:spec.seed,registry:kit.registry,variants:understory.rock,bank,free,place:plant})
+    if(floor.density.rock)for(const f of layout.embeds)
+      bankTalus(f,{seed:spec.seed,registry:kit.registry,variants:understory.rock,bank,free,place:plant,
+        density:(x,z)=>art.density('rock',x,z)*Math.min(1,floor.density.rock)})
   }
   // The rock predates this forest. Establish columnar bedrock, then
   // talus and alluvial deposits, before a seed can claim a location.

@@ -256,6 +256,7 @@ Put a static glTF 2.0 binary in the game. Replace the `shelf` pad in the River B
   "size": [5.4, 4],
   "yaw": 8,
   "feather": 4,
+  "talus": 1,
   "entry": {"side": "-z", "width": 1.6, "depth": 2.85}
 }
 ```
@@ -269,6 +270,7 @@ node tools/grove.mjs deliver river-bend
 
 - Resolve `asset` relative to the terrain file. Here the GLB lives at `world/props/shelter.glb`. Keep it inside the game without symlinks. The loader reads triangle meshes in the active scene, applies child transforms and accounts for mirrored nodes. Use static opaque geometry with embedded PNG or JPEG base colour and normal images on UV set 0, plus scalar roughness and metalness. Bake vertex colour, texture transforms and occlusion into the source. Rigs, morphs, animation, external files and separate emissive or metallic-roughness textures fail import.
 - Use metres, +Y up, and the same yaw convention as a pad. The lowest contact vertices determine the base centre. Overhanging eaves can extend past the footprint. Set optional uniform `scale` before measuring the final `size` in local X and Z, 0.3–48 m per side. The floor takes the centre height or an absolute `elevation`. A level margin supports corners between grid vertices. Choose a `feather` of 1–64 m for the surrounding slope.
+- On steep banks, blocks settle on the first supporting shelf and fragments fan out below them. Use `talus` from 0 to 2 to vary the amount (default 1). Zero leaves the bank bare of these deposits. Flat ground, an empty rock palette or a zero local rock density also suppresses them. Existing boulders, held trees, reservations, paths and the apron take precedence. Read `embeds[].skirt` in the check report for the delivered block and fragment counts.
 - Omit `entry` for closed walls. Otherwise set the local side to `+x`, `-x`, `+z` or `-z`, a clear width greater than the player diameter, and an apron depth of 0.5–16 m. A positive `offset` moves the door towards local +X on a Z wall, or +Z on an X wall. The opening must fit between the corners. End the path on the apron so its full width clears both jambs. The collision model covers the perimeter with one optional opening. The terrain remains the walking surface. Supply gameplay collision separately for interior furniture or a second floor.
 - `blueprint` previews the footprint, aperture and approach without loading meshes. `embed` tests the real triangles against the opening and publishes the original GLB bytes beside `embeds.json`. Its `matrix` places the original GLB using four column vectors. The `cooked` transform places geometry already centred on the base. The 1 cm seat keeps the lower edge buried. Repeated copies share mesh and image storage.
 - The site build tests corner, jamb, apron and base contacts on the delivered triangles to 1 mm. Look for `embeds` in the check report, including counts for wall-side ground cover from the active palette. Review `shared`, device limits and saved edits. Inspect the slope and test player passage after delivery. Thrum, Godot and the portable GLB tile all use the same placement. A portable tile includes structures whose base centre is in its bounds.

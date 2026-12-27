@@ -11,7 +11,7 @@ Use the [local toolchain](references/game.md) to do repeatable work cheaply. Sel
 
 Start layout work with `blueprint <world>`. Check the sightlines and route warnings, then adjust the terrain recipe’s `paths` and `features`. Keep chosen trees and authored anchors intact. Run `check` on the populated terrain before delivery.
 
-For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out.
+For a game-owned GLB, measure the wall line and doorway in local metres. End a path on the approach and run `embed <world>` before planting. Check the soil at every corner, cross the doorway in play, and review both the approach and the view back out. Inspect steep cuts from below. Tune `talus` (0–2) and confirm the delivered counts in `embeds[].skirt`.
 
 For water edits, check the reach's datum and slope, mark intentional crossings as fords and compare pond and stream depths on the survey and final ground. Review both banks from the player's eye height.
 

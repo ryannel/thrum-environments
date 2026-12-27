@@ -104,7 +104,7 @@ export function census(source,{full=true}={}){
   const counts={},populations={},solids=[]
   const design=hasLayout(world)?layoutFor(world):null
   const groups=new Map(design?.sites.filter(f=>f.kind==='boulders').map(f=>[f.id,{...f,placed:0,talus:0}]))
-  const foundations=new Map(design?.embeds.map(f=>[f.id,{f,collar:{}}]))
+  const foundations=new Map(design?.embeds.map(f=>[f.id,{f,collar:{},skirt:{blocks:0,fragments:0}}]))
   let next=0,shapes=0,samples=0,maxError=0
   const cell=(x,z)=>cells[Math.floor((z-az)/edge)*cols+Math.floor((x-ax)/edge)]
   const {check,probes,fits}=supportCheck(source)
@@ -120,6 +120,12 @@ export function census(source,{full=true}={}){
       const d=foundationDistance(f,x,z)
       assert(d>0&&d<=1.05,'Misplaced foundation cover '+id)
       collar[kind]=(collar[kind]??0)+1
+    }
+    if(id.startsWith('scree/foundation/')){
+      const {f,skirt}=foundations.get(id.split('/')[2])??{}
+      assert(f&&f.talus!==0&&kind==='rock'&&foundationDistance(f,x,z)>0,'Misplaced bank stone '+id)
+      if(id.includes('/toe/'))skirt.fragments++
+      else skirt.blocks++
     }
     if(groups.size&&id.startsWith('scree/boulders/')){
       const [,,key,,part]=id.split('/')
@@ -190,14 +196,14 @@ export function census(source,{full=true}={}){
   const embeds=[]
   if(foundations.size){
     const walls=new Map(solids.filter(s=>s.asset==='wall').map(s=>[s.id,s]))
-    for(const [id,{f,collar}] of foundations){
+    for(const [id,{f,collar,skirt}] of foundations){
       for(const wall of wallBodies(f)){
         assert.deepEqual(walls.get(wall.id),wall,'Missing or changed wall '+wall.id)
         walls.delete(wall.id)
       }
       const level=source.ground(...f.center)
       const support=bearing(f,source.ground,level)
-      embeds.push({id,level,collar,checks:support.checks.length,maxError:support.maxError})
+      embeds.push({id,level,collar,skirt,checks:support.checks.length,maxError:support.maxError})
     }
     assert.equal(walls.size,0,'Unexpected walls in the delivered collision pages')
   }

@@ -161,6 +161,7 @@ for(const id of ['river-bend','cinder']){
     const [f]=result.embeds
     assert(f.id==='refuge'&&f.feet>0&&f.opening&&f.maxError<=.001)
     assert(f.collar.tuft>0&&f.collar.rock>0)
+    assert(f.skirt.blocks>0&&f.skirt.fragments>0)
     study.embed=f
     retain(join(built.site,'embeds.json'),id+'-embeds.json')
   }

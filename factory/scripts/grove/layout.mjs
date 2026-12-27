@@ -86,7 +86,9 @@ export function compileLayout(world){
     }
     assert(positive(feather)&&feather<=64,'Invalid feather on '+f.id)
     if(kind==='embed'){
-      check(f,['asset','center','size','elevation','scale','feather','yaw','entry'])
+      check(f,['asset','center','size','elevation','scale','feather','yaw','entry','talus'])
+      assert(f.talus===undefined||Number.isFinite(f.talus)&&f.talus>=0&&f.talus<=2,
+        f.id+' needs a talus density between 0 and 2')
       return foundation(f,inside)
     }
     if(kind==='pond'||kind==='stream'){

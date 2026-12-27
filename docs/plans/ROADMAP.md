@@ -27,7 +27,7 @@ Give agents fast, composable spatial primitives to sketch and iterate on the bon
 ## Phase 2: Universal Structure & Prop Embedding + Spline Dressers
 **Repo**: `thrum-environments`
 
-**In progress.** [Seat a game GLB](../../factory/scripts/grove/README.md#seat-a-game-glb) covers static opaque models on level pads, one optional entrance, collision, edge growth, contact checks and delivery to Thrum, Godot and portable glTF. [The two-biome study](../verification.md#repeat-the-layout-study) exercises the same game mesh on both banks. Stepped supports, detailed talus skirts, additional material types and spline dressers remain open.
+**In progress.** [Seat a game GLB](../../factory/scripts/grove/README.md#seat-a-game-glb) covers static opaque models on level pads, one optional entrance, collision, edge growth, slope-dependent talus, contact checks and delivery to Thrum, Godot and portable glTF. [The two-biome study](../verification.md#repeat-the-layout-study) exercises the same game mesh on both banks. Stepped supports, additional material types and spline dressers remain open.
 
 Make any game-provided GLB (cabin, bridge, ruin, camp, dock, lamppost, future town building) look grounded and lived-in on real sloped terrain:
 - **Structure/prop embedder (`embed`)**: Grades level or stepped foundation pads with blended embankment/talus skirts, clears interior and entry-apron collisions, and grows edge-clinging collar flora (moss, ferns, tufts, pebbles, litter) right along foundations and abutments.

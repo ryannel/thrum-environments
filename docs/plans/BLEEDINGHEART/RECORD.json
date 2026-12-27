@@ -24,7 +24,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "a5e68f88d1cf42f04de105488a540097e52953449836191177d2e6b72ea5ed7f",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "d2e8fbba18746557349ed55b27f29ce2cc6c0dfd",
+          "review": ".orchestrate/evidence/BLEEDINGHEART/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: [bleedingheart.mjs](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/factory/scripts/grove/species/bleedingheart.mjs) upgrades Pacific bleeding heart (*Dicentra formosa*) to a self-contained **species module** with a `512\u00d7512` MIT-backed photographic cutout **atlas group** (`0.33 MiB` ASTC4x4), a grounded creeping basal rhizome crown with curved 3D petioles and Y-forked petiolules, and gracefully arching leafless rose-tinted 3D scapes bearing sculpted **3D organ** pendant heart corollas and nodding buds on smooth curved 3D pedicels. Independent **species gate** execution (`--max-detached 0.04`), multi-azimuth/underside/play-scale/bare-skeleton/LOD renders, 3D assembly connectivity checks, and downstream pipeline and budget audits confirm zero glTF or topology errors, `worstDetached` of `0.01388` (`v0`) and `0.00337` (`v1`), strict edit isolation to `species/bleedingheart.mjs`, approved MIT provenance, and Mac Metal ASTC4x4 (`< 64 MiB`) and mesh (`~82.61 MiB <= 96 MiB`) compliance. Side-by-side inspection against [gold-flower.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-flower.png) and [gold-salal.png](file:///Users/ryannel/Workspace/thrum-projects/thrum-environments/docs/references/gold-salal.png) passes every whole-look and close-up anatomical checklist line, with zero Must Fix defects and three verified Suggestions.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 3699955,
+            "output": 82140,
+            "turns": 1
+          },
+          "at": "2026-12-27T02:54:07Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The design review of BLEEDINGHEART at .orchestrate/evidence/BLEEDINGHEART/design-review.md asked for changes, with its 1",
@@ -55,6 +81,13 @@
           "output": 475685,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "d2e8fbba18746557349ed55b27f29ce2cc6c0dfd",
+        "review": ".orchestrate/evidence/BLEEDINGHEART/WP1-review.md",
+        "checked": "3f37cd0b98973c90c179ca946edd8f60a990370e",
+        "at": "2026-12-27T02:54:07Z"
       }
     }
   },

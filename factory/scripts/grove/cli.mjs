@@ -27,7 +27,7 @@ const help=`Grove • asset families and game worlds
 With grove.json in the game root
   route      [world]       Check handling and export a road, districts and survey
   blueprint  [world|all]   Map relief, routes and sightlines before planting. --bounds=x0,z0,x1,z1 sets detail
-  embed      [world|all]   Seat game GLBs on the survey and test foundations and doorway clearance
+  embed      [world|all]   Fit game GLBs and test foundations, doorways, walls, rails and walkways
   terrain    [world|all]   Generate or verify elevation without placing assets
   build      [world|all]   Rebuild changed inputs and publish an offline scene
   why        world x z [file [layer]]  Inspect ground, potential growth and optional prefab fit

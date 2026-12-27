@@ -28,6 +28,7 @@ import {harmonise} from './throat.mjs'
 import {driveWater} from './wake.mjs'
 import {makeScatter,patchContacts} from './scatter.mjs'
 import {nav,support} from './walk.mjs'
+import {walkingSurface} from './layout.mjs'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import {json,save,tools,fileHash,stamp,sha} from './files.mjs'
@@ -120,7 +121,7 @@ function grid(name,dir,[a,b,c,d],step,height,repeat,gutter=0){
 }
 export function shot(view,source){
   const {name,x,z,height,yaw,pitch}=view
-  const y=view.eyeY??(source.ground(x,z)+height)
+  const y=view.eyeY??(walkingSurface(source.scene?.world,source.ground)(x,z)+height)
   assert([x,y,z,yaw,pitch].every(Number.isFinite),'Specify a finite camera for '+name)
   const az=yaw*DEG,el=pitch*DEG
   return {name,eye:[x,y,z],at:[x+Math.sin(az)*Math.cos(el),y+Math.sin(el),z-Math.cos(az)*Math.cos(el)],fov:view.fov??58}

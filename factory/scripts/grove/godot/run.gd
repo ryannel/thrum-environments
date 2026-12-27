@@ -81,7 +81,7 @@ func _revisit():
         var a=s.pose
         var position3=Vector3(a[0],a[1],a[2])
         habitat.travel(position3,true)
-        actor.position=Vector3(a[0],habitat.height_at(a[0],a[2]),a[2])
+        actor.position=Vector3(a[0],habitat.standing_height(a[0],a[2]),a[2])
         actor.velocity=Vector3.ZERO
         yaw=a[3]
         pitch=a[4]
@@ -262,7 +262,7 @@ func _river():
 
 func mark(view):
     habitat.travel(Vector3(view.x,0.,view.z),true)
-    actor.position=Vector3(view.x,habitat.height_at(view.x,view.z)+.007,view.z)
+    actor.position=Vector3(view.x,habitat.standing_height(view.x,view.z)+.007,view.z)
     yaw=deg_to_rad(-view.yaw)
     pitch=deg_to_rad(view.pitch)
     _look(view.height)
@@ -383,11 +383,11 @@ func _move(drift: Vector3,dt: float):
     if not actor.is_on_floor(): actor.velocity.y=maxf(-18.,actor.velocity.y-13.*dt)
     else: actor.velocity.y=-.55
     var want:=actor.position+drift*dt
-    if want.x<habitat.origin.x+1. or want.z<habitat.origin.y+1. or want.x>habitat.limit.x-1. or want.z>habitat.limit.y-1. or habitat.height_at(want.x,want.z)+want.z*habitat.water_level-habitat.datum< -player.wadingDepth:
+    if want.x<habitat.origin.x+1. or want.z<habitat.origin.y+1. or want.x>habitat.limit.x-1. or want.z>habitat.limit.y-1. or habitat.standing_height(want.x,want.z)+want.z*habitat.water_level-habitat.datum< -player.wadingDepth:
         drift=Vector3.ZERO
     actor.velocity.x=drift.x
     actor.velocity.z=drift.z
-    actor.move_and_slide()
+    habitat.move_across_decks(actor,dt)
 
 # This follows a route discovered *after* placement. No game-specific path
 # or special collision override is needed.
@@ -426,7 +426,7 @@ func _test():
         for j in range(32):
             var x=here.x+.037+j*.011
             var z=here.z-.079+.16*sin(j*1.6)
-            var p=Vector3(x,habitat.height_at(x,z),z)
+            var p=Vector3(x,habitat.standing_height(x,z),z)
             var ray=PhysicsRayQueryParameters3D.create(p+Vector3.UP*.13,p-Vector3.UP*.13)
             var hit=get_world_3d().direct_space_state.intersect_ray(ray)
             if hit.is_empty():
@@ -451,7 +451,7 @@ func _test():
     var path: Array=habitat.site.roam.points
     var start:=Vector3(path[0][0],0.,path[0][1])
     habitat.travel(start,true)
-    actor.position=Vector3(start.x,habitat.height_at(start.x,start.z)+.007,start.z)
+    actor.position=Vector3(start.x,habitat.standing_height(start.x,start.z)+.007,start.z)
     actor.velocity=Vector3.ZERO
     var leg:=1
     var floors:=0
@@ -560,7 +560,7 @@ func _film():
     camera.fov=float(opening.get("fov",58))
     if mirror: mirror.fov=camera.fov
     habitat.travel(start,true)
-    actor.position=Vector3(start.x,habitat.height_at(start.x,start.z)+.007,start.z)
+    actor.position=Vector3(start.x,habitat.standing_height(start.x,start.z)+.007,start.z)
     actor.velocity=Vector3.ZERO
     yaw=base_yaw
     pitch=base_pitch
@@ -595,7 +595,7 @@ func _film():
             # follows the grade ahead instead of bobbing with every footfall.
             turn_in=smoothstep(.0,1.,stroll/109.)
             var reach:=Vector2(ahead.x,ahead.z).length()
-            var rise:=float(habitat.height_at(path[j][0],path[j][1]))-current_height
+            var rise:=float(habitat.standing_height(path[j][0],path[j][1]))-current_height
             var uphill:=clampf(atan2(rise,maxf(1.7,reach)),-.25,.68)
             var focus: float=-.106+.052*sin(.0081*stroll)-.054*sin(.0124*stroll+.31)+.87*uphill
             if reach<.24: aim=yaw
@@ -719,7 +719,7 @@ func _measure():
     var then=Time.get_ticks_usec()
     habitat.travel(start,true)
     warm.append(Time.get_ticks_usec()-then)
-    actor.position=Vector3(start.x,habitat.height_at(start.x,start.z)+.007,start.z)
+    actor.position=Vector3(start.x,habitat.standing_height(start.x,start.z)+.007,start.z)
     actor.velocity=Vector3.ZERO
     yaw=atan2(start.x-path[6][0],start.z-path[6][1])
     pitch=-.11

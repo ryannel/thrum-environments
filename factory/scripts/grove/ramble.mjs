@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import {read} from './read.mjs'
 import {scout} from './scout.mjs'
 import {lineOfSight} from './sight.mjs'
+import {walkingSurface} from './layout.mjs'
+import {deckPoint} from '../world/deck.mjs'
 
 const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const offsets=[[0,-1],[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1],[0,1]]
@@ -48,8 +50,12 @@ export function footing(height,a,b,radius,maxGrade=1,grid,admits,onSlope){
   function check(t){
     const x=a[0]+t*dx,z=a[1]+t*dz
     if(admits&&!admits(x,z))return false
-    const u=height(x+reach,z)-height(x-reach,z)
-    const v=height(x,z+reach)-height(x,z-reach)
+    // Board pitch and step height are checked over each complete tread.
+    // A riser is a step, never a slope inferred from a terrain gradient.
+    if(height.deck?.(x,z)!==undefined)return true
+    const ground=height.ground??height
+    const u=ground(x+reach,z)-ground(x-reach,z)
+    const v=ground(x,z+reach)-ground(x,z-reach)
     const squared=u*u+v*v
     if(squared<=limit)return true
     onSlope?.(x,z,Math.sqrt(squared)/(2*reach))
@@ -97,6 +103,41 @@ export function brushCost(hidden,height,eye){
   }
 }
 
+// A narrow guarded turn may pass between every point of the search grid.
+// Connect the actual centreline in both directions. These are candidates,
+// subject to the same swept clearance, footing and visibility as the grid.
+function deckLinks(runs,origin,step){
+  if(!runs)return
+  const links=new Map()
+  function add([i,j],p){
+    const key=i+'/'+j
+    if(!links.has(key)){
+      const neighbours=Number.isInteger(i)&&Number.isInteger(j)?offsets.map(([u,v])=>[i+u,j+v]):[]
+      links.set(key,neighbours)
+    }
+    const targets=links.get(key)
+    if(!targets.some(([a,b])=>p[0]===a&&p[1]===b))targets.push(p)
+  }
+  function join(a,b){
+    if(length(a,b)<1e-6)return
+    add(a,b);add(b,a)
+  }
+  for(const r of runs){
+    const n=Math.ceil(r.length/step)
+    let prev
+    for(let k=0;k<=n;k++){
+      // Round the grid coordinates so adjacent runs share a single node.
+      const p=deckPoint(r,k/n,0).map((v,d)=>Number(((v-origin[d])/step).toFixed(9)))
+      if(prev)join(prev,p)
+      prev=p
+      for(let i=Math.round(p[0])-1;i<=Math.round(p[0])+1;i++)
+        for(let j=Math.round(p[1])-1;j<=Math.round(p[1])+1;j++)
+          if(length(p,[i,j])<=Math.SQRT2)join(p,[i,j])
+    }
+  }
+  return links
+}
+
 export function through({clearance,free:clear,brush,grid},height,bounds,radius,start,stops,step=.5,maxGrade=1){
   assert(Number.isFinite(radius)&&radius>0&&Number.isFinite(step)&&step>0)
   const free=(a,b,m)=>clear(a,b,m)&&footing(height,a,b,radius,maxGrade,grid)
@@ -109,6 +150,7 @@ export function through({clearance,free:clear,brush,grid},height,bounds,radius,s
     const target=[x,z],origin=points.at(-1)
     assert(allowed(target)&&Number.isFinite(tolerance)&&tolerance>=step*.72,'Stop must be reachable inside play bounds')
     const open=queue(),seen=new Map()
+    const links=deckLinks(height.runs,origin,step)
     const first={p:origin,i:0,j:0,cost:0,priority:0,h:height(...origin)}
     open.add(first);seen.set('0/0',first)
     let goal
@@ -117,8 +159,10 @@ export function through({clearance,free:clear,brush,grid},height,bounds,radius,s
       if(!q)break
       if(seen.get(q.i+'/'+q.j)!==q)continue
       if(length(q.p,target)<=tolerance){goal=q;break}
-      for(const [u,v] of offsets){
-        const i=q.i+u,j=q.j+v,key=i+'/'+j
+      const linked=links?.get(q.i+'/'+q.j)
+      for(const [a,b] of linked??offsets){
+        const i=linked?a:q.i+a,j=linked?b:q.j+b,key=i+'/'+j
+        const u=i-q.i,v=j-q.j
         const p=[origin[0]+step*i,origin[1]+step*j]
         if(!allowed(p))continue
         const last=seen.get(key),dist=step*Math.hypot(u,v)
@@ -128,7 +172,8 @@ export function through({clearance,free:clear,brush,grid},height,bounds,radius,s
         const h=height(...p),slope=Math.abs(q.h-h)/dist
         const bend=q.back?Math.hypot(q.i-q.back.i-u,q.j-q.back.j-v):0
         const cost=q.cost+dist*(1+.19/(gap*gap+.07)+2*slope*slope+.13*bend+(brush?.(...p)??0))
-        if(slope>maxGrade||last&&last.cost<=cost||!free(q.p,p,margin))continue
+        if(slope>maxGrade&&height.deck?.(...q.p)===undefined&&height.deck?.(...p)===undefined)continue
+        if(last&&last.cost<=cost||!free(q.p,p,margin))continue
         const item={i,j,p,h,cost,priority:cost+length(p,target),back:q}
         seen.set(key,item);open.add(item)
       }
@@ -167,17 +212,18 @@ export function navigatorFor(products,id,bounds){
   const {world,layout,game,stream}=s.scene
   const hidden=lineOfSight({dir:s.kit,registry:s.registry,models:s.models},s.area,stream.names,
     {layout,page:s.detail.page})
-  const test=scout(world,layout,{height:s.ground,page:s.detail.page},world.seed,game.player,hidden)
+  const height=walkingSurface(world,s.ground)
+  const test=scout(world,layout,{height,page:s.detail.page},world.seed,game.player,hidden)
   test.grid={origin:world.grid.origin,step:s.scene.ground.step}
-  const brush=brushCost(hidden,s.ground,game.player.eyeHeight)
+  const brush=brushCost(hidden,height,game.player.eyeHeight)
   const {free}=test,{river}=world,{wadingDepth,stepHeight}=game.player
   // Give dry ground a preference, while allowing a river to be crossed
   // anywhere the actual controller can wade. Leave a small sampling margin.
   const wade=Math.max(0,wadingDepth-.019)
   test.free=(a,b,m)=>free(a,b,m,true,wade,Math.min(.098,stepHeight))
-  test.brush=(x,z)=>brush(x,z)+(river.enabled===false?0:Math.max(0,(river.datum??0)-z*river.fall-s.ground(x,z))*.87)
+  test.brush=(x,z)=>brush(x,z)+(river.enabled===false?0:Math.max(0,(river.datum??0)-z*river.fall-height(x,z))*.87)
   return (opening,stops)=>{
     const [x,,z]=opening.eye
-    return through(test,s.ground,bounds,game.player.radius,[x,z],stops,.5,.995*(game.player.maxGrade??1))
+    return through(test,height,bounds,game.player.radius,[x,z],stops,.5,.995*(game.player.maxGrade??1))
   }
 }

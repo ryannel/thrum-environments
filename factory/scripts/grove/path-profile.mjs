@@ -6,6 +6,7 @@ import {mix,rounded} from './math.mjs'
 import {layoutFor} from './layout.mjs'
 import {section} from './survey.mjs'
 import {footing} from './ramble.mjs'
+import {deckPoint} from '../world/deck.mjs'
 
 const mm=v=>rounded(v,3)
 export function traverse(grid,[x,z],[a,b],visit,resolution=1){
@@ -29,7 +30,8 @@ export function traverse(grid,[x,z],[a,b],visit,resolution=1){
 export function pathProfiles(world,data,player={},{includeTrail=true,height,resolution=1}={}){
   const {maxGrade=1,wadingDepth=.36,radius=.24}=player
   const {origin:[ax,az],width,length}=world.grid
-  const paths=[...layoutFor(world).routes]
+  const {routes,walkways}=layoutFor(world)
+  const paths=[...routes]
   if(includeTrail&&world.trail.enabled!==false){
     paths.unshift({id:'trail',kind:'trail',width:world.trail.width,
       points:data.rows.map((row,i)=>[row.path,az+i])})
@@ -37,6 +39,8 @@ export function pathProfiles(world,data,player={},{includeTrail=true,height,reso
   const ground=height??((x,z)=>sample(data,world,x,z))
   return paths.map(path=>{
     const limit=Math.min(path.maxGrade??Infinity,maxGrade)
+    const deck=walkways.find(f=>f.path===path.id)
+    if(deck)return deckProfile(path,deck,limit)
     let metres=0,ascent=0,descent=0,peak=0,deepest=0,worst=null
     const samples=[],issues=[],blocked=[]
     const flag=(code,x,z,actual,budget)=>{
@@ -96,6 +100,31 @@ export function pathProfiles(world,data,player={},{includeTrail=true,height,reso
       maxDepth:mm(deepest),issues:issues.map(e=>({...e,actual:rounded(e.actual,6)}))}
     return {summary,samples}
   })
+}
+
+// Vertical edges are discontinuities. Measure the pitch over a complete
+// tread at the shorter side and draw the actual stair outline in section.
+function deckProfile(path,deck,limit){
+  const samples=[]
+  let length=0,ascent=0,descent=0,peak=0,steepest=null
+  for(const r of deck.runs){
+    const dy=(r.count-1)*r.rise
+    ascent+=Math.max(dy,0);descent+=Math.max(-dy,0)
+    const pitch=Math.abs(r.rise)*r.count/(r.length-r.half*Math.abs(r.leave-r.enter))
+    if(pitch>peak){
+      peak=pitch
+      steepest=deckPoint(r,.5,Math.sign(r.enter-r.leave)*r.half).map(mm)
+    }
+    for(let i=0;i<r.count;i++)for(const t of [i/r.count,(i+1)/r.count]){
+      const [x,z]=deckPoint(r,t,0)
+      samples.push({x,z,s:length+t*r.length,y:r.level+i*r.rise})
+    }
+    length+=r.length
+  }
+  const summary={id:path.id,kind:path.kind,width:deck.width,points:path.points.map(p=>p.map(mm)),
+    length:mm(length),ascent:mm(ascent),descent:mm(descent),maxGrade:rounded(peak,5),
+    gradeLimit:limit,steepest,maxDepth:0,issues:[]}
+  return {summary,samples}
 }
 
 // Measure the water above the final bed. Because stage and height are

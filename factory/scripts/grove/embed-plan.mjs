@@ -12,26 +12,35 @@ import {layoutFor} from './layout.mjs'
 import {seatLine} from './line-seat.mjs'
 import {lineConflict} from './line-clearance.mjs'
 import {survey,sample} from './survey.mjs'
+import {makeWalkway} from './walkway-mesh.mjs'
+import {checkWalkway,checkPiles} from './walkway-check.mjs'
+import {pose} from './support.mjs'
 
-export async function planEmbeds(terrain,root,world,player){
+export async function planEmbeds(terrain,root,world,player,devices={}){
   const design=layoutFor(world)
   const models=new Map(),assets={},images={},instances=[],files=new Map()
-  async function load(f){
+  async function read(f){
     assert(!isAbsolute(f.asset),f.id+' needs an asset path relative to the terrain file')
     const file=local(root,relative(root,resolve(dirname(terrain),f.asset)))
     if(!files.has(file)){
       let model
       try{model=await decodeProp(readFileSync(file))}
       catch(error){throw new Error(f.id+' ('+f.asset+'): '+error.message,{cause:error})}
-      const {hash,triangles,meshBytes,pivot,size,warnings}=model
-      const key='prop-'+hash.slice(0,20)
-      models.set(key,model)
-      files.set(file,key)
-      assets[key]={file:key+'.glb',sha256:hash,triangles,meshBytes,pivot,size,warnings}
-      for(const [name,{data,...image}] of model.maps)images[name]=image
+      files.set(file,model)
     }
     return files.get(file)
   }
+  function register(model){
+    const {hash,triangles,meshBytes,pivot,size,warnings}=model
+    const key='prop-'+hash.slice(0,20)
+    if(!models.has(key)){
+      models.set(key,model)
+      assets[key]={file:key+'.glb',sha256:hash,triangles,meshBytes,pivot,size,warnings}
+      for(const [name,{data,...image}] of model.maps)images[name]=image
+    }
+    return key
+  }
+  const load=async f=>register(await read(f))
   for(const f of design.embeds){
     const asset=await load(f),model=models.get(asset)
     const contact=checkProp(f,model,player)
@@ -61,9 +70,24 @@ export async function planEmbeds(terrain,root,world,player){
     const panel=f.wall?await sequence(f.id+' panel',f.wall.asset,f.spans.length):undefined
     lines.push({id:f.id,post,...(rail?{rail}:{}),...(panel?{panel}:{})})
   }
-  const manifest={assets,images,instances,lines}
+  const walkways=[]
+  const maxBytes=Math.min(Infinity,...Object.values(devices).map(p=>p.meshMiB*1024**2))
+  for(const f of design.walkways){
+    const boards=[]
+    for(const asset of [f.asset].flat().slice(0,f.boards))boards.push(await read({id:f.id,asset}))
+    const timber=await read({id:f.id+' support',asset:f.support.asset})
+    const guards=f.guard?{post:await read({id:f.id+' guard',asset:f.guard.asset}),
+      rail:await read({id:f.id+' handrail',asset:f.guard.rail.asset})}:undefined
+    const {model,piles,at,maxError,thickness,braces,ties}=await makeWalkway(f,boards,timber,maxBytes,guards)
+    const inputs={boards:boards.map(b=>b.hash),timber:timber.hash}
+    if(guards)Object.assign(inputs,{post:guards.post.hash,rail:guards.rail.hash})
+    walkways.push({...pose(f.id,register(model),model,new Matrix4().makeTranslation(...at)),
+      kind:'walkway',inputs,piles,maxError,thickness,braces,ties})
+  }
+  const manifest={assets,images,instances,lines,...(walkways.length?{walkways}:{})}
   const code=['embed-plan','prop','foundation',...(lines.length?['dresser','line-clearance','line-seat','path-profile','wall-seat','support']:[])]
-  return {models,manifest,key:stamp([manifest,...code.map(k=>fileHash(join(tools,k+'.mjs')))])}
+  if(walkways.length)code.push('walkway','walkway-check','walkway-mesh','support','gltf','basis','path-profile','../world/deck')
+  return {models,manifest,player,key:stamp([manifest,...code.map(k=>fileHash(join(tools,k+'.mjs')))])}
 }
 
 function columns(matrix){
@@ -72,7 +96,7 @@ function columns(matrix){
 }
 export function seatEmbeds(plan,world,ground,resolution=1){
   const {assets,images}=plan.manifest
-  const {embeds:sites,lines}=layoutFor(world)
+  const {embeds:sites,lines,walkways}=layoutFor(world)
   const placements=plan.manifest.instances.map((row,i)=>{
     const f=sites[i],model=plan.models.get(row.asset)
     const [x,z]=f.center,level=ground(x,z)
@@ -101,6 +125,13 @@ export function seatEmbeds(plan,world,ground,resolution=1){
     assert.equal(line.id,f.id)
     for(const p of seatLine(f,line,plan.models,ground,world.grid,resolution))placements.push(p)
   }
+  for(const [i,f] of walkways.entries()){
+    const {maxError,...row}=plan.manifest.walkways[i]
+    assert.equal(row.id,f.id)
+    const support={...checkWalkway(f,world,ground,plan.player,resolution),
+      ...checkPiles(f.id,row.piles,world.grid,ground,resolution),maxError}
+    placements.push({...row,runs:f.runs,support})
+  }
   assert.equal(new Set(placements.map(p=>p.id)).size,placements.length,'Duplicate GLB placement ID')
   return {schema:1,up:'+Y',units:'metres',assets,images,placements}
 }
@@ -123,8 +154,8 @@ export async function loadEmbeds({site,siteReport}){
 }
 
 export async function previewEmbeds(out,root,file,{spec,world,source},player){
-  const {embeds,lines}=layoutFor(world)
-  assert(embeds.length||lines.length,'Add an embed or line feature to the terrain recipe')
+  const {embeds,lines,walkways}=layoutFor(world)
+  assert(embeds.length||lines.length||walkways.length,'Add an embed, line or walkway feature to the terrain recipe')
   const plan=await planEmbeds(resolve(dirname(file),spec.terrain),root,world,player)
   const data=survey(world,source)
   const manifest=seatEmbeds(plan,world,(x,z)=>sample(data,world,x,z))
@@ -138,5 +169,6 @@ export async function previewEmbeds(out,root,file,{spec,world,source},player){
   })
   return {id:spec.id,manifest:join(dir,'embeds.json'),assets:Object.keys(manifest.assets).length,
     placements:manifest.placements.map(({id,at,support,contact,line,kind})=>({id,at,line,kind,
-      maxError:support.maxError,terraces:support.terraces,burial:support.burial,gap:support.gap,...contact}))}
+      maxError:support.maxError,terraces:support.terraces,burial:support.burial,gap:support.gap,
+      ...(kind==='walkway'?support:{}),...contact}))}
 }

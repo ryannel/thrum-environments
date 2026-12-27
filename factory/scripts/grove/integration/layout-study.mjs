@@ -10,10 +10,11 @@ import {layoutFor} from '../layout.mjs'
 import {gamePlan} from '../game.mjs'
 import {landscape} from '../build.mjs'
 import {sample,survey} from '../survey.mjs'
+import {addCrossing} from './crossing.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--godot'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--godot]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--walls','--terraces','--crossing','--godot'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--walls] [--terraces] [--crossing] [--godot]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -38,11 +39,11 @@ function cli(...args){
 
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
-const terraces=flags.includes('--terraces')
+const crossing=flags.includes('--crossing'),terraces=crossing||flags.includes('--terraces')
 const walls=godot||terraces||flags.includes('--walls'),lines=flags.includes('--lines')||walls,embed=flags.includes('--embed')||lines
 if(embed&&!planning){
   const {catalog}=await import('../catalog.mjs')
-  const {makeShelter,makeRails,makeWalls}=await import('./refuge.mjs')
+  const {makeShelter,makeRails,makeWalls,makeWalkwayTimbers}=await import('./refuge.mjs')
   const [plan]=gamePlan(game,'river-bend')
   const {spec}=landscape(plan.file,plan)
   const kit=await catalog(join(base,'products'),spec,game)
@@ -57,12 +58,17 @@ if(embed&&!planning){
     await makeWalls(props,kit.dir,terraces?13:10)
     for(const name of ['pier.glb','gatepost.glb','panel.glb','bond.glb','returns.glb'])retain(join(props,name),name)
   }
+  if(crossing){
+    makeWalkwayTimbers(props)
+    for(const name of ['board-0','board-1','board-2','board-3','board-4','pile'])retain(join(props,name+'.glb'),name+'.glb')
+  }
 }
 async function checkShelter(dir,scene,site){
   const {foundationDistance}=await import('../foundation.mjs')
   const {distanceTo}=await import('../../world/habitat.mjs')
   const {stats:{scatter,embeds},textures}=json(join(dir,'projection.json'))
-  const {bounds,posts=[],panels=[]}=json(join(dir,'walk.json'))
+  const {bounds,posts=[],panels=[],abutments=[],decks=[]}=json(join(dir,'walk.json'))
+  if(crossing)assert.equal(decks.reduce((n,r)=>n+r.count,0),35)
   assert.equal(embeds.placements,scene.placements)
   if(lines)assert.equal(posts.length,scene.posts)
   if(walls)assert.equal(panels.length,scene.panels)
@@ -75,6 +81,7 @@ async function checkShelter(dir,scene,site){
       assert(foundationDistance(site,x,z)>r-.0001,'Fine cover inside the shelter or apron')
       for(const post of posts)assert(Math.hypot(x-post.x,z-post.z)>r+post.radius-.0001,'Fine cover inside '+post.id)
       for(const panel of panels)assert(distanceTo(panel,x,z)>r-.0001,'Fine cover inside '+panel.id)
+      for(const edge of abutments)assert(distanceTo(edge,x,z)>r-.0001,'Fine cover inside '+edge.id)
       scanned++
     }
   }
@@ -137,6 +144,7 @@ for(const id of ['river-bend','cinder']){
       wall:{asset:['../props/panel.glb','../props/returns.glb','../props/bond.glb'],height:.31,step:.27,cap:.08,
         ...(terraces?{height:c?.81:.58,maxCourseChange:1}:{})}})
   }
+  const traverse=crossing?addCrossing(world,c):null
   if(flags.includes('--cold')){
     pond.center[1]-=1.5
     save(terrain,world)
@@ -153,7 +161,7 @@ for(const id of ['river-bend','cinder']){
   }else if(embed){
     const [seated]=cli('embed',id)
     const {assets,placements}=json(seated.manifest)
-    assert.equal(Object.keys(assets).length,walls?9:lines?4:1)
+    assert.equal(Object.keys(assets).length,crossing?10:walls?9:lines?4:1)
     assert(Object.values(assets).every(a=>a.warnings===0))
     assert(placements[0].contact.opening&&placements[0].support.maxError<=.001)
     level=placements[0].level
@@ -214,17 +222,23 @@ for(const id of ['river-bend','cinder']){
           [x+2.1,-22,.64],[x+5,-22,.54])
       }
     }
+    if(crossing)s.projection.views.push(...traverse.views)
     save(settings,s)
     retain(settings,id+'.thrum.json')
   }
   const start=performance.now()
-  const [preview]=cli('blueprint',id,lines?'--bounds=8,-49,48,-1':'--bounds=-36,-48,48,8')
+  const [preview]=cli('blueprint',id,crossing?'--bounds=-30,-34,-9,-10':lines?'--bounds=8,-49,48,-1':'--bounds=-36,-48,48,8')
   const study=report[id]={previewMs:Math.round(performance.now()-start),map:retain(preview.map,id+'.png'),
     summary:retain(preview.summary,id+'.json'),terrain:retain(terrain,id+'-terrain.json')}
   if(c)retain(preview.schema,'blueprint.schema.json')
   const chart=json(preview.summary)
   assert.deepEqual(chart.conflicts,[])
-  assert.equal(chart.paths.length,3)
+  assert.equal(chart.paths.length,crossing?4:3)
+  if(crossing){
+    const [f]=chart.walkways
+    assert(f.depth>.7&&f.boards===35&&f.flights===2&&f.rails===24&&f.guardPosts===14)
+    assert.equal(chart.paths.find(p=>p.id==='braid-path').maxDepth,0)
+  }
   assert(chart.paths.every(p=>!p.issues.length)&&chart.water.profiles.every(p=>p.wet))
   assert(chart.earthwork.cutM3>0&&chart.earthwork.fillM3>0)
   if(planning||!flags.length)continue
@@ -235,7 +249,13 @@ for(const id of ['river-bend','cinder']){
   assert.deepEqual(result.earthwork,chart.earthwork)
   assert(result.waterProfiles.length===2&&result.waterProfiles.every(p=>p.wet))
   assert(result.boulders[0].placed===7&&result.boulders[0].talus>0)
-  assert(result.paths.length===2&&result.paths.every(p=>!p.issues.length))
+  assert(result.paths.length===(crossing?3:2)&&result.paths.every(p=>!p.issues.length))
+  if(crossing){
+    const [f]=result.walkways
+    assert(f.posts===14&&f.minSeat>1&&f.depth>.7&&f.maxError<=.001)
+    assert(f.samples>chart.walkways[0].samples&&f.minClearance>.09)
+    study.walkway=f
+  }
   if(!c)assert.deepEqual(result.choices.kept.map(p=>p.id),['fir/-6/-8'])
   if(embed){
     const [f]=result.embeds
@@ -286,7 +306,7 @@ for(const id of ['river-bend','cinder']){
     cli('native',id,'physics')
     const {directory}=json(join(base,'godot',id+'.json'))
     const text=execFileSync(editor,['--headless','--path',join(base,'godot',directory),
-      '--script',join(tools,'integration/host/footing.gd'),'--quit-after','600','--',id],{encoding:'utf8'})
+      '--script',join(tools,'integration/host/footing.gd'),'--fixed-fps','60','--quit-after','2000','--',id],{encoding:'utf8'})
     const summary=text.split('\n').find(line=>line.startsWith('GROVE FOOTING '))
     assert(summary,'Godot did not finish testing the layout')
     const check=JSON.parse(summary.slice('GROVE FOOTING '.length))
@@ -298,6 +318,11 @@ for(const id of ['river-bend','cinder']){
     assert.equal(check.rails.hits,total('rails')*3/2)
     assert.equal(check.rails.clear,6)
     assert.deepEqual(check.door,{hits:12,clear:9})
+    if(crossing){
+      assert.equal(check.walkway.hits,3*study.walkway.boards)
+      assert.equal(check.walkway.journeys,2)
+      assert.equal(check.walkway.grounded,check.walkway.ticks)
+    }
     study.physics=check
   }
   if(metal){
@@ -310,8 +335,17 @@ for(const id of ['river-bend','cinder']){
       const dir=join(base,'exhibit',basename(resolve(capture.out,'..')))
       const posts=(study.lines??[]).reduce((n,f)=>n+f.posts,0)
       const panels=(study.lines??[]).reduce((n,f)=>n+(f.panels??0),0)
-      const placements=1+posts+panels+(study.lines??[]).reduce((n,f)=>n+f.rails,0)
+      const placements=(crossing?2:1)+posts+panels+(study.lines??[]).reduce((n,f)=>n+f.rails,0)
       study.approach=await checkShelter(dir,{id,visit:s.visit,posts,placements,panels,gate},site)
+    }
+    if(crossing){
+      const {opening,visit,looks}=traverse
+      const settings=join(proof,id+'-walk.json')
+      save(settings,{...s,opening,visit,looks})
+      const [{summary}]=cli('native',id,'physics','--walk','--settings',settings)
+      assert(summary.grounded&&!summary.blocked&&!summary.wadedM&&summary.travelM>13)
+      assert.equal(summary.leg,summary.knots-1)
+      study.traversal=summary
     }
   }
 }

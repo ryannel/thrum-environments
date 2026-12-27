@@ -66,12 +66,14 @@ export function scout(world,layout,{height,page},seed,player={radius:.24},hidden
   }
   function free(a,b,margin=capsule+.12,checkEye=true,wade=-.045,step=.098){
     const steps=Math.ceil(dist(a,b)/.088)
-    let old=height(...a)
+    let old=height(...a),prevBoard=height.deck?.(...a)!==undefined
     for(let i=1;i<=steps;i++){
       const [x,z]=lerp(a,b,i/steps),h=height(x,z)
       if(checkEye&&hidden(x,h+head,z))return false
-      if(clearance(x,z)<margin||!dry&&h+z*world.river.fall-(world.river.datum??0)<-wade||Math.abs(old-h)>step)return false
-      old=h
+      const onBoard=height.deck?.(x,z)!==undefined
+      const limit=onBoard||prevBoard?(player.stepHeight??.23)+1e-6:step
+      if(clearance(x,z)<margin||!dry&&h+z*world.river.fall-(world.river.datum??0)<-wade||Math.abs(old-h)>limit)return false
+      old=h;prevBoard=onBoard
     }
     return true
   }

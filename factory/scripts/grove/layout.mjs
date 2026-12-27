@@ -6,6 +6,8 @@ import {sample} from '../world/terrain.mjs'
 import {liftLedges,cutWater} from './landforms.mjs'
 import {foundation,foundationDistance,bearingMargin,terraceAt,measureTerraces} from './foundation.mjs'
 import {dresser} from './dresser.mjs'
+import {walkway} from './walkway.mjs'
+import {deckSurface} from '../world/deck.mjs'
 import {obstacleIndex,touches,trailConflict} from './line-clearance.mjs'
 
 const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0
@@ -13,7 +15,7 @@ export const hasLayout=w=>!!(w.paths?.length||w.features?.length)
 const positive=x=>Number.isFinite(x)&&x>0
 const boxes=new Set(['pad','terrace','parcel','plaza','embed'])
 const flat=new Set(['pad','terrace','plaza','embed'])
-const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge','pond','stream','line'])
+const kinds=new Set([...boxes,'clearing','meadow','sightline','boulders','ledge','pond','stream','line','walkway'])
 function spans(points){
   return points.slice(1).map(([a,b],i)=>{
     const [x,z]=points[i],dx=a-x,dz=b-z
@@ -81,6 +83,10 @@ export function compileLayout(world){
       check(f,['asset','points','path','spacing','radius','offset','yaw','scale','rail','wall','gaps','start','end'])
       return dresser(f,routes,inside)
     }
+    if(kind==='walkway'){
+      check(f,['points','path','width','tread','asset','support','levels','elevation','guard'])
+      return walkway(f,routes,inside)
+    }
     if(kind==='boulders'){
       check(f,['center','radius','count','scale','yaw'])
       const {radius,count=5,scale=Math.min(1.6,radius*.32)}=f
@@ -141,7 +147,11 @@ export function compileLayout(world){
   const cells=new Map(),stride=24
   const col=v=>Math.floor((v-x)/stride),row=v=>Math.floor((v-z)/stride)
   const cell=(x,z)=>col(x)+row(z)*1024
-  const all=routes.flatMap(p=>p.segments.map(s=>({p,s})))
+  // An elevated route uses the boards as its tread. Cutting a dirt
+  // road underneath a bridge would change the channel it crosses.
+  const walkways=sites.filter(f=>f.kind==='walkway')
+  const surfaceRoutes=routes.filter(p=>!walkways.some(f=>f.path===p.id))
+  const all=surfaceRoutes.flatMap(p=>p.segments.map(s=>({p,s})))
   for(const entry of all){
     const {p,s}=entry,pad=p.width/2+Math.max(12,p.shoulder+1)
     const a=col(s.x+Math.min(s.dx,0)-pad),b=col(s.x+Math.max(s.dx,0)+pad)
@@ -177,7 +187,11 @@ export function compileLayout(world){
     return result
   }
   const lines=sites.filter(f=>f.kind==='line')
-  const lineHit=lines.length?obstacleIndex(lines):null
+  const lineHit=lines.length||walkways.length?obstacleIndex([...lines,...walkways]):null
+  for(const f of walkways)for(const edge of f.bodies){
+    const conflict=lineHit(edge)
+    assert(!conflict,f.id+' overlaps '+conflict+'. Leave room for the deck or adjust the offset.')
+  }
   const unchanged={canopy:1,floor:1,level:0,meadow:0}
   const envelopes=sites.filter(f=>boxes.has(f.kind)||['clearing','meadow','sightline'].includes(f.kind)).map(f=>{
     const r=(f.reach??(f.size?Math.hypot(...f.size)/2:f.radius??f.width/2))+f.feather
@@ -219,14 +233,23 @@ export function compileLayout(world){
       [x+u*f.cos-v*f.sin,z+u*f.sin+v*f.cos])
     return {id:f.id,width:0,segments:spans(corners)}
   })]
-  function reserved(x,z,radius=0,owner){
-    for(const f of footprints)if(f.id!==owner&&featureDistance(f,x,z)<=radius)return f.id
+  // A guard may occupy its own path and the two grading pads containing
+  // its endpoints. Other routes, structures and parcels stay protected.
+  const landings=new Map(walkways.map(f=>{
+    const allowed=new Set(f.path?[f.path]:[])
+    for(const p of footprints)if(['pad','terrace'].includes(p.kind)&&
+      [f.points[0],f.points.at(-1)].some(q=>featureDistance(p,...q)<=0))allowed.add(p.id)
+    return [f.id,allowed]
+  }))
+  function reserved(x,z,radius=0,owner,allowed){
+    for(const f of footprints)if(f.id!==owner&&!allowed?.has(f.id)&&featureDistance(f,x,z)<=radius)return f.id
     return lineHit?.({x,z,radius,owner})
   }
   // Check full swept cylinders, including a log whose ends both lie off
   // the route or pad. Non-intersecting segments are closest at an endpoint.
-  function blocker({x,z,endX=x,endZ=z,radius=0,owner}){
-    const site=reserved(x,z,radius,owner)
+  function blocker({x,z,endX=x,endZ=z,radius=0,owner,deck}){
+    const allowed=deck?landings.get(owner):undefined
+    const site=reserved(x,z,radius,owner,allowed)
     if(site)return site
     if(endX===x&&endZ===z){
       const hit=nearest(x,z,radius<=12)
@@ -235,7 +258,7 @@ export function compileLayout(world){
     const crossing=lineHit?.({x,z,endX,endZ,radius,owner})
     if(crossing)return crossing
     const dx=endX-x,dz=endZ-z,log={x,z,dx,dz,length:Math.hypot(dx,dz)}
-    for(const p of barriers)if(p.id!==owner)for(const s of p.segments){
+    for(const p of barriers)if(p.id!==owner&&!allowed?.has(p.id))for(const s of p.segments){
       const margin=radius+p.width/2
       if(distance(s,x,z)<margin||distance(s,endX,endZ)<margin)return p.id
       if(distance(log,s.x,s.z)<margin||distance(log,s.x+s.dx,s.z+s.dz)<margin)return p.id
@@ -246,8 +269,12 @@ export function compileLayout(world){
     }
   }
   const water=sites.filter(f=>f.kind==='pond'||f.kind==='stream')
-  const grades=routes.length>0||water.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
+  const grades=surfaceRoutes.length>0||water.length>0||sites.some(f=>flat.has(f.kind)||f.kind==='ledge')
   const embeds=sites.filter(f=>f.kind==='embed')
+  for(const f of walkways)for(const edge of f.guards?.bodies??[]){
+    const hit=blocker(edge)??trailConflict(world,edge)
+    assert(!hit,edge.id+' crosses '+hit+'. Keep the guard clear of other routes and buildings.')
+  }
   // A terrace must not step across a tread. Compare complete edges,
   // including corners that fall between adjacent survey rows.
   for(const f of embeds)if(f.benches){
@@ -261,7 +288,7 @@ export function compileLayout(world){
         {x:s.x,z:s.z,endX:s.x+s.dx,endZ:s.z+s.dz,radius:p.width/2}),f.id+' terraces cross '+p.id)
     }
   }
-  return {routes,sites,water,embeds,footprints,lines,lineHit,grades,nearest,windows,cover,reserved,blocker}
+  return {routes,surfaceRoutes,sites,water,embeds,footprints,lines,walkways,lineHit,grades,nearest,windows,cover,reserved,blocker}
 }
 
 // Pedestrians favour the centre. On a cart road the wheel tracks compact
@@ -287,13 +314,17 @@ export function layoutFor(world){
   if(!layouts.has(world))layouts.set(world,compileLayout(world))
   return layouts.get(world)
 }
+export function walkingSurface(world,ground){
+  if(!world?.features?.some(f=>f.kind==='walkway'))return ground
+  return deckSurface(layoutFor(world).walkways.flatMap(f=>f.runs),ground)
+}
 export function trailEdge(world,row,x,z,local=false){
   const legacy=world.trail.enabled===false?Infinity:Math.abs(x-row.path)-world.trail.width/2
   return world.paths?.length?Math.min(legacy,layoutFor(world).nearest(x,z,local)?.edge??Infinity):legacy
 }
 
 export function gradeLayout(world,data){
-  const {routes,sites,water}=layoutFor(world)
+  const {surfaceRoutes:routes,sites,water}=layoutFor(world)
   const {grid:{origin:[ax,az],width,length}}=world
   const {nx,h,rows}=data,graded=h.slice()
   function visit(l,t,r,b,fn){

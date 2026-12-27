@@ -88,6 +88,19 @@ The two layouts have different yaw and alignment with the survey grid. Area coun
 
 The offline installation reproduced both edited worlds byte for byte with page order reversed. It reused 366 of 384 pages at River Bend and 250 of 280 at Cinder Reach. None of the 58 Metal views clipped. Shared meshes used 52,802,664 and 21,124,004 bytes respectively. ASTC textures used 66,838,928 and 67,026,288 bytes.
 
+### Walk across a side channel
+
+Use `--crossing --plan` to survey both banks. Use `--crossing --cold --metal` to build and check the same crossing in two installed games, including a player route over both flights. Use `--crossing --godot` in a separate run with `GODOT_BIN` set. [The game recipe](../factory/scripts/grove/integration/crossing.mjs) places the bridge 2.6 m farther downstream in River Bend to leave room for a retained tree. [The timber generator](../factory/scripts/grove/integration/refuge.mjs) supplies five boards and an upright timber. The guard reuses the fence post and rail.
+
+Each deck is 10.596 m long with 35 boards, 14 piles, 14 guard posts and 24 rails. The clear width is 1.15 m. The greatest rise between treads is 107.5 mm. The three vertical probes per tread on the assembled GLB found at most 0.501 mm difference from the player surface, including the raised nail heads.
+
+| World | Ground samples | Smallest gap over soil | Least pile burial | West step | East step | Godot grounded ticks |
+|---|---:|---:|---:|---:|---:|---:|
+| River Bend | 1,745 | 99.4 mm | 1.449 m | 100 mm | 130.5 mm | 833 / 833 |
+| Cinder Reach | 1,746 | 100 mm | 1.539 m | 100 mm | 130.0 mm | 833 / 833 |
+
+Godot 4.5.1 cast 105 rays at the physical treads per world and drove a capsule from bank to bank in both directions. The Thrum physics runs each travelled 13.50 m from the west bank with zero blocked steps or wading. Check movement using the fitted guards. A half-metre navigation grid alone misses the first bend. The solver now connects the deck centreline to the grid and applies the same collision and footing tests to every edge.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

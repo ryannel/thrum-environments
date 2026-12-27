@@ -36,6 +36,14 @@ export function nav(source,dir,bounds,limits){
   // outside the crop. Fine streamed cover uses the same keep-out areas.
   const footprints=[],posts=[],panels=[]
   const design=scene.world.features?.length?layoutFor(scene.world):null
+  for(const f of design?.walkways??[])for(const edge of f.guards?.bodies??[])add(edge)
+  const decks=[],abutments=[]
+  for(const f of design?.walkways??[])for(const [i,body] of f.bodies.entries()){
+    const {x,z,endX,endZ,radius:r}=body
+    if(Math.max(x,endX)+r<x0||Math.min(x,endX)-r>x1||Math.max(z,endZ)+r<z0||Math.min(z,endZ)-r>z1)continue
+    decks.push(f.runs[i])
+    abutments.push(body)
+  }
   for(const f of design?.footprints??[]){
     const {size,center,cos,sin,apron}=f,[x,z]=center
     const reach=(f.reach??Math.hypot(...size)*.5)+1
@@ -63,6 +71,7 @@ export function nav(source,dir,bounds,limits){
   const canReplay=points.every(([x,z])=>x>l&&z>t&&x<r&&z<b)
   const data={player,origin:[x0,z0],step,size,bounds:[l,t,r,b],sha256:fileHash(join(dir,'floor.f32')),
     water:river.enabled===false?null:[river.datum??0,river.fall],
+    ...(decks.length?{decks,abutments}:{}),
     ...(posts.length?{posts}:{}),...(panels.length?{panels}:{}),...(footprints.length?{footprints}:{}),
     solids:[...solids.values()],path:canReplay?points:[]}
   save(join(dir,'walk.json'),data)

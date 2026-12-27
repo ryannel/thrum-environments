@@ -157,9 +157,12 @@ export class Document{
   // With textureDir, embed textures in a self-contained glb. Without it, external
   // URIs remain beside the mesh for authoring/cooking as independent products.
   glb(file,textureDir){
-    if(textureDir)for(const image of this.g.images){
+    writeFileSync(file,this.binary(textureDir?name=>readFileSync(join(textureDir,name)):null))
+  }
+  binary(imageBytes){
+    if(imageBytes)for(const image of this.g.images){
       image.mimeType=image.uri.endsWith('.png')?'image/png':'image/jpeg'
-      image.bufferView=this.bytes(readFileSync(join(textureDir,image.uri)))
+      image.bufferView=this.bytes(imageBytes(image.uri))
       delete image.uri
     }
     for(const field of ['images','textures'])if(!this.g[field].length)delete this.g[field]
@@ -169,7 +172,7 @@ export class Document{
     header.write('glTF');header.writeUInt32LE(2,4);header.writeUInt32LE(total,8)
     header.writeUInt32LE(padded(doc.length),12);header.write('JSON',16)
     bin.writeUInt32LE(this.size);bin.write('BIN\0',4)
-    writeFileSync(file,Buffer.concat([header,doc,Buffer.alloc(padded(doc.length)-doc.length,32),bin,...this.chunks]))
+    return Buffer.concat([header,doc,Buffer.alloc(padded(doc.length)-doc.length,32),bin,...this.chunks])
   }
 }
 

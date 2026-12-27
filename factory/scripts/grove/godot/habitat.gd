@@ -60,6 +60,7 @@ var limit: Vector2
 var page_size: int
 var count_x: int
 var count_z: int
+var decks: Array = []
 
 func _ready():
     root = get_script().resource_path.get_base_dir()
@@ -81,6 +82,7 @@ func _ready():
     if site.has("infrastructure"): _works()
     for p in site.get("embeds",[]):
         if p.has("body"): panels[p.body]=p
+        if p.has("runs"): _deck(p)
         var prop:=MeshInstance3D.new()
         prop.name=p.id
         prop.mesh=meshes[p.asset]
@@ -460,6 +462,97 @@ func _sample(q: Vector2, values: PackedFloat32Array, width: int, rows: int, stri
     var i := (x+z*width)*stride
     return values[i]*(1.-maxf(u,v))+values[i+(width+1)*stride]*minf(u,v)+values[i+(stride if u>v else width*stride)]*absf(u-v)
 
+func _deck(p: Dictionary):
+    decks.append_array(p.runs)
+    if not enable_collisions: return
+    var body:=StaticBody3D.new()
+    body.name="Deck_"+p.id
+    var board:=0
+    for r in p.runs:
+        var count:=int(r.count)
+        var axis:=Vector2(r.u,r.v)
+        var side:=Vector2(-r.v,r.u)
+        for i in count:
+            var y:=float(r.level+i*r.rise)
+            var vertices:=PackedVector3Array()
+            for t in [float(i)/count,float(i+1)/count]:
+                for s in [-r.half,r.half]:
+                    var d:=float(t*r.length+lerpf(r.enter,r.leave,t)*s)
+                    var v:=Vector2(r.x,r.z)+axis*d+side*float(s)
+                    vertices.append(Vector3(v.x,y,v.y))
+                    vertices.append(Vector3(v.x,y-p.thickness,v.y))
+            var shape:=ConvexPolygonShape3D.new()
+            shape.points=vertices
+            shape.margin=.001
+            var tread:=CollisionShape3D.new()
+            tread.shape=shape
+            tread.set_meta("placement",p.id)
+            tread.set_meta("tread",board)
+            body.add_child(tread)
+            board+=1
+    for pile in p.piles:
+        var f: Dictionary=pile.foot
+        var box:=BoxShape3D.new()
+        box.size=Vector3(f.half*2,pile.top-pile.base,f.width*2)
+        var leg:=CollisionShape3D.new()
+        leg.shape=box
+        leg.position=Vector3(f.x,(pile.base+pile.top)*.5,f.z)
+        leg.basis=Basis(Vector3(f.u,0.,f.v),Vector3.UP,Vector3(-f.v,0.,f.u))
+        leg.set_meta("placement",p.id)
+        body.add_child(leg)
+    add_child(body)
+
+# Terrain stays addressable for root contacts, water and collision bases.
+# Actors and cameras use the actual top of each tread on a crossing.
+func deck_height(x: float, z: float) -> float:
+    for r in decks:
+        var dx:=x-float(r.x)
+        var dz:=z-float(r.z)
+        var side:=float(dz*r.u-dx*r.v)
+        if absf(side)>r.half+.00001: continue
+        var a:=float(dx*r.u+dz*r.v-r.enter*side)
+        var span:=float(r.length+(r.leave-r.enter)*side)
+        if a>=-.00001 and a<=span+.00001:
+            return r.level+r.rise*clampi(floori(a*r.count/span),0,int(r.count)-1)
+    return -INF
+
+func standing_height(x: float, z: float) -> float:
+    var top:=deck_height(x,z)
+    return top if is_finite(top) else height_at(x,z)
+
+# Optional helper for the sample capsule. Resolve a riser with an upward
+# sweep, normal horizontal collision and floor snap. At a sharp edge the
+# contact normal points at the centre of the capsule's round foot. Its
+# angle depends on the step and radius, even on a level walking surface.
+func move_across_decks(actor: CharacterBody3D, dt: float) -> bool:
+    if not enable_collisions or decks.is_empty() or not actor.is_on_floor() or actor.velocity.y>0.:
+        return actor.move_and_slide()
+    var motion:=Vector3(actor.velocity.x,0.,actor.velocity.z)*dt
+    if motion.length_squared()<.0000001: return actor.move_and_slide()
+    var player: Dictionary=site.game.player
+    var radius:=float(player.radius)
+    var edge:=motion.normalized()*radius
+    var to:=actor.global_position+motion
+    var front:=to+edge
+    var back:=to-edge
+    var ahead:=deck_height(front.x,front.z)
+    var behind:=deck_height(back.x,back.z)
+    if not is_finite(ahead) and not is_finite(behind): return actor.move_and_slide()
+    var current:=standing_height(to.x,to.z)
+    var rise:=ahead-actor.global_position.y
+    if rise>.001 and rise<=player.stepHeight+.001:
+        var lift:=Vector3.UP*(rise+.002)
+        if not actor.test_move(actor.global_transform,lift): actor.global_position+=lift
+    var limit:=actor.floor_max_angle
+    for level in [ahead,behind]:
+        var delta:=absf(level-current)
+        if delta>.001 and delta<=player.stepHeight+.001:
+            var contact:=acos(clampf(1.-delta/radius,.06,1.))+.03
+            actor.floor_max_angle=maxf(actor.floor_max_angle,contact)
+    var collided:=actor.move_and_slide()
+    actor.floor_max_angle=limit
+    return collided
+
 func height_at(x: float, z: float) -> float:
     var q := Vector2(x,z)
     var tile=resident.get(_key(_cell(q)))
@@ -500,6 +593,10 @@ func _physics(id: String):
         if s.asset=="wall" or s.asset=="rail" or s.asset=="panel":
             var end:=Vector3(s.endX,a.y,s.endZ)
             var other:=height_at(s.endX,s.endZ)
+            if s.get("deck",false):
+                a.y=standing_height(a.x,a.z)
+                end.y=a.y
+                other=standing_height(end.x,end.z)
             var wall:=BoxShape3D.new()
             var low:=minf(a.y,other)-.05
             var high:=maxf(a.y,other)+float(site.game.player.eyeHeight)+.35

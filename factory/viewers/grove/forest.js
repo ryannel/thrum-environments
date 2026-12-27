@@ -98,13 +98,15 @@ export async function load(descriptor){
     return p
   },hooks)
   const ground=(x,z)=>pages.page(x,z)?.sample(x,z)??low(x,z)
-  let props
+  let props,decks
   if(scene.embeds){
     const {loadProps,showProps}=await import('./props.js')
-    const items=await loadProps(a,await json(a+'embeds.json'))
+    const manifest=await json(a+'embeds.json')
+    const items=await loadProps(a,manifest)
+    decks=manifest.placements.flatMap(p=>p.runs??[])
     props=(scene,shared,white)=>showProps(scene,items,shared,white)
   }
-  return {scene,heights,surfaces,textures,placements,materials,idsByName,pages,hooks,listeners,ground,props,
+  return {scene,heights,surfaces,textures,placements,materials,idsByName,pages,hooks,listeners,ground,props,decks,
     get version(){return version},registry:{...kit,...custom},maps,nodes:{...g.nodes,...extras.nodes}}
 }
 

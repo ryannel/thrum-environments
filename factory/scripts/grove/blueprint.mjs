@@ -7,6 +7,7 @@ import {pathProfiles,waterProfiles,sightline} from './path-profile.mjs'
 import {layoutFor,featureDistance} from './layout.mjs'
 import {wallBodies,measureTerraces} from './foundation.mjs'
 import {lineConflict} from './line-clearance.mjs'
+import {checkWalkway} from './walkway-check.mjs'
 import {clamp,rounded} from './math.mjs'
 import {sha,save,stamp,fileHash,publish,tools} from './files.mjs'
 import {drawBlueprint} from './blueprint-draw.mjs'
@@ -90,10 +91,12 @@ export function blueprint({world,spec,views,source,works,study},player,bounds){
     return {id,radius,length,spans,posts:posts.map(p=>({...p,level:sample(data,world,...p.center)}))}
   })
   const ground=(x,z)=>sample(data,world,x,z)
+  const walkways=design.walkways.map(f=>checkWalkway(f,world,ground,player))
   const terraces=design.embeds.filter(f=>f.benches).map(f=>({id:f.id,
     tiers:measureTerraces(f,ground,ground(...f.center),world.grid)}))
   const summary={schema:1,id:spec.id,name:spec.name??spec.id,units:'metres',bounds:extent,detail,
     ...(terraces.length?{terraces}:{}),
+    ...(walkways.length?{walkways}:{}),
     earthwork:spec.grading?.earthwork??null,
     elevation:[rounded(low,3),rounded(high,3)],contourInterval:Math.max(1,Math.ceil((high-low)/25)),
     heights:sha(Buffer.from(data.h.buffer,data.h.byteOffset,data.h.byteLength)),
@@ -108,7 +111,7 @@ export async function publishBlueprint(out,land,player,bounds){
   const chart=blueprint(land,player,bounds)
   const {summary}=chart
   const key=stamp([summary,blueprintSchema,land.world,land.spec.construction,sharp.versions,process.platform,
-    ...['blueprint-draw','blueprint','path-profile'].map(name=>fileHash(join(tools,name+'.mjs')))])
+    ...['blueprint-draw','blueprint','path-profile','walkway','../world/deck'].map(name=>fileHash(join(tools,name+'.mjs')))])
   const dir=join(out,'blueprints',summary.id+'-'+key)
   await publish(dir,async folder=>{
     save(join(folder,'blueprint.json'),summary)
@@ -119,5 +122,6 @@ export async function publishBlueprint(out,land,player,bounds){
   return {id:summary.id,map:join(dir,'blueprint.png'),summary:join(dir,'blueprint.json'),schema:join(dir,'blueprint.schema.json'),
     elevation:summary.elevation,earthwork:summary.earthwork,paths:summary.paths.map(({points,...p})=>p),features:summary.features.length,
     ...(summary.lines?{lines:summary.lines.map(f=>({id:f.id,posts:f.posts.length,spans:f.spans.length}))}:{}),
+    ...(summary.walkways?{walkways:summary.walkways}:{}),
     waterProfiles:summary.water.profiles,conflicts:summary.conflicts,sightlines:summary.sightlines.length}
 }

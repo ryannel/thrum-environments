@@ -36,6 +36,11 @@ export function regionInputs(input,stand,blocks,keys){
     })
     // Surface paint and population exclusions can change even on flat ground.
     for(const f of [...paths,...features]){
+      if(f.kind==='walkway'&&f.path){
+        const path=paths.find(p=>p.id===f.path)
+        if(path.points.some(([x,z],i,p)=>i>0&&intersects(x,z,...p[i-1],f.width)))local.push(f)
+        continue
+      }
       // The exact post and rail sweeps, including bends, gate positions
       // and route offsets, are in stand.solids below. Paint is site-only.
       if(f.kind==='line')continue

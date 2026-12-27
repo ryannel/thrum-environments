@@ -2,6 +2,7 @@ import sharp from 'sharp'
 import {clamp,mix} from './math.mjs'
 import {layoutFor} from './layout.mjs'
 import {wallBodies} from './foundation.mjs'
+import {deckCorners,deckPoint} from '../world/deck.mjs'
 
 const ink='#193733',paper='#f6f3e8',quiet='#4c665f',orange='#f4a445',red='#bc3d29',teal='#076b70'
 const xml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -105,6 +106,21 @@ export async function drawBlueprint(chart,file){
     }
     for(const feat of s.features){
       const style='stroke-width="2" fill-opacity=".29" stroke-dasharray="6 3"'
+      if(feat.kind==='walkway'){
+        const {runs,guards}=layoutFor(chart.world).walkways.find(f=>f.id===feat.id)
+        for(const r of runs){
+          svg+='<path d="'+project(deckCorners(r))+'Z" fill="'+(r.rise?orange:paper)+'" stroke="'+ink+'" stroke-width="1.8"/>'
+          if(r.length*scale/r.count>2.5)for(let i=1;i<r.count;i++)
+            poly(project([-r.half,r.half].map(s=>deckPoint(r,i/r.count,s))),ink,.85)
+          if(r.rise&&r.length*scale>13){
+            const tip=r.rise>0?.75:.25
+            poly(project([deckPoint(r,1-tip,-r.half*.44),deckPoint(r,tip,0),deckPoint(r,1-tip,r.half*.44)]),ink,2.4)
+          }
+        }
+        for(const p of guards?.bodies??[])line(X(p.x),Y(p.z),X(p.endX),Y(p.endZ),ink,1.9)
+        for(const p of guards?.posts??[])circle(X(p.x),Y(p.z),Math.max(1.6,scale*feat.guard.radius),ink,paper)
+        continue
+      }
       if(feat.kind==='line'){
         const {posts,spans,radius}=s.lines.find(f=>f.id===feat.id)
         const blocked=p=>s.conflicts.some(c=>c.id===p)
@@ -189,7 +205,8 @@ export async function drawBlueprint(chart,file){
         marks.unshift({x:X(x),y:Y(z),name:p.id,kind:p.kind})
       }
       for(const f of s.features){
-        const p=f.kind==='line'?s.lines.find(line=>line.id===f.id).posts[0].center:f.center??f.points[0]
+        const p=f.kind==='line'?s.lines.find(line=>line.id===f.id).posts[0].center:
+          f.kind==='walkway'?layoutFor(chart.world).walkways.find(q=>q.id===f.id).points[0]:f.center??f.points[0]
         const kind=f.kind==='line'?(f.wall?'wall':f.rail?'rail':'posts'):f.kind==='embed'?'structure':f.kind
         marks.unshift({x:X(p[0]),y:Y(p[1]),name:f.id,kind})
       }

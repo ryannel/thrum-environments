@@ -115,7 +115,7 @@ export function grow(spec,world,data,kit,logs,works){
   // A nominal crown radius describes growth. Use the actual swept
   // silhouettes and a small sway allowance at rigid walls and ceilings.
   const extent=new Map()
-  if(works||layout?.embeds.length||layout?.lines.length)for(const [id,e] of Object.entries(kit.registry)){
+  if(works||layout?.embeds.length||layout?.lines.length||layout?.walkways.length)for(const [id,e] of Object.entries(kit.registry)){
     let span=0
     for(const {bounds:[a,b]} of e.levels){
       const x=Math.max(Math.abs(a[0]),Math.abs(b[0])),z=Math.max(Math.abs(a[2]),Math.abs(b[2]))
@@ -143,9 +143,11 @@ export function grow(spec,world,data,kit,logs,works){
       // Keep the full foliage silhouette clear of walls and aprons, even
       // for small species which have no player collision volume.
       const spread=(extent.get(asset)??0)*Math.max(s,sz)
-      if(layout.embeds.some(f=>featureDistance(f,q.x,q.z)<=spread)||
-        layout.lineHit?.({x:q.x,z:q.z,radius:spread})){
-        assert(!authored,'Structure conflicts with authored placement '+id)
+      const conflict=layout.embeds.find(f=>featureDistance(f,q.x,q.z)<=spread)?.id??
+        layout.lineHit?.({x:q.x,z:q.z,radius:spread})
+      if(conflict){
+        assert(!authored,conflict+' conflicts with authored placement '+id+' at ['+q.x+', '+q.z+
+          ']. Leave '+Math.ceil(spread*100)/100+' m for the full silhouette.')
         return
       }
       if(route&&route.edge<radius-Math.min(reach,route.path.width/2-.35)||!cover.floor||
@@ -218,6 +220,7 @@ export function grow(spec,world,data,kit,logs,works){
   }
   for(const f of layout?.embeds??[])for(const wall of wallBodies(f))obstacle(wall)
   for(const f of layout?.lines??[])for(const body of f.bodies)obstacle(body)
+  for(const f of layout?.walkways??[])for(const edge of f.guards?.bodies??[])obstacle(edge)
   anchors(true)
   const bed=spec.ground
   const jointing=bed?.jointing?exposure(spec.seed,bed.jointing):null

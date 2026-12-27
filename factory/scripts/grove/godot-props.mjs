@@ -38,8 +38,9 @@ export async function godotEmbeds(source,base){
     return {files}
   })
   const lookup=new Map(placements.map(p=>[p.id,p])),claimed=new Set()
-  const instances=placements.map(({id,asset,at,yaw,scale,cooked,body,support,ends})=>{
+  const instances=placements.map(({id,asset,at,yaw,scale,cooked,body,support,ends,runs,thickness,piles})=>{
     const row={id,asset,at,yaw,scale,axes:cooked.slice(0,3)}
+    if(runs)Object.assign(row,{runs,thickness,piles})
     if(body){
       // The rectangular panel ends on the pier axis. Each round pier
       // belongs to exactly one streamed body, even at a stepped corner.

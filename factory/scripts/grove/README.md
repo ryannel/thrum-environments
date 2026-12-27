@@ -345,6 +345,33 @@ Give each line either `rail` or `wall` for connected runs. A wall stays level be
 - The full height of each module must span the exposed face plus at least 1 cm of buried stone on the lowest side. An insufficient section fails with the required height. Inspect `lines[].minSeat`, `minExposure`, `maxBurial` and `maxError`. These values cover the site triangles under the whole section. Check the road view and the return around each corner. The wall follows the existing bank. It does not change elevations.
 - Ground cover keeps clear of the whole wall. The game’s stone, litter and plant palette supplies small pockets along it. `wallCover` in the check report counts delivered pieces by kind. Zero local density suppresses a family. Rooted growth needs soil. Inspect the result after rotating the line or changing terrain resolution.
 
+### Cross water with a boardwalk and stairs
+
+Choose the two landings first. Use `blueprint` to read the bank heights, water level and held placements, then grade a small `pad` on each bank if needed. The [crossing study](../../../docs/verification.md#walk-across-a-side-channel) makes the following pieces for Cinder Reach. The terrain recipe owns both the route and the height at each turn.
+
+```json
+{
+  "kind": "walkway", "id": "crossing",
+  "points": [[-24.5,-22],[-22.55,-22.25],[-16.55,-21.55],[-14,-22]],
+  "levels": [0.72,1.31,1.31,0.45],
+  "width": 1.76, "tread": 0.32,
+  "asset": ["../props/board-0.glb","../props/board-1.glb","../props/board-2.glb"],
+  "support": {"asset":"../props/pile.glb","spacing":2.08,"inset":0.24,"braces":true},
+  "guard": {
+    "side":"both","inset":0.19,"radius":0.115,"asset":"../props/post.glb","scale":0.82,
+    "rail":{"asset":"../props/rail.glb","scale":0.78,"heights":[0.43,0.963]}
+  }
+}
+```
+
+- Give `points` or reference a named `path`. A named route follows the deck for its full length and leaves the ground underneath intact. Use separate paths to approach the ends. For a level dock replace `levels` with a single absolute `elevation`. Both ends must be walkable from the ground, so a dock needs a landing at its far end as well.
+- Each change of level becomes a flight of stairs with a horizontal board at each end. `tread` gives the maximum centreline depth in metres. The fitter divides each run into equal intervals and mitres the boards at a bend. Allow at least 0.15 m per board on the inside and enough room for both post bases. Open a tight turn or add length to reduce the grade.
+- Model a flat board in metres with X along the path, Z across the deck and +Y up. The fitter scales Z to `width` (0.7–12 m), scales thickness in proportion, and fits X to each interval. Use one GLB or a repeating sequence of the same fitted thickness, at least 25 mm. Model piles as upright timbers long enough to reach 1 cm into the bed on the lowest side. The same timber forms the sloping beams and optional cross ties and knee braces. `support.inset` measures inward from either edge. `spacing` limits the distance between supports to 0.5–8 m. `support.scale` defaults to 1.
+- Omit `guard` for an open deck. For `left`, `right` or `both` use an upright post and a rail along X. Looking along the path, right is positive local Z. Keep the entire scaled post inside `radius`. Give rail centre heights above the walking surface. The guard follows the support spacing limit, seats on whole treads and blocks the player. Leave the player radius plus 0.11 m clear on each side of the centreline.
+- Run `blueprint` for footprint, steps and landing heights. Run `embed` to fit the meshes and `check` to measure the final terrain. Read `walkways[]` for `grade`, `maxStep`, `entries`, `freeWidth`, `minClearance` above soil, `minSeat` below soil and `maxError` at the assembled tread tops. Each crossing ships as one GLB. Inspect both approaches, the underside, the turns and the view back across the water.
+
+The Thrum player, automated walker and field reviewer use one walking surface at each XZ position. Keep the underside out of other routes. There is no underpass or stacked navigation. Godot gets physical treads. Use `standing_height` for spawn points and `move_across_decks` as in [the example controller](godot/run.gd) for a grounded capsule. `height_at` still measures the soil.
+
 ### Cut a pond and a side channel
 
 These two entries in `features` join the river in two places and leave a separate pool on River Bend's west bank. Inspect with `blueprint river-bend --bounds=-38,-39,12,8`. The dashed lines show the design. Shaded water follows the graded triangles.

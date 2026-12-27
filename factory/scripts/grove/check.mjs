@@ -2,6 +2,7 @@ import {pathProfiles,waterProfiles} from './path-profile.mjs'
 import {hasLayout,layoutFor} from './layout.mjs'
 import {bearing,wallBodies,foundationDistance} from './foundation.mjs'
 import {verifyLine} from './line-seat.mjs'
+import {checkWalkway,checkPiles} from './walkway-check.mjs'
 import {lineConflict} from './line-clearance.mjs'
 import {distanceTo} from '../world/habitat.mjs'
 import {rigidProp} from './prop-fit.mjs'
@@ -205,6 +206,10 @@ export function census(source,{full=true}={}){
     boulders.push({id,placed,talus})
   }
   const rails=new Map(solids.filter(s=>s.asset==='rail'||s.asset==='post'||s.asset==='panel').map(p=>[p.id,p]))
+  for(const f of design?.walkways??[])for(const edge of f.guards?.bodies??[]){
+    assert.deepEqual(rails.get(edge.id),edge,'Missing walkway guard '+edge.id)
+    rails.delete(edge.id)
+  }
   for(const line of design?.lines??[])for(const body of line.bodies){
     assert.deepEqual(rails.get(body.id),body,'Missing or changed line collision '+body.id)
     assert(!lineConflict(world,design,body),'Line blocks a route '+body.id)
@@ -256,11 +261,11 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
   const textures=Object.entries(s.maps.textures).map(([name,map])=>({name,...map}))
   const works=assemblyFor(s)
   let structureBytes=0,structureTriangles=0
-  const lines=hasLayout(scene.world)?layoutFor(scene.world).lines:[]
-  if(metrics.embeds||lines.length){
+  const {lines,walkways}=hasLayout(scene.world)?layoutFor(scene.world):{lines:[],walkways:[]}
+  if(metrics.embeds||lines.length||walkways.length){
     assert(scene.embeds&&scene.embeds===settings.embeds,'Missing structure inputs')
     const {assets,images,placements}=json(join(s.site,'embeds.json'))
-    const buildings=placements.filter(p=>!p.line)
+    const buildings=placements.filter(p=>!p.line&&p.kind!=='walkway')
     assert.equal(buildings.length,metrics.embeds?.length??0)
     assert(placements.every(p=>assets[p.asset]),'Unregistered game mesh')
     const shapes=new Map(placements.map(p=>[scene.game?.engine==='thrum'?rigidProp(p).key:p.asset,assets[p.asset]]))
@@ -280,7 +285,23 @@ export function preflight(out,id,{full=true,format='blocks'}={}){
     }
     if(lines.length)metrics.lines=lines.map(f=>verifyLine(f,placements.filter(p=>p.line===f.id),
       s.ground,scene.world.grid,1/scene.ground.step))
-    assert.equal(placements.length,buildings.length+(metrics.lines??[]).reduce((n,f)=>n+f.posts+f.rails+(f.panels??0),0))
+    if(walkways.length)metrics.walkways=walkways.map(f=>{
+      const p=placements.find(q=>q.kind==='walkway'&&q.id===f.id)
+      assert(p&&p.support.maxError<=.001,f.id+' is missing or has an uneven walking surface')
+      assert.deepEqual(p.runs,f.runs,'Changed walkway profile '+f.id)
+      const [x,z]=f.points[0],pivot=assets[p.asset].pivot
+      assert(p.piles.length>=4&&p.piles.length%2===0,f.id+' needs pairs of supports')
+      for(const [i,v] of [x,0,z].entries()){
+        assert(Math.abs(p.matrix[3][i]-v)<1e-6&&Math.abs(p.at[i]-pivot[i]-v)<1e-6,
+          f.id+' walkway moved away from its supports')
+      }
+      const resolution=1/scene.ground.step
+      const support={...checkWalkway(f,scene.world,s.ground,scene.game?.player,resolution),
+        ...checkPiles(f.id,p.piles,scene.world.grid,s.ground,resolution),maxError:p.support.maxError}
+      assert.deepEqual(p.support,support,'Changed support on '+f.id)
+      return support
+    })
+    assert.equal(placements.length,buildings.length+walkways.length+(metrics.lines??[]).reduce((n,f)=>n+f.posts+f.rails+(f.panels??0),0))
     for(const [name,map] of Object.entries(images))textures.push({name,...map})
   }
   for(const model of works?.models??[])for(const surface of model.parts()){

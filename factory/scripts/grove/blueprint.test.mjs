@@ -13,6 +13,7 @@ import {blueprint,publishBlueprint} from './blueprint.mjs'
 import {json,save,tools,fileHash} from './files.mjs'
 import {blueprintSchema} from './blueprint-schema.mjs'
 import {relief} from './blueprint-draw.mjs'
+import {addCrossing} from './integration/crossing.mjs'
 
 const validate=new Ajv().compile(blueprintSchema)
 function fresh(t){
@@ -160,6 +161,37 @@ test('a bank edit reports a submerged held tree and measured channel depths befo
   assert(s.water.profiles.every(p=>p.wet&&p.minDepth>.5))
   assert.equal(s.choices[0].action,'keep')
   assert.deepEqual(s.conflicts.map(c=>[c.feature,c.id]),[['pool','fir/-6/-8']])
+})
+
+test('a deck survey measures the water under the route and shows the steps without reading the GLBs',async t=>{
+  const root=fresh(t),plan=gamePlan(root,'cinder')[0]
+  const file=join(dirname(plan.file),'cinder-terrain.json')
+  const w=json(file)
+  w.paths=[]
+  w.features=[{kind:'stream',id:'braid',points:[[-2,-34],[-10,-31],[-17,-28],[-20,-21],[-16,-16],[-6,-12]],
+    width:4.7,depth:.74,feather:3.5}]
+  addCrossing(w,true)
+  save(file,w)
+  const land=landscape(plan.file,plan)
+  const {summary:s,profiles}=blueprint(land,plan.profile.player)
+  assert(validate(s),JSON.stringify(validate.errors))
+  const [q]=s.walkways
+  assert.equal(q.boards,35)
+  assert.equal(q.guardPosts,14)
+  assert.equal(q.rails,24)
+  assert.equal(q.freeWidth,1.15)
+  assert(q.depth>.7&&q.maxStep<.11&&q.minClearance>.09)
+  const path=profiles.find(p=>p.summary.id==='braid-path')
+  assert.equal(path.summary.maxDepth,0)
+  assert.equal(path.summary.descent,.86)
+  assert.equal(path.summary.ascent,.59)
+  assert.equal(path.samples.length,2*q.boards)
+  const dir=join(root,'build/grove')
+  const view=await publishBlueprint(dir,land,plan.profile.player,[-30,-34,-9,-10])
+  assert(existsSync(view.map)&&!existsSync(join(dir,'products')))
+  assert.deepEqual(json(view.summary).walkways,s.walkways)
+  delete q.depth
+  assert(!validate(s))
 })
 
 test('Cinder catches an over-limit switchback before population and accepts a contour route',t=>{

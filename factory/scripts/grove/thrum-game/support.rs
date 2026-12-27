@@ -10,6 +10,47 @@ struct Player {
     sprint_mps: f32,
     max_grade: Option<f32>,
 }
+// Invert the two mitred cuts in the run's horizontal frame. The same
+// station chooses the top face in the fitted GLB and in the route solver.
+#[derive(Deserialize)]
+struct Deck {
+    x: f32,
+    z: f32,
+    u: f32,
+    v: f32,
+    half: f32,
+    length: f32,
+    enter: f32,
+    leave: f32,
+    count: u32,
+    level: f32,
+    rise: f32,
+}
+impl Deck {
+    fn valid(&self, player: &Player) -> bool {
+        let short = self.length - self.half * (self.leave - self.enter).abs();
+        self.count > 0
+            && (self.u.hypot(self.v) - 1.).abs() < 1e-5
+            && self.half > player.radius
+            && short / self.count as f32 >= 0.15 - 1e-6
+            && self.rise.abs() <= player.step_height + 1e-6
+            && self.rise.abs() * self.count as f32 / short <= player.max_grade.unwrap_or(1.) + 1e-6
+    }
+    fn top(&self, x: f32, z: f32) -> Option<f32> {
+        let (dx, dz) = (x - self.x, z - self.z);
+        let side = dz * self.u - dx * self.v;
+        if side.abs() > self.half + 1e-5 {
+            return None;
+        }
+        let a = dx * self.u + dz * self.v - self.enter * side;
+        let span = self.length + (self.leave - self.enter) * side;
+        if a < -1e-5 || a > span + 1e-5 {
+            return None;
+        }
+        let board = ((a / span * self.count as f32) as u32).min(self.count - 1);
+        Some(self.level + board as f32 * self.rise)
+    }
+}
 #[derive(Deserialize)]
 pub struct Ground {
     bounds: [f32; 4],
@@ -20,6 +61,8 @@ pub struct Ground {
     water: Option<[f32; 2]>,
     solids: Vec<[f32; 5]>,
     path: Vec<[f32; 2]>,
+    #[serde(default)]
+    decks: Vec<Deck>,
     #[serde(skip)]
     rows: Vec<f32>,
     #[serde(skip)]
@@ -41,6 +84,9 @@ impl Ground {
             .collect();
         if !ground.rows.iter().all(|v| v.is_finite()) {
             return Err("Invalid ground sample".into());
+        }
+        if !ground.decks.iter().all(|deck| deck.valid(&ground.player)) {
+            return Err("Invalid walkway profile or player limits".into());
         }
         ground.index()?;
         Ok(ground)
@@ -70,7 +116,7 @@ impl Ground {
     pub fn trail(&self) -> &[[f32; 2]] {
         &self.path
     }
-    /// Sample the same two triangles per cell as the rendered ground.
+    /// Sample the uppermost tread or the two rendered triangles per cell.
     pub fn height(&self, x: f32, z: f32) -> Option<f32> {
         let [l, t, r, b] = self.bounds;
         (x >= l && x <= r && z >= t && z <= b).then(|| self.at(x, z))
@@ -160,11 +206,17 @@ impl Ground {
     }
     fn grade(&self, x: f32, z: f32) -> f32 {
         let reach = (self.player.radius * 0.46).min(0.126);
-        let u = self.at(x + reach, z) - self.at(x - reach, z);
-        let v = self.at(x, z + reach) - self.at(x, z - reach);
+        let u = self.soil(x + reach, z) - self.soil(x - reach, z);
+        let v = self.soil(x, z + reach) - self.soil(x, z - reach);
         u.hypot(v) / (2. * reach)
     }
+    fn deck(&self, x: f32, z: f32) -> Option<f32> {
+        self.decks.iter().find_map(|r| r.top(x, z))
+    }
     fn at(&self, x: f32, z: f32) -> f32 {
+        self.deck(x, z).unwrap_or_else(|| self.soil(x, z))
+    }
+    fn soil(&self, x: f32, z: f32) -> f32 {
         let [w, h] = self.size;
         let u = ((x - self.origin[0]) / self.step).clamp(0., (w - 1) as f32);
         let v = ((z - self.origin[1]) / self.step).clamp(0., (h - 1) as f32);
@@ -182,8 +234,9 @@ impl Ground {
         if x < l + margin || x > r - margin || z < t + margin || z > b - margin {
             return false;
         }
-        let height = self.at(x, z);
-        if (height - y).abs() > self.player.step_height {
+        let deck = self.deck(x, z);
+        let height = deck.unwrap_or_else(|| self.soil(x, z));
+        if (height - y).abs() > self.player.step_height + 1e-6 {
             return false;
         }
         if let Some([level, fall]) = self.water {
@@ -193,7 +246,9 @@ impl Ground {
         }
         // A step limit alone lets a slower walker climb an arbitrary slope.
         // Match the footprint and grade rule in the offline route solver.
-        if self.grade(x, z) > self.player.max_grade.unwrap_or(1.) {
+        // Deck pitch was checked over the shortest edge of each tread.
+        // On the bank, exclude the vertical step at the deck entrance.
+        if deck.is_none() && self.grade(x, z) > self.player.max_grade.unwrap_or(1.) {
             return false;
         }
         for &idx in &self.buckets[self.key(x, z)] {

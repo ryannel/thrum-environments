@@ -7,25 +7,32 @@ import {traverse} from './path-profile.mjs'
 // The orientation is given by the unit vector u,v. The reference elevation
 // may vary linearly along the rectangle's long axis.
 export function clearance(grid,resolution,ground,{x,z,u,v,half,width,level=0,grade=0}){
-  const [ox,oz]=grid.origin
-  const dx=Math.abs(u)*half+Math.abs(v)*width,dz=Math.abs(v)*half+Math.abs(u)*width
   const corners=[[-half,-width],[half,-width],[half,width],[-half,width]]
     .map(([a,b])=>[x+a*u-b*v,z+a*v+b*u])
+  return extent(grid,resolution,corners,(a,b)=>ground(a,b)-(level+((a-x)*u+(b-z)*v)*grade))
+}
+
+// Counterclockwise in mathematical XZ coordinates. Includes a skew
+// quadrilateral where two runs of a boardwalk turn at a common mitre.
+export function extent(grid,resolution,corners,value){
+  const [ox,oz]=grid.origin
+  const xs=corners.map(p=>p[0]),zs=corners.map(p=>p[1])
+  const i0=Math.ceil((Math.min(...xs)-ox)*resolution),i1=Math.floor((Math.max(...xs)-ox)*resolution)
+  const j0=Math.ceil((Math.min(...zs)-oz)*resolution),j1=Math.floor((Math.max(...zs)-oz)*resolution)
   const state={min:Infinity,max:-Infinity,samples:0}
   function visit(a,b){
-    const along=(a-x)*u+(b-z)*v
-    const d=ground(a,b)-(level+along*grade)
+    const d=value(a,b)
     if(d<state.min)state.min=d
     if(d>state.max)state.max=d
     state.samples++
   }
   for(let i=0;i<4;i++)traverse(grid,corners[i],corners[(i+1)%4],visit,resolution)
-  for(let j=Math.ceil((z-dz-oz)*resolution);j<=(z+dz-oz)*resolution;j++){
-    const b=oz+j/resolution
-    for(let i=Math.ceil((x-dx-ox)*resolution);i<=(x+dx-ox)*resolution;i++){
-      const a=ox+i/resolution
-      if(Math.abs((a-x)*u+(b-z)*v)<=half&&Math.abs((b-z)*u-(a-x)*v)<=width)visit(a,b)
-    }
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+    const a=ox+i/resolution,b=oz+j/resolution
+    if(corners.every(([x,z],k)=>{
+      const [u,v]=corners[(k+1)%4]
+      return (u-x)*(b-z)>=(v-z)*(a-x)-1e-8
+    }))visit(a,b)
   }
   assert(Number.isFinite(state.max)&&Number.isFinite(state.min),'Invalid support surface')
   return state
@@ -37,7 +44,7 @@ function columns(matrix){
 
 // The importer has centred each model on its lowest vertices. Rails use
 // the centre of the complete section instead, even with asymmetric bevels.
-function measure(model){
+export function measure(model){
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
   let baseX=0,baseZ=0,radius=0
   for(const {attributes:{POSITION:p},indices} of model.geometry)for(const i of new Set(indices)){

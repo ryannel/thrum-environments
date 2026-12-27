@@ -72,6 +72,23 @@ function workshop(root,use,seed=6){
   return {r,box,nail,wood,save,paint,add}
 }
 
+// The board textures and their seed belong to the game. A narrow
+// bevel catches the sun, with four nearly flush dogs over the stringers.
+export function makeWalkwayTimbers(root){
+  for(const [i,tone] of ['timber','heart','pale','timber','pale'].entries()){
+    const {box,add,save,r}=workshop(root,[tone,'iron'],17413*(i+1))
+    box(tone,0,.043,0,.32,.086,1.76,.006+r()*.004)
+    for(const z of [-.64,.64])for(const x of [-.082,.082]){
+      const g=new CylinderGeometry(.009,.013,.014,7)
+      add('iron',g,[x+r()*.006,.0795,z+r()*.01],null,1)
+    }
+    save('board-'+i)
+  }
+  const {box,save}=workshop(root,['structural'])
+  box('structural',0,1.6,0,.164,3.2,.164,.006)
+  save('pile')
+}
+
 export async function makeShelter(root,kit){
   mkdirSync(root,{recursive:true})
   for(const [id,res] of [['drift',512],['gneiss',384],['drift.normal',256]])

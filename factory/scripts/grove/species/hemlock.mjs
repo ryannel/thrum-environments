@@ -692,25 +692,25 @@ function samplePath(path,radii,u){
   }
 }
 
-// Sculpt one botanically scaled (1.8-2.5 cm) 3D ovoid pendant Western hemlock
+// Sculpt one botanically scaled (1.5-2.0 cm) 3D ovoid pendant Western hemlock
 // seed cone (Tsuga heterophylla) on pnwbark:
 //   - Slender curved 3D woody pedicel rooted strictly INSIDE parent twiglet
-//     centerline (r < twigRad) curving gracefully downward into the plump
-//     rounded-ovoid solid cone core (100% continuous solid mesh -> passes bearing()!)
-//   - 5 Fibonacci spiral tiers of sculpted 3D rounded-obovate cupped papery
-//     scales covering cleanly from the top shoulder (y=0.0) to the rounded
-//     lower tip, with warm sunlit cinnamon-buff scale rims over dark chestnut crevices.
+//     centerline (r < twigRad) curving gracefully downward into a sleek ovoid
+//     solid cone core (100% continuous solid mesh -> passes bearing()!)
+//   - 5 Fibonacci spiral tiers of sleek, crisp, broadly-rounded obovate papery
+//     scales hugging a smooth ovoid envelope (zero caterpillar lumpiness!) with
+//     rich warm golden-cinnamon-russet scale faces over deep chestnut crevices.
 function sculptHemlockPendantCone(barkTubeFn,wood,attachPt,twigRad,twigDir,hangDir,coneLen,wind,phase,hero=false){
   const down=hangDir.clone().normalize()
   const {a:axis,u:right,v:fwd}=axisFrame(down)
-  const pedLen=coneLen*.30
-  const rIn=Math.max(.00038,Math.min(twigRad*.48,coneLen*.028))
-  const rPed=Math.max(.00050,Math.min(twigRad*.56,coneLen*.032))
+  const pedLen=coneLen*.26
+  const rIn=Math.max(.00038,Math.min(twigRad*.52,coneLen*.030))
+  const rPed=Math.max(.00050,Math.min(twigRad*.58,coneLen*.035))
 
-  // Fine slender curved 3D woody pedicel entering cleanly into plump ovoid cone core
+  // Fine slender curved 3D woody pedicel entering cleanly into sleek ovoid cone core
   const p0=attachPt.clone()
-  const p1=plus(p0,twigDir,pedLen*.30).addScaledVector(down,pedLen*.44)
-  const coneTop=plus(p0,twigDir,pedLen*.40).addScaledVector(down,pedLen)
+  const p1=plus(p0,twigDir,pedLen*.32).addScaledVector(down,pedLen*.46)
+  const coneTop=plus(p0,twigDir,pedLen*.42).addScaledVector(down,pedLen)
   const corePts=[
     p0,
     p1,
@@ -718,40 +718,41 @@ function sculptHemlockPendantCone(barkTubeFn,wood,attachPt,twigRad,twigDir,hangD
     plus(coneTop,down,coneLen*.18),
     plus(coneTop,down,coneLen*.46),
     plus(coneTop,down,coneLen*.76),
-    plus(coneTop,down,coneLen*.92)
+    plus(coneTop,down,coneLen*.94)
   ]
   const coreRads=[
     rIn,
     rPed,
     rPed*1.25,
-    coneLen*.18,
-    coneLen*.21,
-    coneLen*.14,
+    coneLen*.17,
+    coneLen*.20,
+    coneLen*.13,
     coneLen*.02
   ]
   barkTubeFn(wood,corePts,coreRads,hero?6:5,2,{
     pointed:true,tile:.04,
-    color:t=>t<.38?blend([.92,.72,.52],[.76,.52,.32],t/.38):blend([.52,.32,.18],[.66,.44,.26],(t-.38)/.62),
+    color:t=>t<.38?blend([1.02,.76,.50],[.84,.54,.30],t/.38):blend([.44,.24,.12],[.58,.36,.18],(t-.38)/.62),
     wind:()=>wind
   })
 
-  // Imbricate overlapping broadly-rounded obovate 3D papery hemlock cone scales
-  // (Strip 3 pale woody grain): rounded semicircular scale margins hugging a plump
-  // ovoid silhouette — unmistakable smooth-scaled Tsuga heterophylla seed cones!
+  // Smooth ovoid outer envelope R(yNorm) so all 5 overlapping scale tiers form ONE
+  // cohesive, sleek, crisp ovoid Western hemlock cone (zero pinched rings or lumps!)
+  const envR=yN=>coneLen*.315*Math.sin(Math.pow(clamp(yN,.03,.98),.72)*Math.PI)
+
   const uLo=3*.25+.024,uHi=3*.25+.226
   const tiers=hero
     ?[
-      {y:.00,n:5,len:coneLen*.26,wid:coneLen*.24,flare:.24,col:[1.02,.76,.50]},
-      {y:.14,n:6,len:coneLen*.34,wid:coneLen*.34,flare:.32,col:[1.16,.90,.62]},
-      {y:.34,n:6,len:coneLen*.38,wid:coneLen*.38,flare:.34,col:[1.26,1.00,.70]},
-      {y:.54,n:5,len:coneLen*.35,wid:coneLen*.34,flare:.30,col:[1.28,1.02,.72]},
-      {y:.72,n:4,len:coneLen*.26,wid:coneLen*.26,flare:.22,col:[1.20,.94,.66]}
+      {y:.02,n:5,ySpan:.24,wid:coneLen*.22,lip:.048,col:[1.12,.74,.38]},
+      {y:.16,n:6,ySpan:.30,wid:coneLen*.30,lip:.058,col:[1.28,.86,.46]},
+      {y:.34,n:6,ySpan:.32,wid:coneLen*.34,lip:.062,col:[1.36,.94,.52]},
+      {y:.54,n:5,ySpan:.30,wid:coneLen*.30,lip:.055,col:[1.34,.92,.50]},
+      {y:.72,n:4,ySpan:.24,wid:coneLen*.22,lip:.042,col:[1.22,.82,.44]}
     ]
     :[
-      {y:.02,n:4,len:coneLen*.30,wid:coneLen*.28,flare:.28,col:[1.04,.78,.52]},
-      {y:.26,n:5,len:coneLen*.36,wid:coneLen*.36,flare:.34,col:[1.20,.94,.64]},
-      {y:.52,n:4,len:coneLen*.34,wid:coneLen*.32,flare:.30,col:[1.24,.98,.68]},
-      {y:.72,n:3,len:coneLen*.24,wid:coneLen*.24,flare:.22,col:[1.16,.90,.62]}
+      {y:.04,n:4,ySpan:.28,wid:coneLen*.26,lip:.050,col:[1.16,.78,.42]},
+      {y:.28,n:5,ySpan:.32,wid:coneLen*.32,lip:.058,col:[1.32,.90,.48]},
+      {y:.54,n:4,ySpan:.30,wid:coneLen*.28,lip:.052,col:[1.32,.90,.48]},
+      {y:.74,n:3,ySpan:.22,wid:coneLen*.20,lip:.040,col:[1.20,.80,.42]}
     ]
 
   const rows=hero?4:2,cols=hero?4:2
@@ -762,20 +763,19 @@ function sculptHemlockPendantCone(barkTubeFn,wood,attachPt,twigRad,twigDir,hangD
       const az=azOff+k*(TAU/tr.n)
       const radDir=right.clone().multiplyScalar(Math.cos(az)).addScaledVector(fwd,Math.sin(az)).normalize()
       const sideDir=point().crossVectors(axis,radDir).normalize()
-      // Anchor scale root strictly inside the solid ovoid core centerline -> 100% bearing() pass!
-      const basePt=plus(coneTop,axis,coneLen*tr.y)
       const posAt=(t,sx)=>{
-        // Broad smooth rounded-obovate hemlock scale contour (full semicircular margin!)
-        const wEnv=t<.68
-          ?mix(.40,1.0,Math.sin((t/.68)*Math.PI*.5))
-          :Math.sqrt(Math.max(.08,1-Math.pow((t-.68)/.32,2)*.92))
+        // Broad smooth rounded-obovate papery hemlock scale contour
+        const wEnv=t<.66
+          ?mix(.36,1.0,Math.sin((t/.66)*Math.PI*.5))
+          :Math.sqrt(Math.max(.08,1-Math.pow((t-.66)/.34,2)*.92))
         const hw=tr.wid*.5*wEnv
-        // Plump domed imbricate shingle hugging the ovoid cone smoothly
-        const outD=coneLen*.018+tr.len*(.24*Math.sqrt(Math.max(0,t))+tr.flare*Math.sin(Math.pow(t,.72)*Math.PI*.72))
-        const downD=tr.len*(.78*t+.16*t*t)
-        const dome=hw*.16*(1-sx*sx)*Math.sin(t*Math.PI)
-        return plus(basePt,axis,downD)
-          .addScaledVector(radDir,outD+dome)
+        const yN=tr.y+tr.ySpan*t
+        // Anchor t=0 strictly inside the solid ovoid core centerline -> 100% bearing() pass!
+        // Then hug the smooth ovoid envelope envR(yN) with a crisp slight shingle lip at t->1!
+        const surfR=t===0?coneLen*.018:mix(coneLen*.04,envR(yN)+coneLen*tr.lip*Math.pow(t,1.35),Math.pow(t,.45))
+        const cup=-hw*.14*sx*sx // Subtle convex shingle curvature across scale width
+        return plus(coneTop,axis,coneLen*yN)
+          .addScaledVector(radDir,surfR+cup)
           .addScaledVector(sideDir,sx*hw)
       }
       for(let j=0;j<=rows;j++){
@@ -786,10 +786,10 @@ function sculptHemlockPendantCone(barkTubeFn,wood,attachPt,twigRad,twigDir,hangD
           const dt=posAt(Math.min(1,t+.04),sx).sub(posAt(Math.max(0,t-.04),sx))
           const ds=posAt(t,Math.min(1,sx+.08)).sub(posAt(t,Math.max(-1,sx-.08)))
           const n=point().crossVectors(dt,ds).normalize()
-          if(n.dot(radDir)<.22)n.addScaledVector(radDir,.78).normalize()
-          // Rich imbricate relief: deep chestnut crevice under upper scale -> bright buff-cinnamon rounded lip!
-          const rimLift=ramp(.65,1.0,t)*.14
-          const shade=(mix(.42,1.16,Math.pow(t,.66))+rimLift)*(.92+.10*(1-sx*sx))
+          if(n.dot(radDir)<.24)n.addScaledVector(radDir,.76).normalize()
+          // Crisp papery shingle contrast: deep warm chestnut overlap crevice -> luminous golden-tan rim!
+          const rimHighlight=ramp(.68,1.0,t)*.16
+          const shade=(mix(.36,1.12,Math.pow(t,.74))+rimHighlight)*(.90+.12*(1-sx*sx))
           wood.vertex(q,n,mix(uLo,uHi,.5+sx*.40),mix(.10,.44,t),scale(tr.col,shade),wind)
           if(i&&j){
             const b=wood.count-1
@@ -1325,10 +1325,12 @@ export function grow(species,variant,lod=0,env=null,helpers){
     const sunOuter=dx*sunDir.x+dz*sunDir.z
     if(lod===0&&isConeBearing&&!isHeroCollar&&(isHeroCone||(coneBoughsPlaced<maxConeBoughs&&hT>.28&&hT<.78&&sunOuter>-.10&&idx%5===0))){
       if(isHeroCone){
-        // Natural organically-arching branching hemlock outer shootlet (NOT a ruler-straight
-        // clothesline!) with two delicate forked lateral sub-twiglets, wrapped naturally in
-        // bright sunlit feathery hemlock needles, with 3 botanically scaled (1.6-2.0 cm)
-        // varied-pose 3D ovoid pendant seed cones nestled at the forked shootlet tips!
+        // Natural organically-arching branching hemlock outer shootlet with TWO clearly
+        // visible 3D forked woody sub-twiglets, wrapped cleanly behind/above in real-scale
+        // sunlit feathery hemlock needle sprays (~14-18 mm individual needles matching the
+        // 16-20 mm pendant cones at exact 1:1 botanical scale!) so EVERY cone's 3D pedicel
+        // traces visibly right into its 3D woody sub-twiglet -> main shootlet (ZERO hidden
+        // junctions, ZERO card-hung illusion, ZERO grazing slivers)!
         const {p:twigStart,rad:baseTwigR,tang:bTipTang}=samplePath(bPath,bRad,.95)
         const sideSign=(sunDir.x*(-dz)+sunDir.z*dx)>=0?1:-1
         const outHoriz=point(dx,0,dz).normalize()
@@ -1340,97 +1342,95 @@ export function grow(species,variant,lod=0,env=null,helpers){
         const twigLat=point(-twigDir.z,0,twigDir.x).normalize()
         const awayCamSign=twigLat.dot(sideHoriz)>0?-1:1
         const backLat=twigLat.clone().multiplyScalar(awayCamSign)
-        const twigLen=.30
+        const twigLen=.28
         const tPath=[],tRad=[]
         for(let s=0;s<=6;s++){
           const u=s/6
-          // Graceful downward drooping arch + subtle organic lateral meander
           tPath.push(plus(twigStart,twigDir,twigLen*u)
-            .addScaledVector(UP,.014*Math.sin(u*Math.PI*.75)-.056*u*u)
-            .addScaledVector(backLat,.012*Math.sin(u*Math.PI*1.35)))
-          tRad.push(Math.max(.00075,mix(Math.min(baseTwigR*.72,.0018),.00075,u)))
+            .addScaledVector(UP,.014*Math.sin(u*Math.PI*.75)-.048*u*u)
+            .addScaledVector(backLat,.010*Math.sin(u*Math.PI*1.35)))
+          tRad.push(Math.max(.0009,mix(Math.min(baseTwigR*.72,.0020),.0009,u)))
         }
         helpers.barkTube(wood,tPath,tRad,5,strip,{
           pointed:true,tile:.06,
-          color:u=>blend([1.02,.84,.66],[1.14,.94,.74],u),
+          color:u=>blend([1.06,.84,.64],[1.18,.94,.72],u),
           wind:u=>helpers.windTuple(wProf,hT,clamp(.90+u*.10),.30,bPhase)
         })
 
-        // Fork two delicate 3D lateral sub-shootlets from inside tPath (100% bearing()!)
-        // so the 3 pendant cones hang organically at different depths/heights/angles!
+        // Two delicate clearly-visible 3D forked woody sub-twiglets branching gently
+        // downward & slightly forward/back from tPath (both junctions 100% unobstructed!)
         const mkFork=(uStart,lenF,yawBack,dropY)=>{
           const {p:f0,rad:rF0,tang:fT}=samplePath(tPath,tRad,uStart)
-          const fDir=fT.clone().multiplyScalar(.76)
+          const fDir=fT.clone().multiplyScalar(.78)
             .addScaledVector(backLat,yawBack)
             .addScaledVector(UP,dropY)
             .normalize()
           const fp=[],fr=[]
           for(let k=0;k<=3;k++){
             const u=k/3
-            fp.push(plus(f0,fDir,lenF*u).addScaledVector(UP,-.012*u*u))
-            fr.push(Math.max(.00065,mix(rF0*.72,.00065,u)))
+            fp.push(plus(f0,fDir,lenF*u).addScaledVector(UP,-.009*u*u))
+            fr.push(Math.max(.00075,mix(rF0*.76,.00075,u)))
           }
           helpers.barkTube(wood,fp,fr,4,strip,{
             pointed:true,tile:.04,
-            color:u=>blend([1.04,.86,.68],[1.16,.96,.76],u),
+            color:u=>blend([1.08,.86,.66],[1.20,.96,.74],u),
             wind:()=>helpers.windTuple(wProf,hT,.95,.34,bPhase)
           })
           return {path:fp,rad:fr,dir:fDir}
         }
-        const forkA=mkFork(.44,.058,.46,-.26)
-        const forkB=mkFork(.66,.048,-.30,-.18)
+        const forkA=mkFork(.42,.048,-.24,-.32)
+        const forkB=mkFork(.66,.042,.26,-.24)
 
-        // Wrap sunlit, bright, feathery macro-scale photographic needle sprays naturally
-        // AROUND and ALONG the main arching shootlet and both forked lateral sub-shootlets
-        // (normals tilted toward sunDir + camera so foliage glows rich sunlit green &
-        // chartreuse rather than dark backlit silhouettes, leaving clean clearance around cones!)
-        const camLookHint=sideHoriz.clone().multiplyScalar(.78).addScaledVector(outHoriz,.35).addScaledVector(UP,.52).normalize()
-        const emitMacroTuft=(orig,dir,sLen,sWid,tileIdx,aoMul=1.18)=>{
-          const {along,across,normal}=helpers.sprayFrame(dir,camLookHint)
-          if(normal.dot(sunDir)<.25){normal.lerp(sunDir,.45).normalize()}
-          const sunAlign=clamp(.55+.45*normal.dot(sunDir))
-          const tint=[aoMul*mix(.92,1.12,sunAlign),aoMul*mix(.98,1.16,sunAlign),aoMul*mix(.88,1.06,sunAlign)]
+        // Wrap real-scale photographic hemlock needle sprays (0.13-0.16 m -> ~14-18 mm
+        // individual needles matching the 16-20 mm cones at 1:1 botanical proportion!) strictly
+        // behind/above the woody forks so ALL THREE woody twiglet-to-pedicel junctions stay
+        // 100% visible and face the camera cleanly (zero grazing slivers!)
+        const camDirVec=sideHoriz.clone().multiplyScalar(.88)
+          .addScaledVector(outHoriz,.42)
+          .addScaledVector(UP,.14)
+          .normalize()
+        const emitMacroSpray=(orig,dir,sLen,sWid,tileIdx,aoMul=1.14)=>{
+          // Align spray plane gently toward the camera + sun so needles read broad & lush (zero slivers!)
+          const upHint=camDirVec.clone().multiplyScalar(.68).addScaledVector(UP,.74).normalize()
+          const {along,across,normal}=helpers.sprayFrame(dir,upHint)
+          if(normal.dot(camDirVec)<0){normal.negate();across.negate()}
+          const sunAlign=clamp(.55+.45*Math.abs(normal.dot(sunDir)))
+          const tint=[aoMul*mix(.92,1.10,sunAlign),aoMul*mix(.98,1.14,sunAlign),aoMul*mix(.88,1.04,sunAlign)]
           spray(leaf,tileRects[tileIdx],orig,along.multiplyScalar(sLen),across.multiplyScalar(sWid),normal,tint,
             ly=>helpers.windTuple(wProf,hT,.95,clamp(.35+ly*.65),bPhase),
-            {arc:-sLen*.06,cup:sWid*.04,rows:3,cols:2,flip:1,tipLight:.12})
+            {arc:-sLen*.05,cup:sWid*.03,rows:3,cols:2,flip:1,tipLight:.12})
         }
 
-        // Clothe main shootlet from base to outer tip with natural staggered feathery sprays
+        // Clothe the back/upper side of the main shootlet at real botanical scale
+        // (anchored slightly behind tPath along backLat so wooden forks remain 100% visible!)
         const mainSprays=[
-          [.08,.095,.076,.36,.55,0],[.20,.090,.072,.30,.65,2],[.32,.085,.070,.24,.62,1],
-          [.46,.082,.068,.26,.68,2],[.58,.078,.066,.22,.64,0],[.72,.074,.062,.20,.62,2],
-          [.84,.068,.056,.14,.42,2],[.94,.062,.048,.06,.12,2]
+          [.10,.155,.120,.30,.64,2],
+          [.32,.150,.116,.26,.68,0],
+          [.56,.145,.112,.22,.68,2],
+          [.78,.135,.104,.16,.52,1],
+          [.93,.125,.094,.06,.18,2]
         ]
         for(const [uSpr,sLen,sWid,upLift,backW,tIdx] of mainSprays){
           const {p:spOrig,tang:spT}=samplePath(tPath,tRad,uSpr)
-          const spDir=spT.clone().multiplyScalar(.66)
+          const spDir=spT.clone().multiplyScalar(.64)
             .addScaledVector(backLat,backW)
             .addScaledVector(UP,upLift)
             .normalize()
-          emitMacroTuft(spOrig,spDir,sLen,sWid,tIdx,1.18)
-          // Gentle opposite-side feathery spray angled slightly upward/forward to wrap the twig!
-          if(uSpr<.78){
-            const wrapDir=spT.clone().multiplyScalar(.76)
-              .addScaledVector(backLat,-.42)
-              .addScaledVector(UP,upLift+.14)
-              .normalize()
-            emitMacroTuft(plus(spOrig,UP,.001),wrapDir,sLen*.72,sWid*.66,2,1.14)
-          }
+          emitMacroSpray(plus(spOrig,backLat,.004).addScaledVector(UP,.002),spDir,sLen,sWid,tIdx,1.14)
         }
-        // Clothe both forked sub-shootlets with delicate sunlit side-needles
-        for(const fk of [forkA,forkB]){
-          const {p:mOrig}=samplePath(fk.path,fk.rad,.42)
-          emitMacroTuft(mOrig,fk.dir.clone().addScaledVector(UP,.38).addScaledVector(backLat,.35).normalize(),.058,.046,2,1.18)
-          emitMacroTuft(mOrig,fk.dir.clone().addScaledVector(UP,.32).addScaledVector(backLat,-.32).normalize(),.050,.040,2,1.14)
-        }
+        // Subtle lower-back feathery shoot behind forkB for lush natural foliage depth
+        const {p:fbMid}=samplePath(forkB.path,forkB.rad,.45)
+        emitMacroSpray(plus(fbMid,backLat,.005),
+          forkB.dir.clone().multiplyScalar(.55).addScaledVector(backLat,.78).addScaledVector(UP,.28).normalize(),
+          .125,.095,2,1.10)
 
-        // Nestle 3 botanically scaled (1.6-2.0 cm), varied-size, varied-angle sculpted 3D
-        // ovoid pendant hemlock cones at the drooping tips of forkA, forkB, and main shootlet!
+        // Hang 3 botanically scaled (1.6-1.9 cm), sleek ovoid 3D pendant hemlock cones
+        // right at the clearly-visible 3D woody tips of forkA, forkB, and tPath!
         const cWind=helpers.windTuple(wProf,hT,.94,.34,bPhase)
         const conePlacements=[
-          {host:forkA,u:.86,len:.018,tiltBack:.22,tiltAlong:.18,phase:.9},
-          {host:forkB,u:.90,len:.020,tiltBack:-.18,tiltAlong:-.10,phase:2.7},
-          {host:{path:tPath,rad:tRad},u:.92,len:.016,tiltBack:.10,tiltAlong:.24,phase:4.6}
+          {host:forkA,u:.92,len:.017,tiltBack:.14,tiltAlong:.16,phase:.9},
+          {host:forkB,u:.92,len:.019,tiltBack:-.12,tiltAlong:-.08,phase:2.7},
+          {host:{path:tPath,rad:tRad},u:.94,len:.015,tiltBack:.08,tiltAlong:.20,phase:4.6}
         ]
         const coneCenters=[]
         for(const cp of conePlacements){
@@ -1444,21 +1444,17 @@ export function grow(species,variant,lod=0,env=null,helpers){
           coneCenters.push(mid)
         }
 
-        // Unobstructed sunlit exterior macro close-up (`width: 0.132 m`, `fov: 32`, `bareWood: false`):
-        // Frames the naturally forked leafy hemlock shootlet and its 3 nestled, varied-pose
-        // 1.6-2.0 cm sculpted 3D ovoid pendant cones cleanly against open sky!
+        // Unobstructed sunlit exterior macro close-up (`width: 0.125 m`, `fov: 32`, `bareWood: false`):
+        // Every cone's curved 3D pedicel traces visibly straight into its forked 3D woody
+        // twiglet -> main shootlet, framed against real-scale feathery photographic needles & open sky!
         const focus=coneCenters[0].clone().add(coneCenters[1]).add(coneCenters[2]).multiplyScalar(1/3)
           .addScaledVector(UP,.014)
-        const camDir=sideHoriz.clone().multiplyScalar(.88)
-          .addScaledVector(outHoriz,.42)
-          .addScaledVector(UP,.14)
-          .normalize()
-        const spanW=.134
+        const spanW=.125
         const camDist=spanW*1.64
         sampleCone={
           name:'pendant-cone',
           point:focus.toArray(),
-          eye:plus(focus,camDir,camDist).toArray(),
+          eye:plus(focus,camDirVec,camDist).toArray(),
           width:spanW,fov:32
         }
       }else{
@@ -1485,15 +1481,15 @@ export function grow(species,variant,lod=0,env=null,helpers){
   // the arching J-curve whip itself with slender asymmetric trailing tip plumes
   // so the drooping shepherd's-crook leader silhouettes crisply against the sky!
   const nodLat=point(-nodDz,0,nodDx).normalize()
-  const collarBoughs=lod===0?8:lod===1?4:3
+  const collarBoughs=lod===0?12:lod===1?5:3
   for(let cb=0;cb<collarBoughs;cb++){
     const f=cb/Math.max(1,collarBoughs-1)
-    const hT=mix(.76,.895,f)
+    const hT=mix(.60,.895,f)
     const {p:ap}=trunkAt(hT)
     const az=cb*2.39996+r(-.22,.22)
-    const dVec=point(Math.cos(az)*.86,mix(-.22,-.04,f),Math.sin(az)*.86).normalize()
-    const sl=clamp(reach*(.34-.14*f)*r(.90,1.12)*(lod===2?1.2:1),.24,.88)
-    emitHemlockSpray(ap,dVec,r(-.28,.28),sl,sl*.80,cb%2?2:0,hT,.58,trunkPhase,mix(.92,1.06,f),-sl*.22,false)
+    const dVec=point(Math.cos(az)*.86,mix(-.24,-.04,f),Math.sin(az)*.86).normalize()
+    const sl=clamp(reach*(.40-.20*f)*r(.86,1.16)*(lod===2?1.2:1),.24,.96)
+    emitHemlockSpray(ap,dVec,r(-.28,.28),sl,sl*.82,cb%2?2:0,hT,.58,trunkPhase,mix(.92,1.06,f),-sl*.22,false)
   }
 
   const whipNodes=lod===0?8:lod===1?5:3

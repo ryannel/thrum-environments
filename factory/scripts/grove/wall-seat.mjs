@@ -2,6 +2,7 @@
 // at the highest point behind each span and step down in whole courses.
 // Piers join consecutive coping levels and hide the edges of the panels.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {Matrix4,Vector3} from 'three'
 import {clearance,pose} from './support.mjs'
 
@@ -31,8 +32,9 @@ function panel(a,b,width){
 }
 function support(id,bed,footprint,height,top){
   const bottom=top-height,seat=bed.min-bottom
-  assert(seat>=.01-1e-6,id+' has an exposed base. Use a taller module (at least '+
-    (Math.ceil((top-bed.min+.01)*100)/100)+' m), reduce the height or shorten the spacing.')
+  requireValue(seat>=.01-1e-6,id+' has an exposed base. Use a taller module (at least '+
+    (Math.ceil((top-bed.min+.01)*100)/100)+' m), reduce the height or shorten the spacing.',
+    'WALL_CONTACT','placements/'+id,seat,.01,'Use a taller module, reduce the height or shorten the spacing.',{unit:'m'})
   return {footprint,height,top,seat,burial:bed.max-bottom,exposure:top-bed.max,samples:bed.samples,maxError:0}
 }
 
@@ -95,8 +97,10 @@ export function verifyWall(f,placed,ground,grid,resolution){
   function check(p,bed,top,delta){
     const bottom=p.cooked[3][1],seat=bed.min-bottom
     const error=Math.max(delta,Math.abs(top-bottom-p.support.height),Math.abs(top-p.support.top))
-    assert(error<=.001,'Misplaced wall module '+p.id)
-    assert(seat>=.009999,'Exposed wall base '+p.id)
+    requireValue(error<=.001,'Misplaced wall module '+p.id,'WALL_ALIGNMENT','placements/'+p.id,error,.001,
+      'Check the module alignment against the two supporting piers.',{unit:'m'})
+    requireValue(seat>=.009999,'Exposed wall base '+p.id,'WALL_CONTACT','placements/'+p.id,seat,.01,
+      'Increase burial or shorten the span.',{unit:'m'})
     report.maxError=Math.max(error,report.maxError)
     report.minSeat=Math.min(seat,report.minSeat)
     report.maxBurial=Math.max(bed.max-bottom,report.maxBurial)

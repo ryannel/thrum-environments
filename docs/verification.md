@@ -129,6 +129,12 @@ Run the [cache study](../factory/scripts/grove/integration/cache-study.mjs) with
 
 The first full comparison matched 288 files across 13 registered species, 37 variants and 111 levels. A colour regression test also compares the stored attributes and indices after reloading every level of salmonberry. Stored normalized byte colours must remain bytes, and generated atlases must use the same lossless PNG encoding on either path. Missing file entries, changed contents and missing packs must fall back to procedural generation.
 
+## Check the failure path
+
+In a disposable installed Thrum game, initialise Cinder and add a single path `{"id":"climb","points":[[34,-12],[47,-12]],"width":2,"maxGrade":0.001}`. Set `delivery.devices.mac.meshMiB` to 1 and `textureMiB` to 2 for this test only. Run `blueprint cinder --bounds=30,-18,53,-5`, then `deliver cinder`.
+
+The map must expose the steep segment. Delivery must exit nonzero, leave the check report, and stop before creating a Thrum receipt. In the installed test the survey peaked at 1.1682 rise/run. At four terrain samples per metre the delivery check measured 1.239952 at `[41.5,-12.24]`. It returned `PATH_GRADE` plus `PATH_FOOTING`, `BUDGET_MESH` and `BUDGET_BLOCKS` in `more`. Read the [error format](../factory/scripts/grove/README.md#handle-a-failed-command) before consuming the values.
+
 ## The glade edit
 
 In the [host exercise](../factory/scripts/grove/integration/exercise.mjs), a developer keeps one tree, opens a 19 m glade and increases the local fern density. The original host reused 348 of 384 pages. Of the 36 pages rebuilt, six changed. The chosen fir retained its ID, pose and scale. The exercise replays the previous version while the input recipe is incomplete and compares generated files in a cold build.

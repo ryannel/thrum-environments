@@ -145,6 +145,9 @@ const trial=object({anchors:list(record(text,text,number,number,positive,number)
   clearings:list(object({x:number,z:number,radius:positive},['x','z','radius'])),logs:list(log),
   cut:object({id:text,stump:text,radius:positive,scale:positive,log,
     probes:list(object({at:meters,walkable:tuple(2,bool)},['at','walkable']))})})
+const diagnostic=object({code:{...text,pattern:'^[A-Z][A-Z_0-9]+$'},path:text,actual:{},limit:{},suggestion:text,
+  at:meters,unit:text},['code','path','actual','limit','suggestion'],true)
+const problem=object({...diagnostic.properties,message:text,more:list(diagnostic,1)},[...diagnostic.required,'message'],true)
 
 export function inputSchemas(){
   const example=name=>json(join(templates,'world',name+'.json'))
@@ -176,6 +179,8 @@ export function inputSchemas(){
     species:sample('Data exported as spec by a species module',species,{id:'ashmat',template:'cushionmoss',pitch:.8}),
     atlasGroups:sample('Optional atlasGroups export keyed by atlas ID',atlasGroups,{}),
     prop:sample('Optional GLB inspection settings',prop,{label:'Lookout',front:'-z',closed:true}),
-    blueprint:blueprintSchema
+    blueprint:blueprintSchema,
+    error:sample('Command failure on stderr',problem,{code:'PATH_GRADE',path:'paths/spur',actual:.31,limit:.25,
+      at:[12,15],unit:'rise/run',suggestion:'Lengthen the climb with a switchback.',message:'The game checks failed for ridge.'})
   }
 }

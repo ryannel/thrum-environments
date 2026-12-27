@@ -1,6 +1,7 @@
 // Optional world-space layers. The survey is immutable. Every path samples the
 // same pad-adjusted field so branch order cannot change a junction's height.
 import assert from 'node:assert/strict'
+import {failure,issue,requireValue} from './problems.mjs'
 import {clamp,mix,ramp} from './math.mjs'
 import {sample} from '../world/terrain.mjs'
 import {liftLedges,cutWater} from './landforms.mjs'
@@ -50,35 +51,48 @@ export function compileLayout(world){
   const {grid:{origin:[x,z],width,length},paths=[],features=[]}=world
   const inside=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&
     p[0]>=x&&p[0]<=x+width&&p[1]>=z&&p[1]<=z+length
-  assert(Array.isArray(paths)&&Array.isArray(features),'Expected paths and features arrays')
+  requireValue(Array.isArray(paths)&&Array.isArray(features),'Expected paths and features arrays',
+    'LAYOUT_ARRAY',Array.isArray(paths)?'features':'paths',null,'array','Use a JSON array, even for one element.')
   const ids=new Set(['trail'])
+  const where=row=>(paths.includes(row)?'paths/':'features/')+row?.id
   function check(row,keys){
-    assert(typeof row?.id==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(row.id)&&!ids.has(row.id),
-      'Duplicate or invalid layout id '+row?.id+' (trail is reserved)')
+    requireValue(typeof row?.id==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(row.id)&&!ids.has(row.id),
+      'Duplicate or invalid layout id '+row?.id+' (trail is reserved)','LAYOUT_ID',where(row)+'/id',row?.id,null,
+      'Give each path and feature a unique lowercase ID. The name trail is reserved.')
     ids.add(row.id)
-    for(const k of Object.keys(row))assert(['id','kind',...keys].includes(k),'Unknown layout field '+row.id+'.'+k)
+    const allowed=['id','kind',...keys]
+    for(const k of Object.keys(row))requireValue(allowed.includes(k),'Unknown layout field '+row.id+'.'+k,
+      'LAYOUT_FIELD',where(row)+'/'+k,k,allowed,'Remove the unknown field or choose one of the listed names.')
   }
   function line(row){
-    assert(Array.isArray(row.points)&&row.points.length>=2&&row.points.every(inside),
-      row.id+' needs at least two [x,z] points inside the survey')
-    assert(positive(row.width)&&row.width<=64,row.id+' width must be in (0,64] metres')
+    requireValue(Array.isArray(row.points)&&row.points.length>=2,
+      row.id+' needs at least two [x,z] points inside the survey','LAYOUT_POINTS',where(row)+'/points',row.points?.length,2,
+      'Supply at least two [x,z] points in metres.')
+    for(const [i,p] of row.points.entries())requireValue(inside(p),row.id+' needs at least two [x,z] points inside the survey',
+      'LAYOUT_BOUNDS',where(row)+'/points/'+i,p,[x,z,x+width,z+length],'Move this point inside the survey in [x,z] metres.')
+    requireValue(positive(row.width)&&row.width<=64,row.id+' width must be in (0,64] metres',
+      'LAYOUT_WIDTH',where(row)+'/width',row.width,64,'Use a positive width up to 64 m.',{unit:'m'})
     const segments=spans(row.points)
-    assert(segments.every(s=>s.length>=.01),row.id+' has duplicate or coincident points')
+    for(const [i,s] of segments.entries())requireValue(s.length>=.01,row.id+' has duplicate or coincident points',
+      'LAYOUT_SEGMENT',where(row)+'/points/'+(i+1),s.length,.01,'Keep adjacent points at least 1 cm apart.',{unit:'m'})
     return segments
   }
   const routes=paths.map(p=>{
     check(p,['points','width','shoulder','maxGrade','crossing'])
     const {kind='footpath',shoulder=kind==='road'?4:2}=p
     assert(['road','footpath'].includes(kind)&&positive(shoulder)&&shoulder<=64,'Invalid path type or shoulder on '+p.id)
-    assert(p.width>=1,p.id+' needs at least one survey interval of width')
+    requireValue(p.width>=1,p.id+' needs at least one survey interval of width',
+      'PATH_WIDTH',where(p)+'/width',p.width,1,'Use a width of at least one survey interval.',{unit:'m'})
     assert(p.crossing===undefined||p.crossing==='ford','Use crossing "ford" to preserve the stream bed at '+p.id)
-    assert(p.maxGrade===undefined||positive(p.maxGrade),p.id+' maxGrade must be a positive rise/run ratio')
+    requireValue(p.maxGrade===undefined||positive(p.maxGrade),p.id+' maxGrade must be a positive rise/run ratio',
+      'PATH_GRADE',where(p)+'/maxGrade',p.maxGrade,0,'Set a positive rise/run ratio or omit it to use the player limit.',{unit:'rise/run'})
     return {...p,kind,shoulder,segments:line(p)}
   }).sort(byId)
   const sites=features.map(f=>{
     assert(f&&typeof f==='object','Expected a layout feature object')
     const {kind,feather=3,yaw=0}=f
-    assert(kinds.has(kind),'Unknown feature kind '+kind)
+    requireValue(kinds.has(kind),'Unknown feature kind '+kind,'FEATURE_KIND',where(f)+'/kind',kind,[...kinds],
+      'Use one of the feature kinds in describe schema feature.')
     if(kind==='line'){
       check(f,['asset','points','path','spacing','radius','offset','yaw','scale','rail','wall','gaps','start','end'])
       return dresser(f,routes,inside)
@@ -135,7 +149,8 @@ export function compileLayout(world){
     }
     const box=boxes.has(kind)
     check(f,['center','feather',...(box?['size','yaw']:['radius']),...(flat.has(kind)?['elevation']:[])])
-    assert(inside(f.center),f.id+' needs a center [x,z] inside the survey')
+    requireValue(inside(f.center),f.id+' needs a center [x,z] inside the survey','LAYOUT_BOUNDS',where(f)+'/center',
+      f.center,[x,z,x+width,z+length],'Move the feature centre inside the survey in [x,z] metres.')
     assert(box?Array.isArray(f.size)&&f.size.length===2&&f.size.every(positive)&&Number.isFinite(yaw):
       positive(f.radius),'Invalid feature dimensions on '+f.id)
     assert(f.elevation===undefined||Number.isFinite(f.elevation),'Invalid elevation on '+f.id)
@@ -348,12 +363,18 @@ export function gradeLayout(world,data){
       if(tier)level=mix(level,f.y+tier.offset,tier.weight)
       if(world.river.enabled!==false){
         const wet=graded[k]<=row.stage
-        assert(!core||!wet&&level>row.stage,f.id+' pad enters water at '+a+','+b)
+        if(core&&(wet||level<=row.stage))throw failure(f.id+' pad enters water at '+a+','+b,
+          issue('PAD_WATER','features/'+f.id,Math.min(graded[k],level),row.stage,
+            'Move the footprint and bearing margin onto dry ground above the river stage.',{at:[a,b],unit:'m'}))
         if(wet)return
-        assert(!tier||level>row.stage,f.id+' terrace enters water at '+a+','+b)
+        if(tier&&level<=row.stage)throw failure(f.id+' terrace enters water at '+a+','+b,
+          issue('TERRACE_WATER','features/'+f.id+'/terraces',level,row.stage,
+            'Raise the tier or move its full width inland.',{at:[a,b],unit:'m'}))
       }
       if(core){
-        assert(!occupied.has(k),'Overlapping pad interiors at '+f.id+' and '+occupied.get(k))
+        if(occupied.has(k))throw failure('Overlapping pad interiors at '+f.id+' and '+occupied.get(k),
+          issue('PAD_OVERLAP','features/'+f.id,occupied.get(k),null,
+            'Separate the pads, including foundation margins and approach aprons.',{at:[a,b]}))
         occupied.set(k,f.id)
       }
       if(!occupied.has(k)||core)graded[k]=level
@@ -376,7 +397,9 @@ export function gradeLayout(world,data){
           let w=1-ramp(half,r,d)
           if(world.river.enabled!==false){
             const dy=graded[k]-row.stage
-            assert(d>half||dy>0||path.crossing==='ford',path.id+' enters water at '+x+','+z+'; mark a ford or reroute')
+            if(d<=half&&dy<=0&&path.crossing!=='ford')throw failure(path.id+' enters water at '+x+','+z+'; mark a ford or reroute',
+              issue('PATH_WATER','paths/'+path.id,-dy,0,
+                'Reroute onto land or mark a shallow ford and check the player wading limit.',{at:[x,z],unit:'m'}))
             w*=ramp(0,.52,dy)
           }
           if(!w)return

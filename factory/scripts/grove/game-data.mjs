@@ -6,6 +6,7 @@ import {json} from './files.mjs'
 import {local} from './project.mjs'
 import {validateLayer} from './layers.mjs'
 import {SPECIES,planPalette} from './species-registry.mjs'
+import {failure,issue,requireValue} from './problems.mjs'
 
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v)
 export const extensionName=id=>typeof id==='string'&&/^[a-z][a-z0-9-]{0,62}$/.test(id)&&!(id in Object.prototype)
@@ -76,12 +77,18 @@ export function worldData(root,source){
 export function planWorldPalette(spec){
   const budget=spec.paletteBudget??{}
   assert(object(budget),'Expected paletteBudget to be an object')
-  for(const [k,v] of Object.entries(budget))assert(slots.includes(k)&&Number.isFinite(v)&&v>=0&&
-    (k!=='maxNewDraws'||Number.isSafeInteger(v)),'Invalid paletteBudget.'+k)
+  for(const [k,v] of Object.entries(budget))requireValue(slots.includes(k)&&Number.isFinite(v)&&v>=0&&
+    (k!=='maxNewDraws'||Number.isSafeInteger(v)),'Invalid paletteBudget.'+k,'INVALID_BUDGET','paletteBudget/'+k,
+    v,slots.includes(k)?0:slots,'Use a known allowance with a nonnegative value and whole draw counts.')
   const ids=Object.keys(spec.understory??{}).filter(k=>Object.hasOwn(SPECIES,k))
   const limits=Object.fromEntries(slots.map(k=>[k,budget[k]??Infinity]))
   const plan=planPalette(ids,limits)
-  assert(plan.withinBudget,'Palette exceeds allowance for '+plan.dropped.map(q=>q.id+' ('+q.reasons.join(', ')+')').join(', ')+
-    '. Choose fewer families or revise paletteBudget.')
+  if(!plan.withinBudget){
+    const errors=plan.dropped.flatMap(({id,required})=>slots.filter(k=>required[k]>limits[k]).map(k=>
+      issue('PALETTE_LIMIT','paletteBudget/'+k,required[k],limits[k],
+        'Select fewer families or share atlases before adding '+id+'.',{family:id,unit:k==='maxNewDraws'?'count':'MiB'})))
+    throw failure('Palette exceeds allowance for '+plan.dropped.map(q=>q.id+' ('+q.reasons.join(', ')+')').join(', ')+
+      '. Choose fewer families or revise paletteBudget.',...errors)
+  }
   return plan
 }

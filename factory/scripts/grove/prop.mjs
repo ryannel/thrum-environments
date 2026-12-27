@@ -2,6 +2,7 @@
 // meshopt and quantisation. Keep the original material bytes out of the
 // browser loader so headless generation never needs a DOM or a network.
 import assert from 'node:assert/strict'
+import {failure,issue,requireValue} from './problems.mjs'
 import {Box3,Matrix3,MeshStandardMaterial,Triangle,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer'
@@ -138,7 +139,8 @@ export function checkProp(f,model,player){
   let opening
   if(a){
     assert(player?.radius>0&&player?.eyeHeight>0,id+' needs a player radius and eye height to check the entry')
-    assert(entry.width>2*player.radius,id+' doorway is too narrow for the player')
+    requireValue(entry.width>2*player.radius,id+' doorway is too narrow for the player',
+      'ENTRY_WIDTH','features/'+id+'/entry/width',entry.width,2*player.radius,'Widen the door beyond the player diameter.',{unit:'m'})
     const span=a.dx?width:depth,offset=a.offset
     const lo=offset-entry.width/2+.001,hi=offset+entry.width/2-.001
     const y=player.eyeHeight+.19
@@ -154,12 +156,18 @@ export function checkProp(f,model,player){
       t.b.fromArray(p,indices[i+1]*3).multiplyScalar(scale)
       t.c.fromArray(p,indices[i+2]*3).multiplyScalar(scale)
       for(const v of [t.a,t.b,t.c])if(v.y<=.01){
-        assert(Math.abs(v.x)<=width/2+.001&&Math.abs(v.z)<=depth/2+.001,id+' GLB base extends outside its footprint')
+        if(Math.abs(v.x)>width/2+.001||Math.abs(v.z)>depth/2+.001)throw failure(id+' GLB base extends outside its footprint',
+          issue('PROP_FOOTPRINT','features/'+id+'/size',[Math.abs(v.x),Math.abs(v.z)],[width/2,depth/2],
+            'Measure the local X and Z extents at ground level and adjust size or scale.',
+            {unit:'m',local:[v.x,v.z],measure:'half-extents'}))
         feet.add(Math.round(10000*v.x)+'/'+Math.round(10000*v.z))
       }
-      if(opening)assert(!opening.intersectsTriangle(t),id+' GLB blocks the doorway or entry apron')
+      if(opening&&opening.intersectsTriangle(t))throw failure(id+' GLB blocks the doorway or entry apron',
+        issue('ENTRY_BLOCKED','features/'+id+'/entry',true,false,
+          'Check the clear height, jambs and offset against the GLB and the player.',{triangle:i/3}))
     }
   }
-  assert(feet.size,id+' GLB has no support points')
+  requireValue(feet.size,id+' GLB has no support points','PROP_CONTACT','features/'+id+'/asset',0,1,
+    'Check the bearing face of the exported mesh with craft prop.',{unit:'count'})
   return {feet:feet.size,opening:!!opening}
 }

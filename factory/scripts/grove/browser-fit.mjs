@@ -2,6 +2,7 @@
 // uses one tile out of a whole set of stones. A nearby plant may have a
 // full atlas to itself. Thin branches and the floor also survive scrutiny.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {fitProfile,charge} from './surface-audit.mjs'
 import {ATLAS_GROUPS} from './species-registry.mjs'
 const priority={
@@ -43,13 +44,15 @@ export function boundProducts(files,draws){
 }
 export function webFit(images,limit,quality=false){
   const budget=limit-images.length*16384
-  assert(budget>0,'No browser texture budget after alignment')
+  requireValue(budget>0,'No browser texture budget after alignment','BUDGET_TEXTURE','browser/textureMiB',images.length*16384,
+    limit,'Reduce the number of images to reserve alignment and upload space.',{unit:'bytes'})
   // Direction tables store integer tile boundaries. Shrinking just the
   // images here would move every crown onto a different view. Choose the
   // source atlas resolution when projecting the scene, before cooking.
   const fixed=images.filter(i=>['fir-colour','fir-shape','crown-colour','crown-shape'].includes(identify(i.name)))
   const pinned=fixed.reduce((n,i)=>n+charge(i.width,i.height,'RGBA8'),0)
-  assert(pinned<=budget,'Reduce crown atlas size for this device')
+  requireValue(pinned<=budget,'Reduce crown atlas size for this device','BUDGET_TEXTURE','browser/crowns',pinned,budget,
+    'Reduce crown atlas size before projecting a new scene.',{unit:'bytes'})
   const textures=images.filter(i=>!fixed.includes(i)).map(item=>{
     const id=identify(item.name)
     // A vertex reads one texel. The master has one constant colour per
@@ -239,7 +242,8 @@ function progressive(textures,fixed,pinned,limit){
       const price=g.priority/Math.sqrt(w*h)
       if(price<score){score=price;best=leaders}
     }
-    assert(best,'The minimum texture set is too large for this profile')
+    requireValue(best,'The minimum texture set is too large for this profile','BUDGET_TEXTURE','browser/textureMiB',
+      total,limit,'Use fewer maps or reduce the study area.',{unit:'bytes'})
     for(const entry of best){
       const {sizes,index:k}=entry
       total-=cost(sizes[k])-cost(sizes[k+1])

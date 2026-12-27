@@ -4,6 +4,7 @@
 import {join} from 'node:path'
 import {readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {tools,sha,stamp,fileHash,json,publish} from './files.mjs'
 import {clamp,ramp,noise,random,seed} from './math.mjs'
 import {localHabitat,meadow} from './meadow.mjs'
@@ -185,7 +186,8 @@ export async function makeScatter(dir,base,options,worldSeed=0){
       bytes+=raw.length
       largest=Math.max(largest,raw.length)
     }
-    assert(largest<=256*1024,'A detail page exceeds the upload limit')
+    requireValue(largest<=256*1024,'A detail page exceeds the upload limit','BUDGET_UPLOAD','projection/scatter',
+      largest,256*1024,'Reduce the density of the heaviest detail page.',{unit:'bytes'})
     return {files,version,settings:config,total,bytes,largest,layer:{side,pages}}
   })
   return {root,product}

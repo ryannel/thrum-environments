@@ -2,6 +2,7 @@
 // player, a camera path and the order in which the map is built. Distances
 // and design speeds use the horizontal projection, including during flight.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {mix,ramp,clamp} from './math.mjs'
 
 const terrain=new Set(['road','viaduct','city','lake','marsh','cave','tunnel','falls'])
@@ -86,7 +87,8 @@ function alignment(route,h){
       drops.push({...info,from:p.id,station:total,x:x+tx*info.offset,z:z+tz*info.offset,tx,tz,top:p.y,base:q.y})
     }else{
       const grade=1.5*Math.abs(q.y-p.y)/len
-      assert(grade<=h.maxGrade,'Grade '+grade.toFixed(3)+' exceeds the vehicle limit at '+p.id)
+      requireValue(grade<=h.maxGrade,'Grade '+grade.toFixed(3)+' exceeds the vehicle limit at '+p.id,
+        'ROAD_GRADE','course/'+p.id,grade,h.maxGrade,'Lengthen the straight or reduce the elevation change.',{unit:'rise/run',at:[x,z]})
       if(run==='lake'||run==='marsh')assert(q.y===p.y,'Set a level reach across the water')
     }
     const limit=jump?jump.speed:Math.min(h.topMps,Math.sqrt(h.recoveryMps2*len*len/(6*Math.abs(q.y-p.y)||1e-12)))

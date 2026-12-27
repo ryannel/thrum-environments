@@ -8,6 +8,7 @@ import {bake,exposedBed} from './portable.mjs'
 import {quilt} from './materials.mjs'
 import {clamp} from './math.mjs'
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 // Account for every mip and every 4x4 block, including small linear masks.
 // The camera never reallocates the budget, so a walk cannot change the bake.
 export function blockBytes(w,h){
@@ -28,7 +29,8 @@ export async function allocation(dir,profile,maxPixels=21*1024*1024){
   // With the fixed lattice, counted separately, reserve room for final
   // block rounding even when all plates are at their minimum resolution.
   const pixels=Math.min(maxPixels,Math.floor((limit-reserved-65536)*.75))
-  assert(pixels>0,'The shared kit exhausts this device texture budget')
+  requireValue(pixels>0,'The shared kit exhausts this device texture budget','BUDGET_TEXTURE','delivery/textureMiB',
+    reserved+65536,limit,'Reserve space for ground textures by sharing or reducing asset maps.',{unit:'bytes'})
   return {limit,reserved,pixels}
 }
 export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
@@ -41,7 +43,8 @@ export function plates(bounds,centres,spacing=16,maxPixels=21*1024*1024){
     tiles.push({patch,distance,side:128,target:'bed-'+tiles.length,weight})
   }
   let remaining=maxPixels-tiles.length*128*128
-  assert(remaining>=0,'Narrow the fixed study footprint or increase its surface budget')
+  requireValue(remaining>=0,'Narrow the fixed study footprint or increase its surface budget',
+    'BUDGET_GROUND','projection/rect',tiles.length*128*128,maxPixels,'Narrow the study bounds to reduce surface area.',{unit:'pixels'})
   // Intermediate powers of two suit block-compressed native colour plates.
   while(remaining>0){
     let best=null,priority=0

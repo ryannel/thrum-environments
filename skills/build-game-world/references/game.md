@@ -1,5 +1,7 @@
 # Working in this game
 
+When a command fails, inspect the JSON error on stderr and any `more` entries. Check the unit, location and actual value. Keep player limits and budgets intact. A blueprint can complete with route warnings. Recheck on final ground before delivery.
+
 Run `node tools/grove.mjs describe` for commands, units, tools and schema names. `describe command <name>` returns argument arrays and flags. Replace example IDs, editions and file paths with the game's own values. `describe schema world` and `describe schema terrain` have complete examples. Each `feature` example is independent. Paths use `[x,z]` in metres. Only river knots use `[z,x]`. `move` takes degrees, while held trees record radians.
 
 Use `doctor` and `list` to see local biome, material, species and prop files. [Biome defaults](../../../factory/scripts/grove/README.md#share-a-biome-and-its-materials) live in `world/biomes/<name>.json`. Set `biome` on the world. Check its inline values first because they override defaults. Use `material <role> <base> --as <name>` to pin a game material. Put the name in `materials.layers`. Confirm a repaint reuses the same area.

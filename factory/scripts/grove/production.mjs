@@ -11,6 +11,7 @@ import {topology,textureStretch} from './topology.mjs'
 import {describe} from './gltf.mjs'
 import {json,save} from './files.mjs'
 import {families} from './recipe.mjs'
+import {failure,issue} from './problems.mjs'
 import {writeFileSync} from 'node:fs'
 
 const round=v=>Math.round(v*100000)/100000
@@ -297,6 +298,13 @@ export function admit(kit,rules){
   const report=json(join(kit.dir,'production.json'))
   assert.equal(kit.key,report.kit)
   const failures=grade(report.families,rules,report.assets)
-  assert(!failures.length,'Family requirements failed before placement '+JSON.stringify(failures)+' · '+join(kit.dir,'production.md'))
+  if(failures.length){
+    const report=join(kit.dir,'production.md')
+    throw failure('Family requirements failed before placement '+JSON.stringify(failures)+' · '+report,
+      ...failures.map(({kind,id,level,name,actual,limit})=>issue('FAMILY_LIMIT',
+        'families/'+kind+(id?'/'+id+'/levels/'+level:'')+'/'+name,actual,limit,
+        name==='missingLevel'?'Use an existing level or last. Check the emitted variants.':
+          'Review '+kind+' in production.md. Adjust its variants or detail level to meet '+name+'.',{report})))
+  }
 }
 

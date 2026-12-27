@@ -60,6 +60,27 @@ Each call prints one JSON value. It works before `init`, runs no game modules or
 
 `describe assets` separates procedural families, game paths and the local MIT library. Set `THRUM_ASSETS` to the library directory when it isn't beside the generator checkout. `hit` checks the current stock species fingerprint and loads every variant. `fallback` means the cached asset cannot be used. `standalone` is a checked independent kit. `unresolved` needs a species definition from outside the stock registry. No library is needed to generate stock content. Tool paths indicate installed files. Test the actual adapter before promising a working target.
 
+### Handle a failed command
+
+On failure the CLI exits nonzero. Read the last JSON error on stderr. Progress and report paths already printed on stdout can still be useful. `describe schema error` defines the record. In process, `run` rejects and `diagnostic(error)` in `problems.mjs` returns the same fields.
+
+```json
+{
+  "code": "PATH_WATER",
+  "path": "paths/ford-trial",
+  "actual": 0.14346130586862565,
+  "limit": 0,
+  "suggestion": "Reroute onto land or mark a shallow ford and check the player wading limit.",
+  "at": [-8, -11],
+  "unit": "m",
+  "message": "ford-trial enters water at -8,-11; mark a ford or reroute"
+}
+```
+
+`path` identifies a file, an argument or a logical ID such as `features/jetty/support`. Logical IDs survive array reordering. `at` is the measured position in `[x,z]` metres. A value or limit may be `null` when the command has no measurement. For device limits the unit can be bytes even when the profile stores MiB. Grade is rise divided by run. Read `more` for additional failures from the same check and `report` for the retained evidence. Keep the game's chosen limits in force while correcting the content.
+
+A successful `blueprint` can still contain `issues` or `conflicts`. Use these to revise the plan. A failing `check` blocks delivery even when the coarser survey was clean.
+
 ## Improve a family, then replace it across a world
 
 A world and a single-family build share the same compiler, sources and review. Fix the recipe, generator or locked input where the defect starts. Build at the game's scale. Keep the chosen range of variants, world seed and deliberate edits alongside the brief. The runtime can replace every occurrence through the registry. Hand changes to the generated meshes or placement pages disappear on rebuild.

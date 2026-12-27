@@ -7,6 +7,7 @@ import {clamp,mix} from './math.mjs'
 import {json} from './files.mjs'
 import {families} from './recipe.mjs'
 import {local} from './project.mjs'
+import {requireValue} from './problems.mjs'
 
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
 // Surveys validate family names while the selected species modules are
@@ -19,13 +20,22 @@ export function zoneSpecies(root){
     .map(e=>e.name.slice(0,-4)))
 }
 export function validateZone(z,localSpecies){
-  assert(/^[a-z][a-z0-9-]{1,63}$/.test(z.id),'Give the zone a stable ID')
-  assert(Number.isFinite(z.radius)&&z.radius>0&&(point(z.center)!==(Array.isArray(z.path)&&z.path.length>1&&z.path.every(point))),'Expected a circle or a stroke in metres')
-  assert(z.feather==null||Number.isFinite(z.feather)&&z.feather>=0&&z.feather<=z.radius,'Feather must fit the radius')
-  assert(z.maturity==null||Number.isFinite(z.maturity)&&z.maturity>=0&&z.maturity<=1,'Maturity is 0–1')
+  requireValue(typeof z?.id==='string'&&/^[a-z][a-z0-9-]{1,63}$/.test(z.id),'Give the zone a stable ID',
+    'ZONE_ID','zones',z?.id,null,'Use a lowercase zone ID of 2 to 64 characters.')
+  const path='zones/'+z.id
+  requireValue(Number.isFinite(z.radius)&&z.radius>0,'Expected a circle or a stroke in metres','ZONE_RADIUS',
+    path+'/radius',z.radius,0,'Choose a positive radius in metres.',{unit:'m'})
+  requireValue(point(z.center)&&z.path===undefined||z.center===undefined&&Array.isArray(z.path)&&z.path.length>1&&z.path.every(point),
+    'Expected a circle or a stroke in metres','ZONE_SHAPE',path,null,['center','path'],'Supply one [x,z] centre or a path of at least two points.')
+  requireValue(z.feather==null||Number.isFinite(z.feather)&&z.feather>=0&&z.feather<=z.radius,'Feather must fit the radius',
+    'ZONE_FEATHER',path+'/feather',z.feather,[0,z.radius],'Keep the fade between zero and the zone radius.',{unit:'m'})
+  requireValue(z.maturity==null||Number.isFinite(z.maturity)&&z.maturity>=0&&z.maturity<=1,'Maturity is 0–1',
+    'ZONE_MATURITY',path+'/maturity',z.maturity,[0,1],'Choose a maturity from 0 to 1.')
   for(const [kind,v] of Object.entries(z.density??{})){
-    assert(kind==='all'||Object.hasOwn(families,kind)||localSpecies?.has(kind),'Unknown family in zone '+kind)
-    assert(Number.isFinite(v)&&v>=0&&v<=12,'Density multiplier is 0–12')
+    requireValue(kind==='all'||Object.hasOwn(families,kind)||localSpecies?.has(kind),'Unknown family in zone '+kind,
+      'ZONE_FAMILY',path+'/density',kind,null,'Use all or a family from describe assets.')
+    requireValue(Number.isFinite(v)&&v>=0&&v<=12,'Density multiplier is 0–12','ZONE_DENSITY',path+'/density/'+kind,
+      v,[0,12],'Choose a density multiplier from 0 to 12.')
   }
   assert(z.maturity!=null||Object.keys(z.density??{}).length,'No age or density control')
   return z

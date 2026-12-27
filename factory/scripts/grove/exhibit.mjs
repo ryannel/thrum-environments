@@ -30,6 +30,7 @@ import {makeScatter,patchContacts} from './scatter.mjs'
 import {nav,support} from './walk.mjs'
 import {walkingSurface} from './layout.mjs'
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import sharp from 'sharp'
 import {json,save,tools,fileHash,stamp,sha} from './files.mjs'
 import {read,asModel} from './read.mjs'
@@ -464,7 +465,8 @@ export async function projection(products,delivery,dest,settings={}){
     const args={dir,expected,textureCount,meshCount}
     const publication=cook(args,resolve(process.env.THRUM_COOK),!!settings.final,join(dest,'..'))
     textures.payload=publication.profiles.ASTC4x4.payload
-    assert(textures.payload<=textures.limit,'Expanded study exceeds the receiving game texture budget')
+    requireValue(textures.payload<=textures.limit,'Expanded study exceeds the receiving game texture budget','BUDGET_TEXTURE',
+      'projection/textureMiB',textures.payload,textures.limit,'Reduce texture sizes or narrow the projected area.',{unit:'bytes'})
     const config={crowns,fineSoil:!!fine,construction:scene.construction,extent:[1280,720],fps:30,settle:20,interval:12,
       temporal:'taau',sun:[(scene.sky.azimuth+360)%360,scene.sky.altitude],exposure:.17,shots,draws:[...floor,...draws],water}
     save(join(dir,'probe.json'),config)

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import {json,save} from './files.mjs'
 import {doctor,init,adopt,find,requestFor,record} from './project.mjs'
 import {gamePlan} from './game.mjs'
+import {diagnostic,failure,issue,requireValue,rejectChecks} from './problems.mjs'
 
 const help=`Grove • asset families and game worlds
   doctor                          Identify the game, content, settings and tools
@@ -107,7 +108,8 @@ export function optionsFor(args){
   for(const [i,s] of pos.entries())if(s[0]===' '&&signed.test(s.slice(1)))pos[i]=s.slice(1)
   for(const [key,min,max] of [['candidate',0,65535],['port',0,65535],['video',0,120],['duration',1,3600],['benchmark',0,6000]]){
     if(f[key]==null)continue
-    assert(/^\d+$/.test(f[key])&&+f[key]>=min&&+f[key]<=max,'Invalid --'+key)
+    requireValue(/^\d+$/.test(f[key])&&+f[key]>=min&&+f[key]<=max,'Invalid --'+key,
+      'INVALID_ARGUMENT','--'+key,f[key],[min,max],'Use an integer between '+min+' and '+max+'.')
     f[key]=+f[key]
   }
   if(f.edition!=null)assert(/^[a-f0-9]{20}$/.test(f.edition)&&!f.against&&['workload','continuity'].includes(cmd),'Use --edition ID with workload or continuity, without --against')
@@ -128,6 +130,8 @@ export async function run(root=process.cwd(),argv=process.argv.slice(2)){
   const cmd=operation==='stage'?'attach':operation
   if(operation==='stage')f.stage=true
   if(!cmd||cmd==='help'||f.help)return console.log(help)
+  requireValue(/^[a-z]+$/.test(cmd)&&help.includes('\n  '+cmd+' '),'Unknown command. Run with --help',
+    'UNKNOWN_COMMAND','argv',cmd,null,'Run describe command to list the supported operations.')
   root=resolve(f.game??root)
   if(['asset','review','outlines','adopt'].includes(cmd)&&pos[0]&&!f.world&&existsSync(join(root,'world/species'))){
     const request=cmd==='adopt'?json(resolve(pos[0])):requestFor(root,pos[0])
@@ -220,8 +224,11 @@ async function dispatch(root,cmd,pos,f){
     if(cmd==='contacts'){
       const {contacts}=await import('./contacts.mjs')
       const report=contacts(base,plan,pos[1])
-      if(!report.ok)process.exitCode=1
-      return log(report)
+      log(report)
+      if(!report.ok)throw failure('Ground contact checks failed for '+plan.id,
+        ...report.flagged.map(name=>issue('CONTACT_FAILED','contacts/'+name,true,false,
+          'Check this section in the contact report. Inspect the base and seam in the staged edition.',{world:plan.id,edition:pos[1]})))
+      return
     }
     if(cmd==='editions')return log(await editions(root,base,plan))
     if(cmd==='changes')return log(await changes(root,base,plan,pos[1],pos[2]))
@@ -533,7 +540,7 @@ async function dispatch(root,cmd,pos,f){
     receipt(checks,id,stats)
     log({id,ok:stats.ok,reused,report:join(checks,id+'.json'),failures:stats.budget.failures,pathIssues:stats.paths?.flatMap(p=>p.issues),
       waterIssues:stats.waterProfiles?.filter(p=>!p.wet),contact:stats.fits,stand:stats.stand})
-    if(!stats.ok)throw Error('The game checks failed for '+id+'. See the report before packaging.')
+    if(!stats.ok)rejectChecks(stats,id,join(checks,id+'.json'))
     if(cmd!=='deliver'&&cmd!=='attach')return
     const dest=join(base,engine)
     if(engine==='thrum'){
@@ -569,4 +576,15 @@ async function dispatch(root,cmd,pos,f){
     return serve(out,f.port??5747)
   }
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await run()
+// Library callers use run() and get a rejected promise. The direct and
+// installed entry points keep progress on stdout and one error on stderr.
+export async function main(root=process.cwd(),argv=process.argv.slice(2)){
+  try{await run(root,argv)}
+  catch(error){
+    let cmd
+    try{cmd=optionsFor(argv).cmd}catch{}
+    console.error(JSON.stringify(diagnostic(error,cmd)))
+    process.exitCode=1
+  }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main()

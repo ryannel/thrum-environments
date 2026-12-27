@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join,relative,resolve,isAbsolute} from 'node:path'
 import assert from 'node:assert/strict'
+import {failure,issue,requireValue} from './problems.mjs'
 import {Matrix4,Vector3} from 'three'
 import {fileHash,json,publish,save,stamp,tools} from './files.mjs'
 import {local} from './project.mjs'
@@ -25,7 +26,12 @@ export async function planEmbeds(terrain,root,world,player,devices={}){
     if(!files.has(file)){
       let model
       try{model=await decodeProp(readFileSync(file))}
-      catch(error){throw new Error(f.id+' ('+f.asset+'): '+error.message,{cause:error})}
+      catch(error){
+        const missing=error.code==='ENOENT'
+        throw failure(f.id+' ('+f.asset+'): '+error.message,
+          issue(missing?'MISSING_ASSET':'INVALID_ASSET','features/'+f.id+'/asset',f.asset,'GLB',
+            missing?'Set a game-local path relative to the terrain file.':'Inspect the GLB with craft prop before fitting it.'))
+      }
       files.set(file,model)
     }
     return files.get(file)
@@ -47,7 +53,8 @@ export async function planEmbeds(terrain,root,world,player,devices={}){
     const walls=wallBodies(f)
     for(const wall of walls){
       const hit=design.blocker(wall)
-      assert(!hit,f.id+' wall overlaps '+hit+'. Stop the path at the apron or widen the doorway.')
+      requireValue(!hit,f.id+' wall overlaps '+hit+'. Stop the path at the apron or widen the doorway.',
+        'WALL_CONFLICT','features/'+f.id,hit,null,'Stop the path at the apron or widen the doorway.')
     }
     instances.push({id:f.id,asset,contact,walls})
   }
@@ -63,7 +70,8 @@ export async function planEmbeds(terrain,root,world,player,devices={}){
   for(const f of design.lines){
     for(const body of f.bodies){
       const hit=lineConflict(world,design,body)
-      assert(!hit,body.id+' overlaps '+hit+'. Move the line or add a gap through the crossing.')
+      requireValue(!hit,body.id+' overlaps '+hit+'. Move the line or add a gap through the crossing.',
+        'LINE_CONFLICT','features/'+f.id,hit,null,'Move the line or add a gap through the crossing.',{element:body.id})
     }
     const post=await sequence(f.id,f.asset,f.posts.length)
     const rail=f.rail?await sequence(f.id+' rail',f.rail.asset,f.spans.length):undefined
@@ -109,7 +117,8 @@ export function seatEmbeds(plan,world,ground,resolution=1){
       for(const j of new Set(indices))if(p[3*j+1]*scale<=.01){
         const [u,v]=worldXZ(f,p[3*j]*scale,p[3*j+2]*scale)
         const delta=Math.abs(ground(u,v)-level)
-        assert(delta<=.001,f.id+' loses support at '+u+','+v)
+        if(delta>.001)throw failure(f.id+' loses support at '+u+','+v,
+          issue('FOUNDATION_CONTACT','features/'+f.id,delta,.001,'Fit all base vertices within the level pad.',{at:[u,v],unit:'m'}))
         support.maxError=Math.max(support.maxError,delta)
       }
     }

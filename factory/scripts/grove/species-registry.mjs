@@ -186,7 +186,10 @@ export function planPalette(requestedIds,{
       if(!fitsMetal)reasons.push('metal-texture')
       if(!fitsChrome)reasons.push('chrome-texture')
       if(!fitsDraws)reasons.push('draws')
-      dropped.push({id:s.id,reasons})
+      const required={remainingMeshMiB:(meshBytes+addMesh)/1048576,
+        remainingMetalTextureMiB:(metalTex+addMetal)/1048576,
+        remainingChromeTextureMiB:(chromeTex+addChrome)/1048576,maxNewDraws:draws+addDraws}
+      dropped.push({id:s.id,reasons,required})
     }
   }
   return {

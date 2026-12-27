@@ -2,6 +2,7 @@
 // along Y. Cut the boards on the shared mitres, then turn the same
 // timber on its side for the two stringers. All hosts get one GLB.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {Document} from './gltf.mjs'
 import {basis} from './basis.mjs'
 import {asModel} from './read.mjs'
@@ -164,7 +165,8 @@ export async function makeWalkway(f,boards,timber,maxBytes=Infinity,guards){
   if(guards)bytes+=f.guards.posts.length*guards.post.meshBytes+
     f.guards.bodies.length*f.guard.rail.heights.length*guards.rail.meshBytes
   for(let i=0;i<f.boards;i++)bytes+=boards[i%boards.length].meshBytes
-  assert(bytes<=maxBytes,id+' alone requires '+bytes+' mesh bytes before tangent splits. Simplify the timber meshes.')
+  requireValue(bytes<=maxBytes,id+' alone requires '+bytes+' mesh bytes before tangent splits. Simplify the timber meshes.',
+    'BUDGET_MESH','features/'+id,bytes,maxBytes,'Reduce the timber mesh cost before fitting repeated pieces.',{unit:'bytes'})
   const piles=[]
   let board=0
   for(const [index,r] of runs.entries()){

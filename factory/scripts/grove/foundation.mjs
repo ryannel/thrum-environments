@@ -1,6 +1,7 @@
 // A game owns the wall line and the approach to a door. Keep both in the
 // same local XZ frame from the first survey through player collision.
 import assert from 'node:assert/strict'
+import {failure,issue,requireValue} from './problems.mjs'
 import {ramp} from './math.mjs'
 
 const finite=Number.isFinite
@@ -124,7 +125,8 @@ export function measureTerraces(f,ground,level,grid,resolution=1){
       }
     const name=f.id+' terrace '+(index+1)
     assert(areaM2>0,name+' has no complete level triangle. Widen it or move it relative to the survey grid.')
-    assert(maxError<=.001,name+' differs from the requested level by '+maxError+' m')
+    requireValue(maxError<=.001,name+' differs from the requested level by '+maxError+' m',
+      'TERRACE_CONTACT','features/'+f.id+'/terraces',maxError,.001,'Move the tier clear of adjacent grading.',{unit:'m'})
     return {level:y,areaM2,samples:seen.size,maxError}
   })
 }
@@ -160,7 +162,12 @@ export function bearing(f,ground,level,grid,resolution){
   const points=f.rectangles.flat()
   const checks=points.map(([x,z])=>({x,z,delta:ground(x,z)-level}))
   const maxError=Math.max(...checks.map(p=>Math.abs(p.delta)))
-  assert(maxError<=.001,f.id+' foundation differs from the delivered ground by '+maxError+' m')
+  if(maxError>.001){
+    const {x,z}=checks.find(c=>Math.abs(c.delta)===maxError)
+    throw failure(f.id+' foundation differs from the delivered ground by '+maxError+' m',
+      issue('FOUNDATION_CONTACT','features/'+f.id,maxError,.001,
+        'Check the graded extent and overlapping features at the worst corner or jamb.',{at:[x,z],unit:'m'}))
+  }
   if(!f.benches)return {checks,maxError}
   const terraces=measureTerraces(f,ground,level,grid,resolution)
   return {checks,terraces,maxError:Math.max(maxError,...terraces.map(t=>t.maxError))}

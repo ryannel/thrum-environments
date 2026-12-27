@@ -1,6 +1,7 @@
 // The terrain remains the game's walking surface. Sink upright posts to
 // the lowest point of their bearing box and pitch each rail between them.
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {Matrix4,Vector3} from 'three'
 import {clearance,modules,pose} from './support.mjs'
 import {seatWall,verifyWall} from './wall-seat.mjs'
@@ -25,7 +26,8 @@ export function seatLine(f,assets,models,ground,grid,resolution=1){
     const footprint={x,z,u:Math.cos(angle),v:Math.sin(angle),half,width}
     const bed=clearance(grid,resolution,ground,footprint)
     const level=ground(x,z),bottom=bed.min-.01,burial=bed.max-bottom
-    assert(burial<height,p.id+' disappears into the slope. Move the line or use taller posts.')
+    requireValue(burial<height,p.id+' disappears into the slope. Move the line or use taller posts.',
+      'POST_BURIAL','features/'+f.id,burial,height,'Move the line or use taller posts.',{unit:'m',element:p.id})
     const transform=new Matrix4().makeRotationY(-angle).scale(new Vector3(scale,scale,scale)).setPosition(x,bottom,z)
     levels.push({level,top:bottom+height})
     placements.push({...pose(p.id,key,model,transform),line:id,kind:'post',station:p.station,level,
@@ -48,7 +50,8 @@ export function seatLine(f,assets,models,ground,grid,resolution=1){
     for(const [tier,raise] of rail.heights.entries()){
       const name=id+'--rail-'+index+'-'+tier
       const gap=raise-depth-bed.max
-      assert(gap>=0,name+' cuts the ground. Raise the rail or shorten the spacing.')
+      requireValue(gap>=0,name+' cuts the ground. Raise the rail or shorten the spacing.',
+        'RAIL_CLEARANCE','features/'+f.id+'/rail',gap,0,'Raise the rail or shorten the spacing.',{unit:'m',element:name})
       assert([a,b].every(i=>levels[i].level+raise+depth<=levels[i].top),
         name+' rises above its support. Lower the rail or use taller posts.')
       assert(!tier||raise-rail.heights[tier-1]>=2*depth,name+' overlaps the rail below it')
@@ -79,7 +82,8 @@ export function verifyLine(f,placed,ground,grid,resolution){
     assert(Math.abs(a[1])+Math.abs(b[0])+Math.abs(b[2])+Math.abs(c[1])<1e-6&&b[1]>0,'Post must stay upright '+post.id)
     const bed=clearance(grid,resolution,ground,p.support.footprint)
     const delta=Math.max(Math.hypot(x-t[0],z-t[2]),Math.abs(bed.min-.01-t[1]))
-    assert(delta<=tolerance,'Misplaced or floating post '+post.id)
+    requireValue(delta<=tolerance,'Misplaced or floating post '+post.id,'POST_CONTACT','features/'+f.id,delta,tolerance,
+      'Check the post base against the graded slope.',{unit:'m',element:post.id})
     report.maxError=Math.max(report.maxError,delta)
     report.maxBurial=Math.max(report.maxBurial,bed.max-t[1])
     report.samples+=bed.samples
@@ -93,12 +97,14 @@ export function verifyLine(f,placed,ground,grid,resolution){
       const {center:[x,z]}=f.posts[ends[i]]
       const v=new Vector3(...p.sockets[i]).applyMatrix4(matrix)
       const delta=Math.hypot(v.x-x,v.y-ground(x,z)-h,v.z-z)
-      assert(delta<=tolerance,'Unseated rail '+id)
+      requireValue(delta<=tolerance,'Unseated rail '+id,'RAIL_CONTACT','features/'+f.id+'/rail',delta,tolerance,
+        'Check the rail length and pitch between the adjacent posts.',{unit:'m',element:id})
       report.maxError=Math.max(report.maxError,delta)
     }
     const bed=clearance(grid,resolution,ground,p.support.footprint)
     const gap=p.support.base-bed.max
-    assert(gap>=0,'Rail meets terrain '+id)
+    requireValue(gap>=0,'Rail meets terrain '+id,'RAIL_CLEARANCE','features/'+f.id+'/rail',gap,0,
+      'Raise the rail or shorten the spacing.',{unit:'m',element:id})
     report.minClearance=Math.min(gap,report.minClearance??Infinity)
     report.samples+=bed.samples
     report.rails++

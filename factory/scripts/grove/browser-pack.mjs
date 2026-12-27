@@ -7,6 +7,7 @@ import {homedir} from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,readdirSync,existsSync,constants} from 'node:fs'
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import sharp from 'sharp'
 import {compile,delivered} from './thrum-run.mjs'
 import {projection} from './exhibit.mjs'
@@ -146,12 +147,15 @@ export async function packageBrowser(root,id,base,mode,flags){
   const config={world:id,area:delivery.descriptor.area,adaptive,title:settings.title??id,percent,detail:detail.summary,usage:fallback.usage,textureLimit:device.textureMiB*MiB,meshLimit:device.meshMiB*MiB,
     upload:device.uploadMiBPerFrame*MiB,portable:!settings.browser?.preferCompressed||!!flags.fallback,
     payload:{BC7:exhibit.publication.profiles.BC7.payload,ASTC4x4:exhibit.publication.profiles.ASTC4x4.payload,RGBA8:fallback.payload}}
-  assert(Math.max(...Object.values(config.payload))+coverBytes<=config.textureLimit)
+  const required=Math.max(...Object.values(config.payload))+coverBytes
+  requireValue(required<=config.textureLimit,'WebGPU texture payload exceeds the device budget','BUDGET_TEXTURE',
+    'browser/textureMiB',required,config.textureLimit,'Reduce map sizes or the resident ground detail.',{unit:'bytes'})
   for(const key of ['upload','textureLimit','meshLimit'])assert(Number.isSafeInteger(config[key])&&config[key]>0&&config[key]<2**32)
   if(cover){
     // Reserve room for the instance transfers even on the first frame.
     const reserve=257*1024
-    assert(config.upload>reserve,'Ground detail needs room within the per-frame upload budget')
+    requireValue(config.upload>reserve,'Ground detail needs room within the per-frame upload budget',
+      'BUDGET_UPLOAD','browser/uploadMiBPerFrame',reserve,config.upload,'Reduce or disable ground detail on this device.',{unit:'bytes'})
     config.scatter={version:cover.product.version,bytes:cover.product.bytes,pages:data.scatter.pages.length,rows:cover.product.total,reserve}
   }
   const packageId=stamp([basename(exhibit.dir),fallback.key,config,rt.info,rt.files,data,

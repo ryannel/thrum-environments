@@ -4,6 +4,7 @@ import {join,resolve,basename,dirname} from 'node:path'
 import {spawnSync,execFileSync} from 'node:child_process'
 import {mkdirSync,writeFileSync,mkdtempSync,readdirSync,readFileSync,copyFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {requireValue} from './problems.mjs'
 import {projection} from './exhibit.mjs'
 import {scatterLayer} from './bank-grain.mjs'
 import {pebbleChart} from './clast.mjs'
@@ -208,7 +209,9 @@ export async function nativeScene(root,id,base,mode,flags={}){
     args.scatter=await scatterLayer(cover,scene,settings.projection.scatter)
     const budget=scene.game.delivery.devices.mac
     args.copyLimit=Math.floor((budget?.uploadMiBPerFrame??8)*1048576)-257*1024
-    assert(args.copyLimit>0,'Leave room in the Mac upload budget for close vegetation and stones')
+    requireValue(args.copyLimit>0,'Leave room in the Mac upload budget for close vegetation and stones',
+      'BUDGET_UPLOAD','grove.json#/delivery/devices/mac/uploadMiBPerFrame',257*1024,args.copyLimit+257*1024,
+      'Reduce or disable close vegetation and stones on this device.',{unit:'bytes'})
     assert(exhibit.stats.scatter.version===cover.product.version,'Mismatch between ground and detail')
   }
   return {settings,delivery,exhibit,dir,store,detail,args,cover,compiler}

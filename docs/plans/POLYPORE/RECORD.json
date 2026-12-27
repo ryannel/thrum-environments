@@ -23,7 +23,33 @@
   "work_packages": {
     "WP1": {
       "definitions": "af118719c15cdb39540f332870631b5cc352eb766fffd2157c9068ea531e1aff",
-      "reviews": [],
+      "reviews": [
+        {
+          "verdict": "pass",
+          "commit": "153b1195467135ef5b9c1e2b320a1020425aae14",
+          "review": ".orchestrate/evidence/POLYPORE/WP1-review.md",
+          "items": {
+            "WP1.1": "pass",
+            "WP1.2": "pass",
+            "WP1.3": "pass",
+            "WP1.4": "pass"
+          },
+          "summary": "WP1 passes: `factory/scripts/grove/species/polypore.mjs` upgrades Red-belted bracket fungus (*Fomitopsis pinicola*) into a self-contained **species module** with a dedicated `512\u00d7512` POT MIT-sourced photographic cutout **atlas group** (`polypore-sheet` / `polypore.cutout.png`, `blockMips: 349525`, `windGrid: 0`) and watertight sculpted 3D ungulate-to-applanate hoof bracket colonies (`v0`: 3-shelf cluster; `v1`: 5-shelf tiered imbricate colony) within `215.42 KiB` total serialized glTF mesh across all 6 variant-LOD models (`<= 280 KiB`). Independent **species gate** renders, native `512\u00d7512` 1:1 close-up crops, strict side/rear/bottom-up edge views, LOD 0/1/2 progression renders, simulated `growInSituNurseFlora()` nurse-log play-scale views, and downstream pipeline probes (`catalog()`, `wind.mjs`, `exhibit.mjs`, and `thrum-assets.mjs`) all hold up beside the **gold references** `docs/references/gold-salmonberry.png` and `docs/references/gold-salal.png`.",
+          "host": "antigravity",
+          "model": "gemini-4-carbon",
+          "effort": "high",
+          "observed": {},
+          "cli": null,
+          "path": "headless",
+          "usage": {
+            "input": 0,
+            "cached": 4762512,
+            "output": 59988,
+            "turns": 1
+          },
+          "at": "2026-12-27T09:17:29Z"
+        }
+      ],
       "authorised": {
         "by": "plan",
         "task": "The owner added to docs/plans/VISION.md on 2026-12-27: \"Let's get the remaining pnw species in\". Plan the final 4 Pacifi",
@@ -51,6 +77,13 @@
           "output": 130444,
           "turns": 1
         }
+      },
+      "done": {
+        "by": "review",
+        "commit": "153b1195467135ef5b9c1e2b320a1020425aae14",
+        "review": ".orchestrate/evidence/POLYPORE/WP1-review.md",
+        "checked": "7e3aeee01a57e7da8c5139da27301cd738add32f",
+        "at": "2026-12-27T09:17:29Z"
       }
     }
   },

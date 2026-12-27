@@ -1,4 +1,7 @@
 # PNW-INTEGRATION plan
 
-## WP1 Prove full 21-species River Bend and Cinder Reach on Thrum Metal
-Build `factory/scripts/grove/verify-pnw-integration.mjs` (plus fast offline unit tests in `factory/scripts/grove/verify-pnw-integration.test.mjs`) to initialize an isolated scratch Thrum project, populate all 21 Pacific Northwest species with `projection.inSitu` in River Bend while keeping Cinder Reach and `examples/` untouched, verify `64.00 MiB` ASTC4x4 and `96.00 MiB` mesh budgets, and save the 7 golden-hour River Bend Metal stills, 5 default-daylight Cinder Reach Metal stills, and `report.json` to `.orchestrate/evidence/PNW-INTEGRATION/`.
+## WP1 Prove full 21-species River Bend and Cinder Reach on Thrum Metal: done
+[review](.orchestrate/evidence/PNW-INTEGRATION/WP1-review.md)
+
+## WP2 Re-verify 21-species River Bend and Cinder Reach on Thrum Metal with all 13 upgraded species
+Reuse `factory/scripts/grove/verify-pnw-integration.mjs --out .orchestrate/evidence/PNW-INTEGRATION/WP2` after `LADYFERN`, `DEERFERN`, `POLYPORE`, and `CUSHIONMOSS` merge to prove the complete 21-species River Bend world (now with all 13 `SPECIES` modules upgraded onto dedicated MIT cutout atlas groups, `pnw-leaves` eliminated from River Bend, and `inSitu` growing upgraded `polypore` and `cushionmoss` nurse flora alongside hero trees) and unmodified Cinder Reach on native Thrum Metal within `64.00 MiB` ASTC4x4, `64.00 MiB` shared-kit mesh, and `96.00 MiB` total mesh (`0` clipped pixels, `flow: true`). If `sharedMeshBytes` or cell budgets need slight fine-tuning after all 4 modules merge, keep every species passing its `verify-species.mjs` gate (`--max-detached 0` on `ladyfern`, `deerfern`, `polypore`, and `cushionmoss`).

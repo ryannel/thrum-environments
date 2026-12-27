@@ -224,11 +224,12 @@ test('in-situ hero tree adapts boughs to nearby trunks and nurse flora conforms 
   assert(treeRes.pruned>0,'Hero cedar pruned boughs near neighboring trunk')
   assert(treeParts[cedarWood]?.i.length>0&&treeParts[cedarLeaf]?.i.length>0)
 
-  const nurseParts={pnwforbs:new Surface('pnwforbs')}
+  const polyMat=SPECIES.polypore.foliageMat,mossMat=SPECIES.cushionmoss.foliageMat
+  const nurseParts={}
   const poly=growInSituNurseFlora({x:2.2,z:3,kind:'polypore',key:'2'},env,nurseParts)
   const moss=growInSituNurseFlora({x:2.0,z:3.2,kind:'cushionmoss',key:'3'},env,nurseParts)
   assert(poly.verts>50&&moss.verts>50)
-  assert(nurseParts.pnwforbs.i.length>100)
+  assert((nurseParts[polyMat]?.i.length??0)>50&&(nurseParts[mossMat]?.i.length??0)>50)
 })
 
 test('per-species modules and verify-species gate validate salmonberry end-to-end',async()=>{

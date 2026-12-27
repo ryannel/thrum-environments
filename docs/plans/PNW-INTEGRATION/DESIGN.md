@@ -6,7 +6,7 @@ Verify all 21 Pacific Northwest botanical species integrated together in River B
 
 - `factory/scripts/grove/verify-pnw-integration.mjs`: deterministic multi-biome Thrum Metal verification CLI (`node factory/scripts/grove/verify-pnw-integration.mjs [--out <dir>]`).
 - `factory/scripts/grove/verify-pnw-integration.test.mjs`: fast offline unit tests covering 21-species recipe assembly and budget/receipt validation helpers (picked up by `npm test` under `Test command lock: none`, so it must not invoke `thrum-cook` or GPU rendering).
-- Cross-species budget tuning in `factory/scripts/grove/species/<id>.mjs` only if needed after all 8 upstream **species modules** merge to keep the combined 21-species build within device limits while continuing to pass every `verify-species.mjs` **species gate**.
+- Cross-species budget tuning in `factory/scripts/grove/species/<id>.mjs` only if needed after all 12 upgraded upstream **species modules** (all 13 registered `SPECIES` modules including reference `salmonberry`) merge to keep the combined 21-species build within device limits while continuing to pass every `verify-species.mjs` **species gate**.
 
 ## Temporary Thrum project & 21-species River Bend recipe
 
@@ -19,7 +19,8 @@ Verify all 21 Pacific Northwest botanical species integrated together in River B
 2. **21-species River Bend recipe (`<gameDir>/world/grove/stand.json` & `<gameDir>/world/river-bend.thrum.json`)**:
    - Preserve all 8 starter botanical species (`canopy: "fir"` plus `willow`, `fern`, `sorrel`, `salal`, `tuft`, `flower`, `maple`) and all 4 non-botanical starter families (`litter`, `rock`, `windthrow`, `stump`), terrain, seed, forest parameters, marks, sky, materials, strata, and shoals.
    - Extend `stand.json` `understory` with `SPECIES[id].variants` and positive `floor.density[id]` entries for all 13 registered **species modules** (`cedar`, `alder`, `hemlock`, `salmonberry`, `huckleberry`, `dogwood`, `ladyfern`, `deerfern`, `bleedingheart`, `trillium`, `foamflower`, `polypore`, `cushionmoss`). Start from calibrated ecological densities (`cedar: 0.014`, `alder: 0.028`, `hemlock: 0.016`, `salmonberry: 0.24`, `huckleberry: 0.20`, `dogwood: 0.30`, `ladyfern: 0.34`, `deerfern: 0.38`, `bleedingheart: 0.65`, `trillium: 0.38`, `foamflower: 0.85`, `polypore: 0.35`, `cushionmoss: 0.90`), tuning `floor.density` if needed so all 21 botanical species populate in both world and resident study counts while passing `check` cell and device caps.
-   - Enable `projection.inSitu` in `<gameDir>/world/river-bend.thrum.json` (`{ maxTrees: 6, maxNurse: 38, maxFern: 64, maxShrub: 32, maxCreeper: 64, maxMeshMiB: 4.5, maxBatches: 12 }`, matching `docs/in-situ-growth.md`) so site-adapted hero trees (`cedar`, `alder`, `hemlock` with per-species **atlas groups**), nurse-log `polypore` and `cushionmoss`, promoted ferns/shrubs, and woodland creepers run on Thrum Metal and count toward total mesh memory.
+   - Enable `projection.inSitu` in `<gameDir>/world/river-bend.thrum.json` (`{ maxTrees: 6, maxNurse: 38, maxFern: 64, maxShrub: 32, maxCreeper: 64, maxMeshMiB: 4.5, maxBatches: 12 }`, matching `docs/in-situ-growth.md`) so site-adapted hero trees (`cedar`, `alder`, `hemlock` with per-species **atlas groups**), nurse-log and boulder `polypore` and `cushionmoss` (`inSitu.nurse.polypore > 0` and `inSitu.nurse.cushionmoss > 0`), promoted ferns/shrubs, and woodland creepers run on Thrum Metal and count toward total mesh memory.
+   - In `WP2` (once `LADYFERN`, `DEERFERN`, `POLYPORE`, and `CUSHIONMOSS` merge), all 13 registered **species modules** declare dedicated POT MIT photographic cutout **atlas groups** (`<id>.cutout.png`) at `spec.atlas[0]`, and zero species reference `pnw-leaves` (`pnwleaves`), eliminating `pnw-leaves.cutout.png` and `pnwleaves-breeze.linear.png` (`1.42 MiB` ASTC4x4) from River Bend completely.
 
 3. **Unmodified Cinder Reach baseline (`<gameDir>/world/grove/cinder.json` & `<gameDir>/world/cinder.thrum.json`)**:
    - Leave Cinder Reach's recipe and Thrum projection settings completely unmodified as initialized from `examples/` (`projection.inSitu` unset) to test the starter Cinder Reach volcanic world directly against `docs/images/cinder-metal.png`.
@@ -38,16 +39,17 @@ Verify all 21 Pacific Northwest botanical species integrated together in River B
      - On `river-bend`: `checkReport.choices.kept` retains `fir/-6/-8`, and `checkReport.counts[id] > 0` for all `21` botanical species (`fir`, `willow`, `fern`, `sorrel`, `salal`, `tuft`, `flower`, `maple`, `cedar`, `alder`, `hemlock`, `salmonberry`, `huckleberry`, `dogwood`, `ladyfern`, `deerfern`, `bleedingheart`, `trillium`, `foamflower`, `polypore`, `cushionmoss`).
    - `exhibit/<receipt.projection>/projection.json` (`projectionReport`):
      - `projectionReport.publication.profiles.ASTC4x4.payload <= 64 * 1024 * 1024` (`67,108,864` bytes = `64.00 MiB`). Note: `exhibit.mjs` writes `bed-*.jpg` study ground tiles into `source/` before `cook()`, so `projection.json`'s `ASTC4x4.payload` already sums kit textures, per-species **atlas groups**, wind breeze masks, `fine-soil`, crown impostors, and all `bed-*` study ground tiles (never double-add `bed-*.jpg` on top of `ASTC4x4.payload`, and never read kit-only `thrum/<world>-<key>/publication.json` in place of `projection.json`).
-     - `totalMeshBytes = checkReport.shared.meshBytes + (projectionReport.stats.inSitu?.meshBytes ?? 0) <= 96 * 1024 * 1024` (`100,663,296` bytes = `96.00 MiB` Mac Metal mesh ceiling), with `projectionReport.stats.inSitu.meshBytes > 0` on `river-bend`.
+     - `totalMeshBytes = checkReport.shared.meshBytes + (projectionReport.stats.inSitu?.meshBytes ?? 0) <= 96 * 1024 * 1024` (`100,663,296` bytes = `96.00 MiB` Mac Metal mesh ceiling), with `projectionReport.stats.inSitu.meshBytes > 0` (and in `WP2`, `inSitu.nurse.polypore > 0` and `inSitu.nurse.cushionmoss > 0`) on `river-bend`.
      - On `river-bend`, summing `projectionReport.stats.types` by species prefix (`type.split('-')[0]`) yields resident count `> 0` for every one of the `21` botanical species inside the Thrum study area.
    - `native/.../stills-*/receipt.json` (`receipt`):
      - `receipt.consumer.modified === false` (`../thrum-engine` unmodified).
      - `river-bend`: `7` images (`00000.png`..`00006.png` at `1280×720`), each with `clipped === 0` and `flow === true`.
      - `cinder`: `5` images (`00000.png`..`00004.png` at `1280×720`), each with `clipped === 0`.
 
-3. **Saved `--out <dir>` evidence**:
+3. **Saved `--out <dir>` evidence (`WP1` in `.orchestrate/evidence/PNW-INTEGRATION`, `WP2` in `.orchestrate/evidence/PNW-INTEGRATION/WP2`)**:
    - Copy `river-bend/00000.png`..`00006.png` and `cinder/00000.png`..`00004.png` into `<dir>/river-bend/` and `<dir>/cinder/`.
    - Write `<dir>/report.json` containing `{ engine: { revision, modified }, worlds: { 'river-bend': { checkOk, sharedMeshBytes, inSitu, totalMeshBytes, astc4x4PayloadBytes, counts, resident, images }, cinder: { checkOk, sharedMeshBytes, inSitu, totalMeshBytes, astc4x4PayloadBytes, counts, resident, images } } }` before the scratch run cleans up.
+   - In `WP2`, also verify ready-to-use MIT kit export via `publish-asset.mjs` for `ladyfern`, `deerfern`, `polypore`, and `cushionmoss` inside an isolated scratch directory (and publish into `../thrum-assets` when writable outside sandboxed checks).
 
 ## Constraints and boundaries
 

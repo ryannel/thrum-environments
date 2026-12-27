@@ -4,7 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {init,templates} from './project.mjs'
-import {SPECIES} from './species-registry.mjs'
+import {ATLAS_GROUPS,SPECIES} from './species-registry.mjs'
 import {json} from './files.mjs'
 import {
   ALL_21_SPECIES,
@@ -57,6 +57,21 @@ test('buildRiverBend21Stand preserves starter families and adds all 13 registere
     assert(stand21.floor.density[id]>0,`positive density ${id}`)
   }
   assert.equal(ALL_21_SPECIES.length,21)
+})
+
+test('all 13 registered PNW species use dedicated cutout atlases without pnw-leaves',()=>{
+  assert.equal(Object.keys(SPECIES).length,13)
+  for(const [id,s] of Object.entries(SPECIES)){
+    assert(!s.atlas.includes('pnw-leaves')&&s.foliageMat!=='pnwleaves'&&s.accentMat!=='pnwleaves',
+      `${id} must not reference pnw-leaves`)
+    const primary=ATLAS_GROUPS[s.atlas[0]]
+    assert(primary?.cutout===true&&primary?.file===`${id}.cutout.png`,
+      `${id} must declare dedicated cutout atlas ${id}.cutout.png`)
+  }
+  for(const id of ['polypore','cushionmoss']){
+    assert(!SPECIES[id].atlas.includes('pnw-forbs')&&SPECIES[id].foliageMat!=='pnwforbs',
+      `${id} must not reference pnw-forbs`)
+  }
 })
 
 test('enableRiverBendInSitu adds calibrated projection.inSitu without altering other settings',()=>{
@@ -137,7 +152,7 @@ test('validateWorldEvidence enforces exact budget caps, species coverage, PNG di
       },
       projectionReport:{
         publication:{profiles:{ASTC4x4:{payload:63.5*MiB}}},
-        stats:{inSitu:{meshBytes:4.5*MiB,trees:6},types}
+        stats:{inSitu:{meshBytes:4.5*MiB,trees:6,nurse:{polypore:1,cushionmoss:4}},types}
       },
       stillsReceipt:{
         consumer:{revision:'abc123',modified:false},
@@ -173,6 +188,15 @@ test('validateWorldEvidence enforces exact budget caps, species coverage, PNG di
     const missingResident=structuredClone(validInput)
     delete missingResident.projectionReport.stats.types['foamflower-0']
     assert.throws(()=>validateWorldEvidence('river-bend',missingResident),/missing resident.*foamflower/)
+
+    // Reject missing in-situ nurse flora (polypore or cushionmoss).
+    const missingNursePolypore=structuredClone(validInput)
+    missingNursePolypore.projectionReport.stats.inSitu.nurse.polypore=0
+    assert.throws(()=>validateWorldEvidence('river-bend',missingNursePolypore),/polypore and cushionmoss/)
+
+    const missingNurseMoss=structuredClone(validInput)
+    missingNurseMoss.projectionReport.stats.inSitu.nurse.cushionmoss=0
+    assert.throws(()=>validateWorldEvidence('river-bend',missingNurseMoss),/polypore and cushionmoss/)
 
     // Reject clipped pixel or missing flow.
     const clipped=structuredClone(validInput)

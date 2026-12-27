@@ -165,6 +165,8 @@ export function validateWorldEvidence(worldId,{
   const inSituBytes=inSitu?.meshBytes??0
   if(requireInSitu){
     assert(inSituBytes>0,`${worldId}: projection.inSitu must produce geometry (meshBytes=${inSituBytes})`)
+    assert((inSitu?.nurse?.polypore??0)>0&&(inSitu?.nurse?.cushionmoss??0)>0,
+      `${worldId}: projection.inSitu nurse flora must grow both polypore and cushionmoss (got ${JSON.stringify(inSitu?.nurse)})`)
   }
   const totalMeshBytes=sharedMeshBytes+inSituBytes
   assert(totalMeshBytes>=sharedMeshBytes&&totalMeshBytes<=BUDGET_CAPS.totalMeshBytes,

@@ -60,7 +60,7 @@
     {
       "id": "WP2",
       "name": "Re-verify 21-species River Bend and Cinder Reach on Thrum Metal with all 13 upgraded species",
-      "status": "in_progress",
+      "status": "ready_for_review",
       "depends_on": [
         "LADYFERN:WP1",
         "DEERFERN:WP1",

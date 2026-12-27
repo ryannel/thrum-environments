@@ -68,6 +68,16 @@ test('a stock release shares its textures and extracts exactly the same game GLB
   const {report}=await verifyAsset(game,'prop','beacon',{panelSize:148})
   assert.equal(report.provenance.license,null)
   assert(report.sheets.every(s=>!s.misses.length))
+  assert.deepEqual(manifest.continuity,report.continuity)
+  assert.deepEqual(report.continuity,verify(cold.directory).continuity)
+  assert.equal(report.transitions.length,2)
+  for(const t of report.transitions){
+    assert.equal(t.views.length,11)
+    assert.equal(t.summary.scored,t.views.length)
+    assert.equal(t.summary.minimum,Math.min(...t.views.map(v=>v.iou)))
+    assert(t.summary.minimum>=.95&&t.summary.mean>=t.summary.minimum&&!t.summary.capped)
+    assert(report.files[t.file])
+  }
   const solid=[3944,896,484]
   for(const [i,l] of report.levels.entries()){
     const data=readFileSync(prop(l.id+'.glb'))

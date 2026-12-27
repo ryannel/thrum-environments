@@ -3,8 +3,9 @@
 // a fluted opal lens under the folded copper rain cap.
 import {join} from 'node:path'
 import sharp from 'sharp'
-import {CylinderGeometry,ExtrudeGeometry,Quaternion,Shape,TorusGeometry,Vector3} from 'three'
+import {CylinderGeometry,Quaternion,TorusGeometry,Vector3} from 'three'
 import {save} from '../files.mjs'
+import {arrow,copper,hammered} from './metalwork.mjs'
 import {workshop} from './workshop.mjs'
 import {propPlan} from './index.mjs'
 
@@ -34,50 +35,11 @@ async function lens(dir){
   await sharp(data,{raw:{width,height,channels:3}}).png().toFile(join(dir,'opal.png'))
 }
 
-// A continuous hammered finish beneath the patina. Fine pitting
-// scatters the highlights and the oxide is less metallic in the pits.
-async function copper(dir){
-  const side=128,size=side*side
-  const colour=Buffer.alloc(3*size),orm=Buffer.alloc(3*size),normal=Buffer.alloc(3*size)
-  const relief=new Float32Array(size)
-  let state=7509
-  const noise=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
-  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-    const u=tau*(x+.5)/side,v=tau*(y+.5)/side
-    const ribbon=Math.sin(4*u+Math.sin(5*v+2*u)+.7*Math.cos(8*v-7*u))
-    const fleck=Math.sin(13*u+8*v+Math.cos(11*u-2*v))*Math.cos(4*u+7*v)
-    const pit=Math.min(1,Math.max(0,.41*ribbon+.33*fleck+.79*noise()-.243))
-    const value=1-.12*noise(),i=x+y*side
-    relief[i]=.11*fleck-.26*pit+.09*noise()
-    colour[3*i]=Math.round((245-99*pit)*value)
-    colour[3*i+1]=Math.round((241-57*pit)*value)
-    colour[3*i+2]=Math.round((227-48*pit)*value)
-    orm[3*i]=Math.round(255-19*pit)
-    orm[3*i+1]=Math.round(161+71*pit)
-    orm[3*i+2]=Math.round(240-141*pit)
-  }
-  const at=(x,y)=>relief[(x+side)%side+(y+side)%side*side]
-  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-    const v=new Vector3(at(x-1,y)-at(x+1,y),at(x,y-1)-at(x,y+1),1).normalize()
-    v.toArray().forEach((a,k)=>{normal[3*(x+y*side)+k]=Math.round(127.5*(1+a))})
-  }
-  for(const [name,data] of Object.entries({copper:colour,'copper.orm':orm,'copper.normal':normal}))
-    await sharp(data,{raw:{width:side,height:side,channels:3}}).png().toFile(join(dir,name+'.png'))
-}
-
 function lantern(root,lod){
   const fine=lod===0,near=lod!==2,n=[32,16,8][lod]
   const {paint,doc,box,add,nail,save}=workshop(root,['structural','oxide','iron','brass','patina','opal'])
   paint('patina',null,[.067,.126,.112],.98,.65)
-  for(const id of ['brass','patina']){
-    const m=doc.g.materials[doc.materials.get(id)]
-    const pbr=m.pbrMetallicRoughness
-    pbr.baseColorTexture=doc.texture('copper.png')
-    pbr.metallicRoughnessTexture=doc.texture('copper.orm.png')
-    pbr.roughnessFactor=id==='brass'?.76:.98
-    m.occlusionTexture={...pbr.metallicRoughnessTexture,strength:.74}
-    m.normalTexture={...doc.texture('copper.normal.png'),scale:.55}
-  }
+  hammered(doc,['brass','patina'])
   // The lens is a luminous diffuser. Limit reflected light from the
   // nearby fittings so the flutes and the crimped edge remain distinct.
   const glass=paint('opal',null,[.021,.013,.007],.81)
@@ -108,14 +70,7 @@ function lantern(root,lod){
   for(const s of [-1,1]){
     box('brass',0,1.238,s*.087,.257,.257,.02,bevel,Math.PI/4)
     box('oxide',0,1.238,s*.102,.235,.235,.018,fine?.004:0,Math.PI/4)
-    const mark=new Shape()
-    mark.moveTo(-.096,-.034)
-    for(const [x,y] of [[0,.076],[.096,-.034],[.08,-.049],[.011,.029],[.011,-.072],
-      [-.011,-.072],[-.011,.029],[-.08,-.049]])mark.lineTo(x,y)
-    mark.closePath()
-    const pin=new ExtrudeGeometry(mark,{depth:.012,bevelEnabled:fine,bevelSegments:1,
-      bevelThickness:.002,bevelSize:.0015})
-    add('brass',pin,[0,1.238,s*.108],s<0?new Quaternion(0,1,0,0):null,1)
+    arrow(add,s,1.238,.108,fine)
     if(fine)for(const y of [1.124,1.35])nail(0,y,s*.109,s,'z',.008,'iron')
   }
   box('iron',0,1.578,0,.184,.131,.184,bevel)

@@ -9,7 +9,7 @@ import {asModel} from '../read.mjs'
 import {basis} from '../basis.mjs'
 import {attachPoints} from '../prop-light.mjs'
 
-export function workshop(root,use,seed=6){
+export function workshop(root,use,seed=6,repeat={}){
   const doc=new Document({wind:false,processPart:part=>{
     if(!doc.g.materials[doc.materials.get(part.material)].normalTexture)return part
     part.attributes.TANGENT=new Float32Array(part.attributes.POSITION.length/3*4)
@@ -41,7 +41,7 @@ export function workshop(root,use,seed=6){
   paint('oxide','drift',[.72,.123,.064],.65);paint('iron',null,[.044,.041,.039],.5,.47);paint('brass',null,[.78,.44,.155],.43,.57)
   const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function add(id,g,[x,y,z],rotation,axis){
-    const a=bins.get(id),b=a.p.length/3,dx=r(),dy=r()
+    const a=bins.get(id),b=a.p.length/3,dx=r(),dy=r(),rate=repeat[id]??1
     // Keep a metric grain along the timber, including around the bevels.
     // Projecting every face along the beam collapses UVs at both ends.
     const {position:t,uv}=g.attributes
@@ -60,7 +60,7 @@ export function workshop(root,use,seed=6){
       const [across,up]=[[2,1],[0,2],[0,1]][face]
       const s=u*extent[across],tall=v*extent[up]
       const along=axis===across
-      a.uv.push(dx+(along?tall:s)*.89,dy+(along?-s:tall)*.61)
+      a.uv.push(dx+(along?tall:s)*.89*rate,dy+(along?-s:tall)*.61*rate)
     }
     if(rotation)g.applyQuaternion(rotation)
     g.translate(x,y,z)

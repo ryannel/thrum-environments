@@ -9,6 +9,7 @@ import {decodeProp} from './prop.mjs'
 import {contactGraph} from './crossings.mjs'
 import {inspectSurfaces} from './macro-inspect.mjs'
 import {studioPart} from './prop-studio.mjs'
+import {compareProps,transitionSheet} from './prop-coverage.mjs'
 
 const turn=([x,z],[a,b],[u,v])=>(a-x)*(v-z)-(u-x)*(b-z)
 function support(geometry){
@@ -97,7 +98,8 @@ async function reviewSheet(model,options,file,panelSize){
 
 export async function inspectProp(id,plan,read,dir,panelSize){
   const {label,inspect,closed,levels}=validate(plan,id)
-  const stats=[],sheets=[]
+  const stats=[],sheets=[],transitions=[]
+  let previousGeometry
   for(const [i,level] of levels.entries()){
     const bytes=read('world/props/'+level.id+'.glb')
     const model=await decodeProp(bytes)
@@ -116,12 +118,19 @@ export async function inspectProp(id,plan,read,dir,panelSize){
         return p.range===q.range&&p.intensity===q.intensity&&p.color.every((c,k)=>c===q.color[k])&&
           p.position.every((x,k)=>Math.abs(x-q.position[k])<=.001)
       }),level.id+' changes the prop lighting or moves a light by more than 1 mm')
+      const comparison=compareProps(previousGeometry,model.geometry,level.distance)
+      const file='transition-'+i+'.png'
+      const shown=await transitionSheet(comparison,label,i,join(dir,file),panelSize)
+      const {summary,views,reference:frame}=comparison
+      transitions.push({level:i,summary,views,reference:frame,...shown?{file}:{}})
     }
+    previousGeometry=model.geometry
     stats.push({...level,...row})
     const file=i?'level-'+i+'.png':'preview.png'
     const sheet=await reviewSheet(model,{title:label,front:plan.front,inspect,
       subtitle:'Game prop   /   LOD '+i+'   /   '+row.materials+' materials'},join(dir,file),panelSize)
     sheets.push({...sheet,file})
   }
-  return {label,levels:stats,sheets}
+  const continuity=transitions.map(t=>({level:t.level,...t.summary}))
+  return {label,levels:stats,sheets,...transitions.length?{transitions,continuity}:{}}
 }

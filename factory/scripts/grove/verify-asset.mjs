@@ -95,7 +95,8 @@ export async function craft(root,pos,{out,size}={}){
   const {directory,report}=await verifyAsset(root,kind,id,{source,outDir:out,panelSize:size==null?448:Number(size)})
   return {kind,id,directory,report:join(directory,'product.json'),license:report.provenance.license,
     review:report.provenance.missing,sheets:report.sheets.map(s=>join(directory,s.file)),
-    misses:report.sheets.flatMap(s=>s.misses??[]),continuity:report.continuity}
+    misses:report.sheets.flatMap(s=>s.misses??[]),continuity:report.continuity,
+    transitions:report.transitions?.filter(t=>t.file).map(t=>join(directory,t.file))}
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

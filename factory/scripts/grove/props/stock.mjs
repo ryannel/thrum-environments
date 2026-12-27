@@ -3,7 +3,20 @@ import {join} from 'node:path'
 import {mkdirSync} from 'node:fs'
 import {dependencyHash} from '../deps.mjs'
 import {fileHash,sourceIndex,sha,tools} from '../files.mjs'
-import {trailProps} from './index.mjs'
+import {propPlan,trailProps} from './index.mjs'
+import {reviewAngles} from '../outline.mjs'
+
+// Keep the release target local to stock fixtures. Designers see the
+// same measurements on their own work and can choose different limits.
+export function checkPropCoverage(id,continuity){
+  const {distances}=trailProps[id]
+  assert.equal(continuity.length,distances.length)
+  for(const [i,t] of continuity.entries()){
+    assert.equal(t.distance,distances[i])
+    assert(t.level===i+1&&!t.capped&&t.scored===reviewAngles.length&&t.minimum>=.95,
+      id+' loses too much silhouette at '+t.distance+' m. Inspect the transition sheet.')
+  }
+}
 
 // A same-named game prop is private. This fingerprint belongs only to a
 // clean build from this generator and these approved, pinned ingredients.
@@ -12,10 +25,11 @@ export function propSource(id){
   const {drift}=sourceIndex(['drift'])
   assert.equal(drift.file,'drift.png')
   const stock={drift:drift.sha256}
-  const files=['props/index','props/stock','props/workshop','props/waylamp','materials','math','gltf',
+  const shape=id==='waylamp'?['props/waylamp']:['props/timbers','props/timber-grain','../world/terrain']
+  const files=['props/stock','props/workshop','props/metalwork',...shape,'materials','math','gltf',
     'prop','prop-light','basis','geometry-finish','read','release-prop','prop-level','prop-review',
-    'topology','crossings']
-  const generator=sha(JSON.stringify({id,stock,dependencyHash,
+    'topology','crossings','macro-inspect','macro-sheet','prop-studio','prop-coverage','outline']
+  const generator=sha(JSON.stringify({id,stock,dependencyHash,recipe:trailProps[id],plan:propPlan(id),
     files:files.map(name=>[name,fileHash(join(tools,name+'.mjs'))])})).slice(0,24)
   return {generator,stock}
 }
@@ -38,8 +52,13 @@ export async function makeStockProp(root,id){
   mkdirSync(join(root,'world'),{recursive:true})
   mkdirSync(dir)
   await makeTimberMaps(dir)
-  const {makeWaylamp}=await import('./waylamp.mjs')
-  await makeWaylamp(dir)
+  if(id==='waylamp'){
+    const {makeWaylamp}=await import('./waylamp.mjs')
+    await makeWaylamp(dir)
+  }else{
+    const {makeTimber}=await import('./timbers.mjs')
+    await makeTimber(dir,id)
+  }
   assert.deepEqual(propSource(id),source,'The trail generator changed during construction')
   return source
 }

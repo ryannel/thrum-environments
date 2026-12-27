@@ -8,7 +8,7 @@ import {ATLAS_GROUPS} from './species-registry.mjs'
 import {optimizeLosslessPng,speciesFingerprint} from './thrum-assets.mjs'
 import {installKit,kitFiles,kitFingerprint} from './kit-library.mjs'
 import {verifyAsset} from './verify-asset.mjs'
-import {makeStockProp} from './props/stock.mjs'
+import {checkPropCoverage,makeStockProp} from './props/stock.mjs'
 
 // Copy the actual interchange which passed verification, with one selectable
 // scene per level so a glTF viewer never piles all variants on top of a tree.
@@ -77,7 +77,11 @@ export async function publishAsset(kind,id,assetsRoot,{game,source,panelSize=512
     if(kind==='prop'){
       const {releaseProp}=await import('./release-prop.mjs')
       mesh=await releaseProp(root,pack,report)
-      if(stock)mesh.generator=stock.generator
+      if(stock){
+        checkPropCoverage(id,report.continuity)
+        mesh.generator=stock.generator
+        mesh.continuity=report.continuity
+      }
     }
     if(mesh){
       const check=await inspect(join(pack,id+'.gltf'))

@@ -204,6 +204,14 @@ Run `node --test factory/scripts/grove/prop-kit.test.mjs`. The test publishes a 
 
 The lantern uses 153,824, 43,128 and 24,400 bytes of packed geometry. Each level has one supported assembly, two points and no open or non-manifold edges. The studio inspects six views at each level. The layout study takes the lamp from `prop waylamp --as waylamp` and keeps the product receipt with its captures.
 
+Run the [stock study](../factory/scripts/grove/integration/prop-study.mjs) in a new directory. It compares all 40 installed files for eight props, reopens all 24 levels and inspects 16 [silhouette changes](../factory/scripts/grove/README.md#compare-prop-levels). The smallest overlap was 96.15% for the handrail viewed end on at 27 m. The wireframe and shader are outside the coverage measurement.
+
+```sh
+node cli/scratch.mjs sh -c 'node factory/scripts/grove/integration/prop-study.mjs "$THRUM_RUN/study"'
+```
+
+Supply `--against DIR` after the study directory for a read-only check of an existing asset library. Look in `proof/props.json` and the individual review folders. Pass `--stock --edit --cold --metal` to the layout study to fit the guard posts, rails, marker, piles and three treads to both biomes. Repeat with `--stock --edit --lamps --godot` for ground and light checks. The layout study retains the standalone receipts alongside the assembled GLBs.
+
 ### Check a lantern line
 
 Run the layout study with `--lamps --crossing --edit --cold --metal` and repeat in a fresh directory with `--lamps --crossing --edit --godot`. Add `--craft` for the local plant, material and prop reviews. [The lantern](../factory/scripts/grove/props/waylamp.mjs) uses a wood post, a metal boot, a raised enamel marker, a fluted luminous lens and a folded copper cap. Each of the three posts carries two 20 cd sources with 6.4 m range on the trail side. The three supplied levels use 3,944, 896 and 484 triangles. The study seats the nearest level.

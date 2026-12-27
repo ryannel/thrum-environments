@@ -122,6 +122,8 @@ Start with the [game command](../factory/scripts/grove/README.md#take-a-trail-pr
 
 [The catalogue](../factory/scripts/grove/props/index.mjs) records facing, review cameras and suggested distances. [The generator](../factory/scripts/grove/props/stock.mjs) builds from scratch and fingerprints the approved timber source, implementation and pinned dependencies. [The reader](../factory/scripts/grove/prop-kit.mjs) checks the library index, hashes, notice and generator before extracting GLBs. [The level writer](../factory/scripts/grove/prop-level.mjs) copies packed geometry without another quantization step. The publisher reopens each result and pins its digest in `lods[].sha256`. [The tests](../factory/scripts/grove/prop-kit.test.mjs) compare cached and procedural builds, damage the cache and check that user edits survive.
 
+The [timber fixtures](../factory/scripts/grove/props/timbers.mjs) share the lamp's [metalwork](../factory/scripts/grove/props/metalwork.mjs). Both ends of a beam use the same cut. The [grain mapper](../factory/scripts/grove/props/timber-grain.mjs) follows the perimeter of each bevel. The far tier retains a chamfer to match the diagonal profile. Check [all three timber axes](../factory/scripts/grove/timber.test.mjs), then inspect [the transition sheets](../factory/scripts/grove/README.md#compare-prop-levels). The stock release gate requires 95% overlap or better on all 11 views at every change. Game props receive the measurements without this stock threshold.
+
 ## 7. Upcoming extension surfaces
 
 - **Self-describing `grove describe` schemas & structured errors**: planned in [ROADMAP.md — Phase 4](plans/ROADMAP.md#phase-4-ai-first-discoverability--high-level-spatial-editing).

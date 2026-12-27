@@ -17,7 +17,7 @@ Review roughness, normal direction and emission under the fixed studio lights. F
 
 Do not judge an asset from one wide shot or ask a broad question such as "does this tree look ok?" Broad questions invite vague approval and miss broken joins, synthetic textures, or crossed-card shortcuts hidden behind dusk lighting.
 
-Compare [stock props](../../factory/scripts/grove/README.md#take-a-trail-prop) across the recommended distances. Check the installed GLBs with `craft prop <name>`, including the far silhouette and the position of each light. A stock name alone cannot establish the rights to a game copy.
+Compare [stock props](../../factory/scripts/grove/README.md#take-a-trail-prop) across the recommended distances. Check the installed GLBs with `craft prop <name>`, including the far silhouette and the position of each light. Read the [transition sheets](../../factory/scripts/grove/README.md#compare-prop-levels) and inspect the angle with the lowest overlap in the game. A stock name alone cannot establish the rights to a game copy.
 
 ## Compare side-by-side against a gold-standard asset
 

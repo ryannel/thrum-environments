@@ -11,7 +11,7 @@ import {extensionName} from './game-data.mjs'
 import {kitFiles,kitFingerprint} from './kit-library.mjs'
 import {propLevel} from './prop-level.mjs'
 import {propPlan,trailProps} from './props/index.mjs'
-import {propSource} from './props/stock.mjs'
+import {checkPropCoverage,propSource} from './props/stock.mjs'
 import {requireValue} from './problems.mjs'
 
 function stockKit(root,id){
@@ -27,7 +27,8 @@ function stockKit(root,id){
   assert(m.schema===1&&m.license==='MIT'&&kind==='prop'&&m.id===id&&biome==='props'&&
     m.label===trailProps[id].label&&m.units==='metres'&&m.up==='+Y')
   assert.deepEqual({generator,stock:rights.stock},propSource(id))
-  const mesh={biome,lods,materials,generator}
+  checkPropCoverage(id,m.continuity)
+  const mesh={biome,lods,materials,generator,continuity:m.continuity}
   assert.equal(m.fingerprint,kitFingerprint(kind,id,rights,mesh,files))
   assert.deepEqual(kitFiles(dir),files)
   function read(name){
@@ -116,7 +117,8 @@ export async function makeProp(game,args,{as,out,assetsRoot}={}){
   const names=[id,...propPlan(id).lods.map(l=>l.id)]
   const levels=m.lods.map(({distance,triangles,bytes,sha256,lights},i)=>({
     file:names[i]+'.glb',distance,triangles,bytes,sha256,lights:lights?.length??0}))
-  const report={schema:1,id,label:m.label,license:m.license,generator:m.generator,fingerprint:m.fingerprint,levels,files}
+  const report={schema:1,id,label:m.label,license:m.license,generator:m.generator,fingerprint:m.fingerprint,
+    levels,continuity:m.continuity,files}
   const base=out?resolve(out):local(game,'build/grove/props')
   const directory=local(base,id+'-'+stamp(report))
   const product=await publish(directory,async dir=>{

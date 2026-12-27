@@ -15,8 +15,8 @@ import {localGarden} from './local-garden.mjs'
 import {perspectiveStudy} from './perspective.mjs'
 
 const [folder,...flags]=process.argv.slice(2)
-assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--lamps','--walls','--terraces','--crossing','--godot','--local','--craft','--edit','--perspective'].includes(f)),
-  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--lamps] [--walls] [--terraces] [--crossing] [--godot] [--local] [--craft] [--edit] [--perspective]')
+assert(folder&&flags.every(f=>['--plan','--check','--cold','--metal','--embed','--lines','--lamps','--walls','--terraces','--crossing','--stock','--godot','--local','--craft','--edit','--perspective'].includes(f)),
+  'node integration/layout-study.mjs <new directory> [--plan] [--check] [--cold] [--metal] [--embed] [--lines] [--lamps] [--walls] [--terraces] [--crossing] [--stock] [--godot] [--local] [--craft] [--edit] [--perspective]')
 const root=resolve(folder),game=join(root,'game'),base=join(game,'build/grove')
 assert(!existsSync(root),'Choose a fresh layout study directory')
 mkdirSync(game,{recursive:true})
@@ -41,7 +41,8 @@ function cli(...args){
 
 // A game supplies one mesh to both maps. Keep it outside the stock palette
 // and charge its resources to each receiving device.
-const crossing=flags.includes('--crossing'),terraces=crossing||flags.includes('--terraces')
+const stock=flags.includes('--stock')
+const crossing=stock||flags.includes('--crossing'),terraces=crossing||flags.includes('--terraces')
 const craft=flags.includes('--craft')
 assert(!planning||!craft,'Inspect finished assets in a separate run from --plan')
 const extensions=flags.includes('--local')||craft
@@ -56,24 +57,31 @@ if(embed&&(!planning||editing||flags.includes('--perspective'))){
   const props=join(game,'world/props')
   await makeShelter(props,kit.dir)
   retain(join(props,'shelter.glb'),'shelter.glb')
-  if(lines){
+  function fixture(id,name){
+    const [kit]=cli('prop',id,'--as',name)
+    assert.equal(kit.asset,'../props/'+name+'.glb')
+    assert.equal(kit.installed.length,5)
+    const levels=[name,...json(join(props,name+'.json')).lods.map(l=>l.id)]
+    for(const [i,level] of kit.levels.entries())assert.equal(fileHash(join(props,levels[i]+'.glb')),level.sha256)
+    for(const file of [...levels.map(l=>l+'.glb'),name+'.json',name+'.LICENSE.txt'])retain(join(props,file),file)
+    retain(kit.report,name+'-product.json')
+  }
+  if(stock){
+    fixture('trail-post','post')
+    fixture('trail-rail','rail')
+    fixture('waymark','marker')
+    fixture('trail-pile','pile')
+    for(const [i,finish] of ['','-dark','-pale'].entries())fixture('trail-board'+finish,'board-'+i)
+  }else if(lines){
     makeRails(props)
     for(const name of ['post.glb','rail.glb','marker.glb'])retain(join(props,name),name)
   }
-  if(lamps){
-    const [kit]=cli('prop','waylamp','--as','waylamp')
-    assert.equal(kit.asset,'../props/waylamp.glb')
-    assert.equal(kit.installed.length,5)
-    for(const {file,sha256} of kit.levels)assert.equal(fileHash(join(props,file)),sha256)
-    for(const name of ['waylamp.glb','waylamp-mid.glb','waylamp-far.glb','waylamp.json','waylamp.LICENSE.txt'])
-      retain(join(props,name),name)
-    retain(kit.report,'waylamp-product.json')
-  }
+  if(lamps)fixture('waylamp','waylamp')
   if(walls){
     await makeWalls(props,kit.dir,terraces?13:10)
     for(const name of ['pier.glb','gatepost.glb','panel.glb','bond.glb','returns.glb'])retain(join(props,name),name)
   }
-  if(crossing){
+  if(crossing&&!stock){
     makeWalkwayTimbers(props)
     for(const name of ['board-0','board-1','board-2','board-3','board-4','pile'])retain(join(props,name+'.glb'),name+'.glb')
   }
@@ -123,7 +131,7 @@ async function checkShelter(dir,scene,site){
   assert.equal(fitted.length,embeds.draws,'Every prop primitive must use its imported material')
   const finishes=fitted.filter(d=>d.orm)
   const surfaces=new Set(finishes.map(d=>d.orm))
-  assert.equal(surfaces.size,lamps?3:2,'Share a single surface map for each of timber, stone and copper')
+  assert.equal(surfaces.size,lamps||stock?3:2,'Share a single surface map for each of timber, stone and copper')
   for(const name of surfaces)assert(existsSync(join(dir,'source',name+'.linear.map.png')))
   assert(finishes.some(d=>d.normal&&d.rough===1))
   const first=shots.find(s=>s.name==='Rise')
@@ -185,7 +193,7 @@ for(const id of ['river-bend','cinder']){
       wall:{asset:['../props/panel.glb','../props/returns.glb','../props/bond.glb'],height:.31,step:.27,cap:.08,
         ...(terraces?{height:c?.81:.58,maxCourseChange:1}:{})}})
   }
-  const traverse=crossing?addCrossing(world,c):null
+  const traverse=crossing?addCrossing(world,c,stock?[0,1,2,0,2,1,0,1,2,1,0,2,1]:undefined):null
   const original=fileHash(terrain)
   let edited
   function apply(){

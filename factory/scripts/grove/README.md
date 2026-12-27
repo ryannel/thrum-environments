@@ -546,6 +546,23 @@ Add `--as name` to copy `name.glb`, `name-mid.glb`, `name-far.glb`, the inspecti
 
 Use the returned `asset` in a layout beside `world/grove` recipes. Each placement uses the GLB you specify. The review distances are suggestions for a host choosing its own levels. The waylamp is 2.398 m tall and casts light toward local +Z, with suggested changes at 13 m and 34 m. Compare the lens, badge and base at each distance before choosing.
 
+| Stock ID | Use | Suggested switches |
+|---|---|---|
+| `waylamp` | 2.398 m trail light, two points facing +Z | 13 and 34 m |
+| `waymark` | Double-sided arrow, 1.88 m high | 12 and 32 m |
+| `trail-post` | Upright guard, 1.359 m high | 11 and 27 m |
+| `trail-rail` | Handrail, 2 m on X before fitting | 11 and 27 m |
+| `trail-pile` | 3.2 m upright with a 164 mm square section, also used for stringers and braces | 12 and 37 m |
+| `trail-board`, `trail-board-dark`, `trail-board-pale` | 320 mm treads, 1.76 m on Z, with three grain cuts and flush ironwork | 9 and 25 m |
+
+For the [walkway](#cross-water-with-a-boardwalk-and-stairs), take the pile as `pile`, the guard as `post` and the handrail as `rail`. Give the treads distinct names and pass their GLBs as an array in `asset`. Check the slope, underside and both ends of a turn in the game. A game can mix its own GLBs with stock fixtures.
+
+### Compare prop levels
+
+Run `craft prop <name>` with `lods` in the inspection plan. Each `transitions` sheet shows the worst of 11 angles at the proposed distance. The upper row compares adjacent levels. The lower row magnifies the area of greatest change. Red means a pixel lost coverage and teal means it gained coverage. Colour marks any change, including a fraction of a pixel. Read `transitions[].views` in the report for the equivalent whole pixels gained or lost.
+
+The test projects both meshes about one origin at a common scale. It uses orthographic silhouettes with 4 × 4 samples per pixel and the pixel density of a 720 px high view at 60° vertical field of view. The overlap is the sum of the lesser coverage at each pixel divided by the sum of the greater coverage. Empty pairs have no score. The report flags a projection capped at 640 px. Comparison panels expand to fit the grid if necessary. Check texture, shading and motion separately in the host.
+
 ### Light a trail
 
 Put a [glTF point light](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md) in the active GLB scene with `KHR_lights_punctual`. Give it a finite `range` above zero and up to 128 m, linear RGB `color` in [0, 1] and non-negative `intensity` in candela. Each channel after multiplication may reach 10,000 cd. Grove supports points. Give directional lighting to the game.

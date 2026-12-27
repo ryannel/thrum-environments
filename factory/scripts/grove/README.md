@@ -788,6 +788,15 @@ For a browser change, run the archived deliveries in A B B A order on one machin
 
 For a motion recording, `workload RUN 42` compares estimated draws and triangles with the engine’s counters in 42 sampled frames. `continuity RUN` counts changes in the dominant detail level. Add `--pixels` to compare adjacent selections at the same pose, including blended shapes. Inspect both frames around a peak. A held before/after pair shows the full difference between the two models.
 
+To recheck a single tree, copy its decimal placement key from `trace` or `switches.json`. Preserve every digit. Use the same recording for both versions.
+
+```sh
+node tools/grove.mjs continuity "$TAKE" --pixels --frames 144 --site "$KEY"
+node tools/grove.mjs continuity "$TAKE" --pixels --frames 120-167 --site "$KEY" --against "$NEW_TAKE"
+```
+
+`--frames` uses the original zero-based frame numbers, including both ends of a range. It also reads the preceding submission to measure the change into the first requested frame. Browser callbacks without a new submission are skipped. `selection` reports the actual pair count and source frame numbers. Keep `--pixels` for `--site`. The surrounding scene still participates in depth tests. `tracked` summarises that placement’s visible changes and `timeline[].sitePixels` in `switches.json` records the individual counts. A missing placement fails the check. A zero count can also mean the placement was hidden.
+
 For `foliageReplay: "radial-720-v1"`, selection uses distance to the plant pivot at a reference height of 720 pixels. Turning in place or changing render resolution alone leaves that distance unchanged. `trace` tests the screen pixel's share of the blend and the plant's fade toward its planted base. Older untagged scenes use the original depth and resolution estimate unless the recorded engine revision identifies the radial model. These offline measurements omit wind, temporal reconstruction and shading.
 
 When `projection.crowns` is enabled on that engine, the outer mesh and its directional atlas share a transition centred on their fitted distance. The default width is 15% of the projected height at the handoff. At a 200-pixel threshold, both draw from 185 to 215 reference pixels. Thrum gives them complementary sets of screen pixels. Check `draw.impostorOverlap` for the number of crowns inside the transition when the engine reports it.

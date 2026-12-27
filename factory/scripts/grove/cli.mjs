@@ -76,7 +76,7 @@ With grove.json in the game root
   sway <wind run> <still run>  Compare repeated Thrum views with --still-air
   ripples <river run> <control>  Inspect the contribution of river flow bands with --no-flow-bands
   explore <reach folder> [walk folders...]  Measure movement coverage, suggest the next Thrum walk
-  continuity <Thrum motion run>  Replay detail changes. --pixels estimates visible cuts. --against RUN tests another delivery
+  continuity <Thrum motion run>  Replay detail changes. --frames N or A-B selects arrivals. --pixels estimates visible cuts, optionally tracking --site KEY. --against RUN tests another delivery
                                Add --pixels to measure visible changes at a fixed eye
   response run run          Compare two locked Thrum views varying detailProbe.ratio
   streaming <Thrum run directory>  Check the live ground pages, gaps and timing
@@ -106,6 +106,8 @@ function switches(){
   const options=Object.fromEntries(['game','out','world','port','video','duration','benchmark','settings','light','views','against','edition','cases','bounds','crop','candidate','as'].map(k=>[k,{type:'string'}]))
   options.size={type:'string'}
   options.expect={type:'string'}
+  options.frames={type:'string'}
+  options.site={type:'string'}
   for(const name of ['help','map','history','trial','wild','reverse','roam','final','dry-run','diagnose','no-timing','fallback','walk','record','tileable','flip-y','still-air','no-flow-bands','pixels'])options[name]={type:'boolean'}
   return options
 }
@@ -127,6 +129,10 @@ export function optionsFor(args){
   if(f.as!=null)assert(cmd==='material','Use --as with material')
   if(f.size!=null)assert(cmd==='craft','Use --size with craft')
   if(f.expect!=null)assert(cmd==='edit','Use --expect with edit')
+  if(f.frames!=null)requireValue(cmd==='continuity','Use --frames with continuity',
+    'INVALID_ARGUMENT','--frames',cmd,'continuity','Give one source frame or an inclusive range to continuity.')
+  if(f.site!=null)requireValue(cmd==='continuity'&&f.pixels,'Use --site with continuity --pixels',
+    'INVALID_ARGUMENT','--site',f.site,null,'Add --pixels and supply a placement key from trace or switches.json.')
   assert(!(f.trial&&f.wild),'Choose either --trial or --wild')
   return {cmd,pos,f}
 }
@@ -389,10 +395,10 @@ async function dispatch(root,cmd,pos,f){
     assert(pos.length===1,'Specify a browser measurement, native pace run or native film')
     if(f.pixels){
       const {switchReport}=await import('./switches.mjs')
-      return log(await switchReport(base,resolve(pos[0]),target))
+      return log(await switchReport(base,resolve(pos[0]),target,f.frames,f.site))
     }
     const {continuity}=await import('./continuity.mjs')
-    return log(continuity(base,resolve(pos[0]),target))
+    return log(continuity(base,resolve(pos[0]),target,f.frames))
   }
   if(cmd==='streaming'){
     assert(pos.length===1,'Specify a Thrum measurement or native film')

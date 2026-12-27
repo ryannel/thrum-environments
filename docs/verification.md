@@ -68,6 +68,18 @@ For a real camera path, run `node tools/grove.mjs workload "$TAKE" 42` with the 
 
 These are triangle estimates for the main camera. A frame's visual error and rendering time need separate measurements. `continuity "$TAKE" --pixels` estimates how many pixels changed their nearest placement as the selected geometry changed. Inspect the corresponding frames. The generated held views isolate complete meshes and can exaggerate the change between consecutive frames.
 
+### Recheck a specific transition
+
+In the Kestrel Tarn starter, record `native alpine film --duration 48 --walk --light golden`. Repeat with `--settings` pointing to a copy of the same Thrum settings with `metal.crownBlend` set to 0. Keep the two output directories as `BLEND` and `CUT`. The following comparison keeps the recorded camera and the surrounding scene in the test.
+
+```sh
+KEY=9869124302949784516
+node tools/grove.mjs continuity "$CUT" --pixels --frames 144 --site "$KEY"
+node tools/grove.mjs continuity "$CUT" --pixels --frames 144 --site "$KEY" --against "$BLEND"
+```
+
+On the 1280 × 720 walk at 30 captured frames per second, the estimated change at this site fell from 1,097 pixels to 6 at frame 144. Over the entire walk, the largest single step from a crown atlas to a mesh fell from 1,097 to 13 pixels. The blend spreads the change over more frames. The total across all detail changes rose from 869,789 to 870,759 pixels. All 1,440 camera poses matched. The engine reported 0.29% more foliage triangles on average and at most 12 crowns drawing both versions in one view. Live throughput needs a separate browser or native measurement.
+
 ## Repeat the layout study
 
 The [layout study](../factory/scripts/grove/integration/layout-study.mjs) creates a disposable Thrum game with River Bend and Cinder Reach. A switchback reaches a rotated pad above a meadow. A road follows the cliff past a group of seven boulders. Across the river, a stream splits around a gravel bar beside an isolated pond.

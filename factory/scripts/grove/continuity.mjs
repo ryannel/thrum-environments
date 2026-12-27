@@ -6,6 +6,7 @@ import {existsSync,mkdirSync,readFileSync} from 'node:fs'
 import {json,fileHash,stamp,save} from './files.mjs'
 import {retainedScene} from './lens.mjs'
 import {referenceFocal,tierIndex,projected,coverage} from './foliage-detail.mjs'
+import {requireValue} from './problems.mjs'
 
 const rad=Math.PI/180
 const round=n=>Math.round(n*1e4)/1e4
@@ -136,7 +137,26 @@ export function replayTarget(base,world,against){
   const receipt=json(join(against,'receipt.json'))
   return {...retainedScene(base,against,receipt,world),manifest:receipt.package??receipt.manifest}
 }
-export function recordedPath(base,dir,against){
+// Frame numbers always refer to the original recording. In a browser
+// several callbacks can share one submission. Use its actual predecessor,
+// even if that falls before the requested interval.
+export function frameWindow(path,frames){
+  if(frames===undefined)return {path}
+  const pair=/^(\d+)(?:-(\d+))?$/.exec(frames)
+  const from=Number(pair?.[1]),to=Number(pair?.[2]??pair?.[1]),end=path.at(-1).frame
+  requireValue(Number.isSafeInteger(from)&&Number.isSafeInteger(to)&&from<=to&&to<=end,
+    'Invalid source frame range','INVALID_ARGUMENT','--frames',frames,[0,end],
+    'Use a frame number or an inclusive range such as 120-167 from the original recording.')
+  const start=path.findIndex((s,i)=>i>0&&s.frame>=from)
+  requireValue(start>=1&&path[start].frame<=to,'No new submission to compare in this range',
+    'NO_FRAME_PAIR','--frames',frames,[path[1].frame,end],
+    'Include a submitted frame with a predecessor. The first frame and skipped callbacks have no change to measure.')
+  const stop=path.findLastIndex(s=>s.frame<=to)
+  return {path:path.slice(start-1,stop+1),selection:{from,to,previous:path[start-1].frame,
+    first:path[start].frame,last:path[stop].frame,pairs:stop-start+1}}
+}
+
+export function recordedPath(base,dir,against,frames){
   const receipt=json(join(dir,'receipt.json'))
   const source=join(dir,existsSync(join(dir,'motion.json'))?'motion.json':'measure.json')
   const trip=json(source),world=trip.world??receipt.delivery?.id
@@ -151,13 +171,14 @@ export function recordedPath(base,dir,against){
   const path=cameraPath(trip,reference.scene,percent)
   const id=receipt.package??receipt.manifest
   const delivery={source:id,examined:against?take.manifest:id,...(take.edition&&{edition:take.edition})}
-  return {world,delivery,take,path,source,recording:fileHash(source)}
+  return {world,delivery,take,...frameWindow(path,frames),source,recording:fileHash(source)}
 }
 
-export function continuity(base,dir,against){
-  const {world,delivery,take:{scene,folder,projection,build},path,source,recording}=recordedPath(base,dir,against)
+export function continuity(base,dir,against,frames){
+  const {world,delivery,take:{scene,folder,projection,build},path,source,recording,selection}=recordedPath(base,dir,against,frames)
   const records=readFileSync(join(folder,'plants.bin'))
   const data=inspectBands(scene.draws,records,path,scene.extent,{scene})
+  if(selection)data.selection=selection
   data.foliageReplay=scene.foliageReplay??'planar'
   const {events,timeline,...summary}=data
   const out=join(base,'checks',world,'continuity-'+stamp([projection,recording,delivery,summary]))
@@ -170,7 +191,7 @@ export function continuity(base,dir,against){
     if(e&&!retain.includes(e))retain.push(e)
   }
   save(join(out,'audit.json'),{world,projection,build,method,recording,delivery,...summary,events:retain,timeline})
-  const frames=[...new Set(summary.worst.flatMap(s=>{const j=path.findIndex(t=>t.frame===s.frame);return [path[j-1].frame,s.frame]}))]
-  if(frames.length)save(join(out,'views.json'),{world,motion:resolve(source),frames})
+  const retakes=[...new Set(summary.worst.flatMap(s=>{const j=path.findIndex(t=>t.frame===s.frame);return [path[j-1].frame,s.frame]}))]
+  if(retakes.length)save(join(out,'views.json'),{world,motion:resolve(source),frames:retakes})
   return {out,world,method,delivery,...summary}
 }

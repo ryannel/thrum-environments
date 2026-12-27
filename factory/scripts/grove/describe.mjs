@@ -35,7 +35,8 @@ const examples={
   changes:[['cinder',edition]],activate:[['cinder',edition,'--dry-run']],diff:[['cinder','area-'+edition]],
   workload:[['take','24']],retakes:[['trace-a','trace-b']],trace:[['take','12.35s','.45','.7']],
   lens:[['take']],sway:[['wind','control']],ripples:[['river','control']],explore:[['reach','walk']],
-  continuity:[['take','--pixels']],response:[['near','far']],streaming:[['take']],playback:[['take']],
+  continuity:[['take','--pixels'],['take','--pixels','--frames','120-167','--site','9869124302949784516']],
+  response:[['near','far']],streaming:[['take']],playback:[['take']],
   match:[['before','after']],compare:[['before','after']]
 }
 // These switches describe possible side effects, including optional forms.
@@ -55,7 +56,7 @@ const switches={
   material:'crop as tileable flip-y',craft:'size',review:'world',outlines:'world',blueprint:'bounds',place:'bounds map',
   footing:'settings',field:'bounds history',preview:'port',evidence:'video duration benchmark roam',
   surfaces:'against',appearance:'against',activate:'dry-run',attach:'dry-run',deliver:'final',workload:'against edition',
-  trace:'candidate',continuity:'pixels against edition',browser:playback+' port cases fallback',native:playback+' diagnose no-timing'
+  trace:'candidate',continuity:'pixels frames site against edition',browser:playback+' port cases fallback',native:playback+' diagnose no-timing'
 }
 function flags(name,options){
   const keys=['game']

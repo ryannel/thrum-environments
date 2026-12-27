@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {cameraPath,inspectBands} from './continuity.mjs'
+import {cameraPath,inspectBands,frameWindow} from './continuity.mjs'
 import {radial,referenceFocal} from './foliage-detail.mjs'
 import {reviewThrum} from './views.mjs'
+import {trackSite} from './switches.mjs'
+import {optionsFor} from './cli.mjs'
 
 const extent=[1280,720]
 const tuft={mesh:'mesh-tuft-2-2-blade',bank:[0,1],band:[.5,.1,2,10]}
@@ -20,6 +22,36 @@ const pose=(z=0,x=0)=>({eye:[x,1.65,z],at:[x,1.65,z-1],fov:58})
 function web(scales){
   return {rows:scales.map(([scale,presented],i)=>({...pose(),clock:100+i*20,delta:20,quality:{scale},presented}))}
 }
+
+test('focus on original frame IDs, retaining the preceding submission and original clock',()=>{
+  const path=cameraPath(web([10,10,11,11,11,12,13].map(i=>['Native',i])),{extent})
+  assert.deepEqual(frameWindow(path),{path})
+  assert.deepEqual(frameWindow(path,'5'),{path:path.slice(1,3),
+    selection:{from:5,to:5,previous:2,first:5,last:5,pairs:1}})
+  assert.deepEqual(frameWindow(path,'3-6').path,path.slice(1))
+  assert.deepEqual(frameWindow(path,'0-6').path,path)
+  assert.deepEqual(frameWindow(path,'2-4').path.map(s=>s.frame),[0,2])
+  for(const arg of ['0','1','3-4'])assert.throws(()=>frameWindow(path,arg),e=>e.diagnostic?.code==='NO_FRAME_PAIR')
+  for(const arg of ['','-1','1-3-4','6-4','1.4','3s','0-7','1e9'])
+    assert.throws(()=>frameWindow(path,arg),e=>e.diagnostic?.code==='INVALID_ARGUMENT'&&e.diagnostic.limit[1]===6)
+  assert.throws(()=>optionsFor(['native','river-bend','stills','--frames','24']),/with continuity/)
+  assert.throws(()=>optionsFor(['continuity','take','--site','2']),/--pixels/)
+})
+
+test('site queries preserve all 64 bits and distinguish a stable tree from an absent or unbound one',()=>{
+  const first='18446744073709551614',second='18446744073709551615'
+  const data=Buffer.alloc(56)
+  data.writeBigUInt64LE(BigInt(first))
+  data.writeBigUInt64LE(BigInt(second),28)
+  const scene={draws:[tuft],impostors:[{bank:[1,1]}]}
+  assert.deepEqual(trackSite(scene,data,second),{site:second,events:0,pixels:0,peak:null})
+  assert.equal(trackSite(scene,data,first).site,first)
+  for(const key of [0,'-1','0.5','18446744073709551616','draw-0','01'])assert.throws(()=>trackSite(scene,data,key),/decimal/)
+  assert.throws(()=>trackSite({draws:[tuft]},data,second),e=>e.diagnostic?.code==='SITE_UNAVAILABLE')
+  assert.throws(()=>trackSite(scene,data,'0'),/active placement/)
+  data.writeBigUInt64LE(BigInt(second))
+  assert.throws(()=>trackSite(scene,data,second),/active placement/)
+})
 
 test('an atlas-only tree keeps its own admission limit and has no imaginary mesh blend',()=>{
   const table={pivot_m:[0,.1,0],views:[{extent_m:[1,2]}]}
